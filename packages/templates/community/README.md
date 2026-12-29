@@ -16,6 +16,8 @@ versão atual da licença em https://darringtonpress.com/license.
 O Pathfinder 2e mantém o `id` `lendas-d20-orc` do sistema que vinha no app, para as fichas antigas
 receberem a versão nova como atualização. Ele segue a política de uso da Paizo (Community Use
 Policy, paizo.com/licenses/communityuse): gratuito, não oficial e com o aviso exigido na descrição.
+O bestiário (149 criaturas) e as listas da ficha própria trazem números e resumos em português do
+conteúdo ORC do Player Core, Player Core 2, GM Core e Monster Core, sem o texto dos livros.
 
 Os testes em `src/community.test.ts` passam cada arquivo pelas mesmas regras da publicação
 (`prepareSubmission`).

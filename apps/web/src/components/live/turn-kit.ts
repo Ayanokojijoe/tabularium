@@ -1,4 +1,5 @@
 import { spendActions, type CreatureAttack, type TurnSpent } from '@tabula/domain';
+import { PATHFINDER_TEMPLATE_ID } from '@/components/sheet/pathfinder/rules';
 import { VACUO_TEMPLATE_ID } from '@/components/sheet/vacuo/rules';
 
 /** O que cabe num turno, nos sistemas que contam ações. */
@@ -18,6 +19,17 @@ export interface TurnKit {
 }
 
 const KITS: Readonly<Record<string, TurnKit>> = {
+  [PATHFINDER_TEMPLATE_ID]: {
+    actions: ['Ação 1', 'Ação 2', 'Ação 3'],
+    reaction: true,
+    lost: (effects) =>
+      effects.reduce((sum, effect) => {
+        const match = /^(?:lent[oa]|atordoad[oa])\s*(\d*)/i.exec(effect.trim());
+        return match ? sum + Number(match[1] || 1) : sum;
+      }, 0),
+    penalty: ({ notes = '' }, made) =>
+      made === 0 ? 0 : -Math.min(2, made) * (/(^|[^\p{L}])ágil/iu.test(notes) ? 4 : 5),
+  },
   [VACUO_TEMPLATE_ID]: {
     actions: ['Ação lenta', 'Ação rápida'],
     strikes: 1,

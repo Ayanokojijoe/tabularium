@@ -17,6 +17,10 @@ import { MysteriumEmblem, MysteriumScene } from '@/components/sheet/mysterium/My
 import { resolveAccent, themeById, themeVars } from '@/components/sheet/mysterium/themes';
 import { Engraving, SeaScene } from '@/components/sheet/one-piece/OnePieceArt';
 import { ONE_PIECE_TEMPLATE_ID, textOf } from '@/components/sheet/one-piece/rules';
+import { lookOf as pathfinderLook } from '@/components/sheet/pathfinder/look';
+import { ClassCard } from '@/components/sheet/pathfinder/icons';
+import { classOf } from '@/components/sheet/pathfinder/rules';
+import { PATHFINDER_TEMPLATE_ID } from '@/components/sheet/pathfinder/rules';
 import { lookOf as vacuoLook } from '@/components/sheet/vacuo/look';
 import { Helmet, Scanner } from '@/components/sheet/vacuo/parts';
 import { VACUO_TEMPLATE_ID } from '@/components/sheet/vacuo/rules';
@@ -129,6 +133,19 @@ function cardLook(sheet: PosterSheet) {
             {image || <Helmet />}
           </span>
         </>
+      ),
+    };
+  }
+  if (sheet.templateRef.id === PATHFINDER_TEMPLATE_ID) {
+    const look = pathfinderLook(sheet.values);
+    return {
+      className: 'dark pf-cores',
+      theme: look['data-tema'],
+      style: look.style,
+      figure: (
+        <span data-retrato className="cartao-retrato">
+          {image || <ClassCard id={classOf(sheet.values)?.id ?? ''} />}
+        </span>
       ),
     };
   }

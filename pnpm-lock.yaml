@@ -256,6 +256,12 @@ importers:
       '@fontsource-variable/jetbrains-mono':
         specifier: ^5.3.1
         version: 5.3.1
+      '@fontsource/alegreya':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/alegreya-sans':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource/barlow':
         specifier: ^5.3.1
         version: 5.3.1
@@ -1260,6 +1266,12 @@ packages:
 
   '@fontsource-variable/jetbrains-mono@5.3.1':
     resolution: {integrity: sha512-vMT6GZLekHGSS+WxmiIcIiA7rStudDPKVMNezDVonS/8cVB12vyF0bhGAHWWBJuTq4c8VYf36/N+eMLhlPsQBg==}
+
+  '@fontsource/alegreya-sans@5.3.1':
+    resolution: {integrity: sha512-EH/iPckWBdlqaMAmm3nnr8JSa/7uFQ+3SzEpSM9ATPz7tHI06Ik4NPkYS/U3c7SpS3GAU3LBR6i4qADLPnChKg==}
+
+  '@fontsource/alegreya@5.3.1':
+    resolution: {integrity: sha512-KT3tcvvMKftMdxqDAwjb8j6Xy/ww/yvmbcfxKMIDeGzbG0vF4Ago7vzpIj6b8IgVWU9emOHlIowC23ZEgYRHdA==}
 
   '@fontsource/barlow-condensed@5.3.1':
     resolution: {integrity: sha512-SEowCWoitdlMlYn4zSME7DcmpLwU5KFOnoyetqwJ7FowreqvUlBVIF1vD4csKU8zEcRMOlcE8yBmf0nuJKXBrg==}
@@ -6333,6 +6345,10 @@ snapshots:
   '@fontsource-variable/caveat@5.3.1': {}
 
   '@fontsource-variable/jetbrains-mono@5.3.1': {}
+
+  '@fontsource/alegreya-sans@5.3.1': {}
+
+  '@fontsource/alegreya@5.3.1': {}
 
   '@fontsource/barlow-condensed@5.3.1': {}
 

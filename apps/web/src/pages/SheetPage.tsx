@@ -71,6 +71,8 @@ import { PortraitPicker } from '@/components/sheet/Portrait';
 import { MysteriumSheet } from '@/components/sheet/mysterium/MysteriumSheet';
 import { OnePieceSheet } from '@/components/sheet/one-piece/OnePieceSheet';
 import { ONE_PIECE_TEMPLATE_ID } from '@/components/sheet/one-piece/rules';
+import { PathfinderSheet } from '@/components/sheet/pathfinder/lazy';
+import { PATHFINDER_TEMPLATE_ID } from '@/components/sheet/pathfinder/rules';
 import { VACUO_TEMPLATE_ID } from '@/components/sheet/vacuo/rules';
 import { VacuoSheet } from '@/components/sheet/vacuo/VacuoSheet';
 
@@ -300,7 +302,8 @@ function SheetEditor({
   const isOnePiece = template.id === ONE_PIECE_TEMPLATE_ID;
   // Fichas próprias: o nome e o retrato ficam na folha.
   const isVacuo = template.id === VACUO_TEMPLATE_ID;
-  const ownSheet = isMysterium || isOnePiece || isVacuo;
+  const isPathfinder = template.id === PATHFINDER_TEMPLATE_ID;
+  const ownSheet = isMysterium || isOnePiece || isVacuo || isPathfinder;
 
   // Com outra moldura, voltar, descansar e o menu ficam nela.
   const back = Frame ? null : (
@@ -463,6 +466,29 @@ function SheetEditor({
                 derived={derived}
                 onChange={onChange}
                 campaignId={playerCampaign?.id}
+                newItemId={() => crypto.randomUUID()}
+                notes={
+                  <SheetNotes
+                    sheetId={id}
+                    notes={sheet.notes ?? []}
+                    codex={codex}
+                    campaignId={playerCampaign?.id}
+                  />
+                }
+              />
+            ) : isPathfinder ? (
+              <PathfinderSheet
+                back={back}
+                tools={tools}
+                menu={menu}
+                sheetId={id}
+                sheetName={sheet.name}
+                onRename={(next) => void services.sheets.rename(id, next)}
+                portrait={sheet.portrait}
+                compiled={compiled}
+                values={values}
+                derived={derived}
+                onChange={onChange}
                 newItemId={() => crypto.randomUUID()}
                 notes={
                   <SheetNotes

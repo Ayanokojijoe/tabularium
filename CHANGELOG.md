@@ -6,6 +6,14 @@ As mudanças de cada versão, para quem usa o Tabularium RPG. Detalhes técnicos
 
 - **Tirar da mesa:** quem volta por outro aparelho, por outro navegador ou numa janela anônima nova entra como outra pessoa, e o lugar antigo ficava na mesa do Mestre para sempre. Agora o cartão de um jogador offline tem **Tirar da mesa**. Se a pessoa entrar de novo, volta com a ficha dela.
 - **Escolhas que não piscam:** ao mudar um campo, a ficha voltava ao valor antigo por um instante, na hora de gravar. Vale para todas as fichas, também as que o Mestre abre na sessão.
+- **Ficha própria do AlienRPG (fã):** a ficha de fã para jogar Alien RPG ganha uma folha só dela, com o batimento que acelera com o Estresse e as cores do lugar onde a história se passa. O teste mostra os sucessos, deixa forçar e leva ao pânico; dano, suprimentos, radiação, descanso e ferimentos se resolvem na folha. Uma ficha em branco já abre na criação do personagem. Em **Aparência** dá para escolher o lugar, a cor, o fundo, o monitor e a letra. O sistema é instalado pela **Comunidade** e não traz o texto do livro.
+- **Nave da campanha (AlienRPG):** a nave é uma só para toda a tripulação, ao vivo, como o navio do bando. A planta é um desenho com os compartimentos: mostra onde pegou fogo ou faltou ar e onde está cada pessoa.
+- **Mesa do Mestre (AlienRPG):** em **Nave**, na campanha, o Mestre tem a nave, o detector de movimento, que pode mostrar à tripulação, os sinais vitais de todos, o teste secreto e a iniciativa.
+- **As ações do turno na iniciativa (AlienRPG):** no combate da mesa, a ficha sabe de quem é a vez. Atacar gasta as ações, e o Mestre vê e muda as ações de todos na ordem de turno, também as dos monstros. O ataque de um monstro gasta a ação dele. Quando a vez começa, as ações voltam sozinhas. Os jogadores veem as ações uns dos outros, mas não as das criaturas. Mestre e jogadores precisam da versão nova.
+- **Iniciativa num clique:** no combate, **Rolar todos e iniciar** rola a iniciativa dos jogadores que ainda não rolaram e começa. Qualquer ficha do Mestre no mesmo sistema pode entrar no combate, com a iniciativa e os PV dela, e não só os NPCs e o bestiário.
+- **Terminar a minha vez:** em qualquer sistema, o jogador passa a própria vez, na ficha ou na ordem de turno, sem esperar o Mestre.
+- **Mais aparência no AlienRPG:** visuais prontos e novas opções de cor, fundo, monitor, letra, tom, corte dos painéis e marcadores.
+- **Monstros do Mestre (AlienRPG):** em **Monstros**, na campanha, o Mestre tem uma **Galeria** com os monstros dele, um gerador em **Criar**, os **Prontos** do sistema e o **Encontro**, que vai ao combate com a iniciativa rolada. No editor tudo pode ser mudado, com a ficha ao lado. Os jogadores não veem essa área.
 
 ## v1.5.0
 

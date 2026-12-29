@@ -4,13 +4,14 @@ import {
   publicView,
   startCombat,
   type PublicTracker,
+  type TurnAction,
 } from '@tabula/domain';
 import { describe, expect, it } from 'vitest';
 import { SessionClient } from './client';
 import { SessionHost } from './host';
 import { generateGmKeyPair } from './identity';
 import { MemoryNetwork } from './memory-transport';
-import { encodeTurn } from './protocol';
+import { encodeAction, encodeTurn } from './protocol';
 import { newSheet, TEMPLATE, GM_IDENTITY } from './test-helpers';
 
 const gm = generateGmKeyPair();
@@ -95,5 +96,38 @@ describe('ordem de turno na sessão', () => {
     });
     await network.settle();
     expect(received).toEqual([]);
+  });
+
+  it('as ações do jogador chegam ao Mestre com a ficha de quem mandou', async () => {
+    const network = new MemoryNetwork();
+    const host = startHost(network);
+    const actions: [string, TurnAction][] = [];
+    host.onAction((sheetId, action) => actions.push([sheetId, action]));
+    const { client } = startPlayer(network, 'ana');
+    await network.settle();
+
+    const turn = { spent: [0], reaction: false, attacks: 1 };
+    client.act({ kind: 'gasto', turn });
+    client.act({ kind: 'passar', round: 1 });
+    await network.settle();
+    expect(actions).toEqual([
+      ['ficha-ana', { kind: 'gasto', turn }],
+      ['ficha-ana', { kind: 'passar', round: 1 }],
+    ]);
+  });
+
+  it('quem não entrou na mesa não age', async () => {
+    const network = new MemoryNetwork();
+    const host = startHost(network);
+    const actions: TurnAction[] = [];
+    host.onAction((_sheetId, action) => actions.push(action));
+    const stranger = network.join();
+    stranger.setHandlers({
+      onPeerJoin: (peerId) => stranger.send(peerId, encodeAction({ kind: 'passar', round: 1 })),
+      onPeerLeave: () => {},
+      onMessage: () => {},
+    });
+    await network.settle();
+    expect(actions).toEqual([]);
   });
 });

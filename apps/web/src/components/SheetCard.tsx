@@ -17,6 +17,9 @@ import { MysteriumEmblem, MysteriumScene } from '@/components/sheet/mysterium/My
 import { resolveAccent, themeById, themeVars } from '@/components/sheet/mysterium/themes';
 import { Engraving, SeaScene } from '@/components/sheet/one-piece/OnePieceArt';
 import { ONE_PIECE_TEMPLATE_ID, textOf } from '@/components/sheet/one-piece/rules';
+import { lookOf as vacuoLook } from '@/components/sheet/vacuo/look';
+import { Helmet, Scanner } from '@/components/sheet/vacuo/parts';
+import { VACUO_TEMPLATE_ID } from '@/components/sheet/vacuo/rules';
 import { ResourceSummary } from '@/components/live/PlayerCard';
 import { useLiveSession } from '@/components/live/use-live-session';
 import {
@@ -109,6 +112,21 @@ function cardLook(sheet: PosterSheet) {
           <span data-retrato className="op-cartaz">
             <span className="op-prensa op-wanted">Wanted</span>
             <span className="op-foto">{image || <Engraving />}</span>
+          </span>
+        </>
+      ),
+    };
+  }
+  if (sheet.templateRef.id === VACUO_TEMPLATE_ID) {
+    return {
+      className: 'dark vc-cores',
+      theme: textOf(sheet.values, 'tema') || 'cargueiro',
+      style: vacuoLook(sheet.values).style,
+      figure: (
+        <>
+          <Scanner />
+          <span data-retrato className="cartao-retrato">
+            {image || <Helmet />}
           </span>
         </>
       ),

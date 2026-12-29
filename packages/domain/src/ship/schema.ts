@@ -1,11 +1,17 @@
 import { z } from 'zod';
 import { IdSchema, LabelSchema, TimestampSchema } from '../schema/primitives';
+import { FieldValueSchema } from '../sheet/schema';
 
 /** Pessoas com ficha no navio (as da campanha e as que já saíram dela). */
 export const SHIP_CREW_LIMIT = 100;
 /** Itens do cofre, contando os tirados (que o navio lembra para não voltarem). */
 export const SHIP_ITEM_LIMIT = 400;
 export const SHIP_LOG_LIMIT = 60;
+/** Campos da nave (o sistema tem uns 40, e cada pessoa a bordo tem o lugar dela). */
+export const SHIP_FIELD_LIMIT = 160;
+/** Letras em cada campo e em todos juntos: o navio inteiro viaja numa mensagem da sessão. */
+export const SHIP_FIELD_SIZE = 5000;
+export const SHIP_FIELDS_SIZE = 200_000;
 /** Em quantas funções do navio uma pessoa trabalha; ser capitão já é uma delas. */
 export const SHIP_DUTY_LIMIT = 3;
 
@@ -129,7 +135,21 @@ export const ShipLogSchema = z.object({
 export type ShipLog = z.infer<typeof ShipLogSchema>;
 
 /**
- * O navio do bando (One Piece), um por campanha. Cada aparelho tem uma cópia, e elas se juntam
+ * Um campo do sistema que é da nave, e não de uma pessoa (Vácuo: casco, ar, compartimentos). Vale
+ * a mudança mais nova de cada campo.
+ */
+export const ShipFieldSchema = z.object({
+  id: IdSchema,
+  at,
+  value: FieldValueSchema.refine(
+    (value) => JSON.stringify(value).length <= SHIP_FIELD_SIZE,
+    'Texto grande demais para a nave',
+  ),
+});
+export type ShipField = z.infer<typeof ShipFieldSchema>;
+
+/**
+ * O navio do bando (One Piece) ou a nave da tripulação (Vácuo), um por campanha. Cada aparelho tem uma cópia, e elas se juntam
  * como as do mural: cada parte tem o horário da última mudança, e vale a mais nova.
  */
 export const ShipSchema = z.object({
@@ -146,6 +166,17 @@ export const ShipSchema = z.object({
   tallies: z.array(ShipTallySchema).max(SHIP_CREW_LIMIT),
   items: z.array(ShipItemSchema).max(SHIP_ITEM_LIMIT),
   log: z.array(ShipLogSchema).max(SHIP_LOG_LIMIT),
+  /** Ausente nos navios gravados por versões anteriores. */
+  fields: z
+    .array(ShipFieldSchema)
+    .max(SHIP_FIELD_LIMIT)
+    .refine(
+      (fields) =>
+        fields.reduce((total, { value }) => total + JSON.stringify(value).length, 0) <=
+        SHIP_FIELDS_SIZE,
+      'Há texto demais na nave',
+    )
+    .optional(),
 });
 export type Ship = z.infer<typeof ShipSchema>;
 

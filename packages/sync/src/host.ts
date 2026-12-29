@@ -28,6 +28,7 @@ import {
   type Mural,
   type Ship,
   type PublicTracker,
+  type TurnAction,
   type RollEntry,
   type RollRequest,
   type RollSeal,
@@ -189,6 +190,8 @@ export class SessionHost {
   /** Quem já recebeu o sistema nesta conexão (evita reenviar sem parar a quem insiste). */
   private readonly templateSent = new Set<string>();
   private readonly listeners = new Set<() => void>();
+  private readonly acting = new RateLimiter(MURAL_LIMIT.max, MURAL_LIMIT.windowMs);
+  private readonly actionListeners = new Set<(sheetId: string, action: TurnAction) => void>();
   private readonly rollListeners = new Set<(entry: RollEntry) => void>();
   private readonly chatListeners = new Set<(message: ChatMessage) => void>();
   /** Mensagens recentes do chat (com os sussurros), para quem entra no meio da sessão. */
@@ -596,6 +599,12 @@ export class SessionHost {
     for (const peerId of this.sheetOfPeer.keys()) this.send(peerId, message);
   }
 
+  /** O que os jogadores fazem no turno deles, com a ficha de quem mandou. */
+  onAction(listener: (sheetId: string, action: TurnAction) => void): () => void {
+    this.actionListeners.add(listener);
+    return () => this.actionListeners.delete(listener);
+  }
+
   /**
    * Atualiza as entradas do diário compartilhadas com a mesa. Envia aos jogadores online só
    * o que mudou (e a lista das que continuam, para apagarem as outras). Recebe só as
@@ -954,6 +963,10 @@ export class SessionHost {
       this.send(peerId, encodeTemplate(template));
     } else if (message.type === 'offer') {
       this.receiveOffer(peerId, message.offer);
+    } else if (message.type === 'action') {
+      const sheetId = this.sheetOfPeer.get(peerId);
+      if (sheetId === undefined || !this.acting.allow(peerId)) return;
+      for (const listener of this.actionListeners) listener(sheetId, message.action);
     } else if (message.type === 'replies') {
       this.receiveReplies(peerId, message.replies);
     } else if (message.type === 'image-request') {

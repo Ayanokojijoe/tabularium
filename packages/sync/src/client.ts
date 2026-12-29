@@ -23,6 +23,7 @@ import {
   type Mural,
   type Ship,
   type PublicTracker,
+  type TurnAction,
   type RollEntry,
   type RollRequest,
   type RollSeal,
@@ -44,6 +45,7 @@ import {
   encodeImageRequest,
   encodeMural,
   encodeShip,
+  encodeAction,
   encodeReplies,
   encodeTrackRequest,
   encodeSeal,
@@ -356,6 +358,11 @@ export class SessionClient {
   setReplies(replies: readonly MemberReply[]): void {
     this.replies = replies;
     this.sendReplies();
+  }
+
+  /** No combate: as ações gastas no turno, ou que ele terminou. */
+  act(action: TurnAction): void {
+    if (this.gmPeer !== null) this.transport.send(this.gmPeer, encodeAction(action));
   }
 
   private sendReplies(): void {

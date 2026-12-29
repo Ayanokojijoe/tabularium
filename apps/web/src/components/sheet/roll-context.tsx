@@ -9,6 +9,7 @@ import {
   supportsRollMode,
   type CustomDie,
   type RollMode,
+  type RollResult,
   type FieldOf,
   type ListItem,
 } from '@tabula/domain';
@@ -26,7 +27,11 @@ export interface GroupRoll {
 
 /** Quem rola os dados da ficha (a sessão ao vivo, ou só um aviso fora dela). */
 export interface Roller {
-  roll: (label: string, expression: string) => void;
+  /**
+   * Com `onResult`, quem pediu recebe o resultado e o mostra (sem o aviso); se a pessoa desistir
+   * de arremessar, ele não é chamado.
+   */
+  roll: (label: string, expression: string, onResult?: (result: RollResult) => void) => void;
   /**
    * Várias rolagens de uma vez, num aviso só (ex.: "Espada longa": ataque e dano). Cada uma
    * entra no registro como "<title>: <name>".

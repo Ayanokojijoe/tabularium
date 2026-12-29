@@ -7,6 +7,7 @@ import {
   type Combatant,
   type Creature,
   type CreatureAttack,
+  type TurnSpent,
   type WoundCondition,
 } from '@tabula/domain';
 import { HeartIcon, PencilIcon, PlusIcon, SwordIcon, TagIcon } from 'lucide-react';
@@ -29,6 +30,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
+import { strikeWith, type TurnKit } from './turn-kit';
+import { TurnPips } from './TurnPips';
 import { useDiceSettings } from './use-dice-table';
 
 const CONDITION_STYLE: Record<WoundCondition, string> = {
@@ -139,6 +142,7 @@ export function CreatureSheetDialog({
   campaignId,
   combatant,
   creature,
+  turn,
   onDamage,
   onSpend,
   onEdit,
@@ -149,6 +153,8 @@ export function CreatureSheetDialog({
   /** Quem está no combate, com o nome dali ("Goblin 2"). */
   combatant: Combatant | undefined;
   creature: Creature | null;
+  /** O turno dela, nos sistemas que contam ações: atacar gasta. */
+  turn?: { kit: TurnKit; now: TurnSpent; active: boolean } | undefined;
   /** Positivo: dano; negativo: cura. */
   onDamage: (amount: number) => void;
   onSpend: CombatCounts['onSpend'];
@@ -166,12 +172,18 @@ export function CreatureSheetDialog({
   const [secret, setSecret] = useState(false);
   const roll = async (attack: CreatureAttack, kind: 'acerto' | 'dano', expression: string) => {
     const label = `${name}: ${attack.name}${kind === 'dano' ? ' (dano)' : ''}`;
-    const result = await session.roll({ label, expression, secret });
+    const strike =
+      turn && kind === 'acerto'
+        ? strikeWith(turn.kit, attack, expression, turn.now, turn.active)
+        : null;
+    const rolled = strike?.roll ?? expression;
+    const result = await session.roll({ label, expression: rolled, secret });
     if (!result.ok) {
       toast.error('Não foi possível rolar', { description: result.error.message });
-    } else if (!tray) {
-      toast(`${label}: ${result.value.result.total}`, { description: expression });
+      return;
     }
+    if (strike && combatant) session.changeTurn(combatant.id, strike.spend);
+    if (!tray) toast(`${label}: ${result.value.result.total}`, { description: rolled });
   };
   return (
     <Dialog open={creature !== null} onOpenChange={(open) => !open && onClose()}>
@@ -184,6 +196,26 @@ export function CreatureSheetDialog({
             <DialogTitle>{name}</DialogTitle>
             {creature.kind && <DialogDescription>{creature.kind}</DialogDescription>}
           </DialogHeader>
+          {turn && combatant && (
+            <div className="flex flex-wrap items-center gap-x-3 text-sm">
+              <TurnPips
+                kit={turn.kit}
+                name={name}
+                turn={turn.now}
+                active={turn.active}
+                onChange={(update) => session.changeTurn(combatant.id, update)}
+              />
+              <span className="text-muted-foreground">
+                {turn.kit.penalty && turn.active && turn.now.attacks > 0
+                  ? `${Math.min(3, turn.now.attacks + 1)}º ataque do turno: a penalidade entra sozinha na rolagem.`
+                  : turn.active
+                    ? 'Rolar um ataque gasta a ação.'
+                    : turn.kit.reaction
+                      ? 'Fora da vez, um ataque gasta a reação.'
+                      : ''}
+              </span>
+            </div>
+          )}
           <CreatureCard
             creature={creature}
             header={false}

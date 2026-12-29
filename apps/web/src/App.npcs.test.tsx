@@ -68,7 +68,7 @@ describe('NPCs da campanha', () => {
     await gm.session.startAsGameMaster(campaign.id);
     const user = renderApp(`#/campanhas/${campaign.id}/combate`);
     await user.click(await screen.findByRole('button', { name: 'Iniciar combate' }));
-    await user.click(await screen.findByRole('combobox', { name: 'Do bestiário ou dos NPCs' }));
+    await user.click(await screen.findByRole('combobox', { name: 'Do bestiário ou de uma ficha' }));
     await user.click(await screen.findByRole('option', { name: 'Barão' }));
     const start = screen.getByLabelText('Iniciativa');
     expect(start).not.toHaveValue('');

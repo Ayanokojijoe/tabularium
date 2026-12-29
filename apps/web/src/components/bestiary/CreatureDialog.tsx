@@ -542,7 +542,7 @@ function CreatureForm({
 }
 
 /** O retrato da criatura no formulário: escolher, trocar ou tirar. */
-function PortraitField({
+export function PortraitField({
   campaignId,
   hash,
   file,

@@ -2,9 +2,11 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   addCombatant,
+  changeTurn,
   combatantEffects,
   followSheets,
   nextTurn,
+  passTurn,
   previousTurn,
   publicView,
   PublicTrackerSchema,
@@ -13,11 +15,13 @@ import {
   EFFECT_LIMIT,
   startCombat,
   TrackerSchema,
+  turnOf,
   turnOrder,
   updateCombatant,
   type Combatant,
   type Tracker,
 } from './tracker';
+import { FRESH_TURN, spendActions, toggleAction } from './turn';
 
 const npc = (id: string, initiative: number, hidden = false): Combatant => ({
   id,
@@ -269,5 +273,64 @@ describe('troca de ficha no combate', () => {
       { id: 'caio', name: 'Caio', userId: 'u-caio' },
     ];
     expect(followSheets(tracker, players)).toBe(tracker);
+  });
+});
+
+describe('ações do turno', () => {
+  const of = (tracker: Tracker, id: string) => {
+    const one = tracker.combatants.find((c) => c.id === id);
+    if (!one) throw new Error(id);
+    return turnOf(tracker, one);
+  };
+  const spend = (tracker: Tracker, id: string, count: number) =>
+    changeTurn(tracker, id, (turn) => spendActions(turn, count, 3));
+
+  it('gasta as primeiras livres, sem passar do total, e devolve uma a uma', () => {
+    const turn = spendActions(toggleAction(FRESH_TURN, 0), 1, 3);
+    expect(turn.spent).toEqual([0, 1]);
+    expect(spendActions(turn, 5, 3).spent).toEqual([0, 1, 2]);
+    expect(toggleAction(turn, 0).spent).toEqual([1]);
+  });
+
+  it('duram até o próximo turno da pessoa, e voltar a vez traz de volta', () => {
+    let tracker = spend(nextTurn(table()), 'ana', 2);
+    tracker = nextTurn(tracker);
+    // A reação gasta na vez do goblin entra na conta do mesmo turno.
+    tracker = changeTurn(tracker, 'ana', (turn) => ({ ...turn, reaction: true }));
+    tracker = nextTurn(tracker);
+    expect(of(tracker, 'ana')).toMatchObject({ spent: [0, 1], reaction: true });
+    tracker = nextTurn(tracker);
+    expect(tracker).toMatchObject({ round: 2, activeId: 'ana' });
+    expect(of(tracker, 'ana')).toEqual(FRESH_TURN);
+    expect(of(previousTurn(tracker), 'ana').spent).toEqual([0, 1]);
+  });
+
+  it('a reação gasta antes do primeiro turno volta quando ele começa', () => {
+    let tracker = nextTurn(table());
+    tracker = changeTurn(tracker, 'bia', (turn) => ({ ...turn, reaction: true }));
+    expect(of(tracker, 'bia').reaction).toBe(true);
+    expect(of(nextTurn(nextTurn(tracker)), 'bia').reaction).toBe(false);
+  });
+
+  it('um combate que recomeça não herda o que foi gasto', () => {
+    const tracker = spend(nextTurn(table()), 'ana', 3);
+    const again = nextTurn({ ...tracker, phase: 'preparando', round: 1, activeId: null });
+    expect(of(again, 'ana')).toEqual(FRESH_TURN);
+  });
+
+  it('só quem está na vez termina a vez, e uma vez só', () => {
+    const tracker = nextTurn(table());
+    expect(passTurn(tracker, 'bia', 1)).toBe(tracker);
+    expect(passTurn(tracker, 'ana', 2)).toBe(tracker);
+    const next = passTurn(tracker, 'ana', 1);
+    expect(next.activeId).toBe('goblin');
+    expect(passTurn(next, 'ana', 1)).toBe(next);
+  });
+
+  it('a mesa vê as ações dos jogadores, e não as das criaturas', () => {
+    const tracker = spend(spend(nextTurn(table()), 'ana', 1), 'goblin', 1);
+    const view = PublicTrackerSchema.parse(publicView(tracker));
+    expect(view.combatants.find((c) => c.id === 'ana')?.turn).toMatchObject({ spent: [0] });
+    expect(view.combatants.find((c) => c.id === 'goblin')).not.toHaveProperty('turn');
   });
 });

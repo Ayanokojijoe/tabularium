@@ -13,6 +13,7 @@ import {
   LabelSchema,
   LOG_CATCH_UP,
   PublicTrackerSchema,
+  TurnActionSchema,
   CutsceneSchema,
   IMAGE_CHUNK_BYTES,
   ImageHashSchema,
@@ -31,6 +32,7 @@ import {
   type Mural,
   type Ship,
   type PublicTracker,
+  type TurnAction,
   RollEntrySchema,
   type RollEntry,
   RollRequestSchema,
@@ -89,6 +91,7 @@ import { SealedWhisperSchema, WhisperKeySchema, type SealedWhisper } from './whi
  *   DATES           [26][json]        sessões marcadas, enviadas pelo Mestre
  *   REPLIES         [27][json]        se o jogador vai às sessões marcadas
  *   WORLD           [28][json]        calendário do mundo, só com o que a mesa vê (ou nenhum)
+ *   ACTION          [29][json]        no combate, o que o jogador gastou no turno, ou que ele terminou
  *
  * Topologia em estrela: jogadores só conversam com o Mestre; cada ficha é um documento
  * separado, sincronizado apenas entre o dono e o Mestre (jogadores não recebem as fichas
@@ -129,6 +132,7 @@ const MessageType = {
   Dates: 26,
   Replies: 27,
   World: 28,
+  Action: 29,
 } as const;
 
 const base = {
@@ -187,6 +191,7 @@ export type IncomingMessage =
   | { type: 'template'; template: SystemTemplate }
   | { type: 'log'; entries: RollEntry[] }
   | { type: 'turn'; tracker: PublicTracker | null }
+  | { type: 'action'; action: TurnAction }
   | { type: 'bye' }
   | { type: 'journal-put'; entry: JournalEntry }
   | { type: 'journal-keep'; ids: string[] }
@@ -458,6 +463,11 @@ export function encodeTurn(tracker: PublicTracker | null): Uint8Array {
   return encodeJson(MessageType.Turn, { tracker });
 }
 
+/** Versões antigas ignoram a mensagem: nelas, só o Mestre passa a vez. */
+export function encodeAction(action: TurnAction): Uint8Array {
+  return encodeJson(MessageType.Action, action);
+}
+
 /** Pedido do sistema da campanha (quem ainda não o tem instalado, nem ficha). */
 export const TemplateRequestSchema = z.object({
   protocol: z.literal(PROTOCOL_VERSION),
@@ -643,6 +653,10 @@ export function decodeMessage(data: Uint8Array): IncomingMessage | null {
       case MessageType.Turn: {
         const turn = TurnSchema.safeParse(parseJson(decoding.readVarString(decoder)));
         return turn.success ? { type: 'turn', tracker: turn.data.tracker } : null;
+      }
+      case MessageType.Action: {
+        const action = TurnActionSchema.safeParse(parseJson(decoding.readVarString(decoder)));
+        return action.success ? { type: 'action', action: action.data } : null;
       }
       case MessageType.Hello: {
         const hello = HelloSchema.safeParse(parseJson(decoding.readVarString(decoder)));

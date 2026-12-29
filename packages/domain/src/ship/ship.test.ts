@@ -11,14 +11,23 @@ import {
   saveShipItem,
   setRecruits,
   setRoom,
+  setShipFields,
   shipItems,
   shipMates,
+  shipValues,
   togglePost,
   vaultOf,
   type ShipActor,
 } from './actions';
 import { isEmptyShip, mergeShip, reviewShipChanges, shipChanges } from './merge';
-import { EMPTY_SHIP, SHIP_LOG_LIMIT, ShipSchema, type Ship, type ShipBuild } from './schema';
+import {
+  EMPTY_SHIP,
+  SHIP_FIELD_SIZE,
+  SHIP_LOG_LIMIT,
+  ShipSchema,
+  type Ship,
+  type ShipBuild,
+} from './schema';
 
 let clock = 0;
 const actor = (id: string, now = ++clock): ShipActor => ({
@@ -193,5 +202,25 @@ describe('navio do bando', () => {
     });
     expect(isEmptyShip(shipChanges(next, ship))).toBe(true);
     expect(mergeShip(next, ship)).toBe(next);
+  });
+
+  it('junta os campos da nave: vale a mudança mais nova de cada um', () => {
+    const start = setShipFields(EMPTY_SHIP, actor('nara'), { casco: 8, ar: 10 });
+    const hit = setShipFields(start, actor('nara'), { casco: 7 });
+    const breath = setShipFields(start, actor('ivo'), { ar: 9 });
+    const joined = mergeShip(hit, breath);
+    expect(shipValues(joined)).toEqual({ casco: 7, ar: 9 });
+    expect(shipValues(mergeShip(breath, hit))).toEqual({ casco: 7, ar: 9 });
+    expect(mergeShip(joined, start)).toBe(joined);
+    expect(shipChanges(start, hit).fields).toEqual([{ id: 'casco', at: clock - 1, value: 7 }]);
+    expect(isEmptyShip(shipChanges(joined, start))).toBe(true);
+    expect(isEmptyShip(start)).toBe(false);
+  });
+
+  it('um navio gravado antes de haver campos continua valendo', () => {
+    expect(shipValues(base())).toEqual({});
+    expect(mergeShip(base(), EMPTY_SHIP)).not.toHaveProperty('fields');
+    const long = setShipFields(base(), actor('ivo'), { diario: 'a'.repeat(SHIP_FIELD_SIZE) });
+    expect(ShipSchema.safeParse(long).success).toBe(false);
   });
 });

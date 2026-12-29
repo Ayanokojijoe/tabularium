@@ -1,3 +1,4 @@
+import type { FieldValue, SheetValues } from '../sheet/schema';
 import { mergeShip } from './merge';
 import {
   EMPTY_SHIP,
@@ -38,6 +39,10 @@ export const commandsShip = (ship: Ship, actor: Pick<ShipActor, 'id' | 'gm'>): b
 
 export const shipMates = (ship: Ship): ShipMate[] => ship.mates.filter((mate) => !mate.gone);
 export const shipItems = (ship: Ship): ShipItem[] => ship.items.filter((item) => !item.gone);
+
+/** Os campos da nave (Vácuo), como os de uma ficha. */
+export const shipValues = (ship: Ship): SheetValues =>
+  Object.fromEntries((ship.fields ?? []).map(({ id, value }) => [id, value]));
 
 const sum = (ship: Ship, key: 'damage' | 'belly') =>
   ship.tallies.reduce((total, tally) => total + tally[key], 0);
@@ -200,5 +205,23 @@ export function removeShipItem(ship: Ship, actor: ShipActor, itemId: string): Sh
   return change(ship, {
     items: [{ ...item, gone: true, at: after(actor.now, item) }],
     log: line(actor, 'tirou-item', { what: item.name }),
+  });
+}
+
+/** Muda campos da nave (Vácuo): qualquer pessoa da tripulação pode. */
+export function setShipFields(
+  ship: Ship,
+  actor: ShipActor,
+  values: Readonly<Record<string, FieldValue>>,
+): Ship {
+  return change(ship, {
+    fields: Object.entries(values).map(([id, value]) => ({
+      id,
+      value,
+      at: after(
+        actor.now,
+        ship.fields?.find((field) => field.id === id),
+      ),
+    })),
   });
 }

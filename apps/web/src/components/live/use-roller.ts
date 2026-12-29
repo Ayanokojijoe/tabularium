@@ -48,13 +48,15 @@ export function useRoller(
         sheet ? checkDiceCount(compiled, sheet.values, sheet.derived, fieldId) : undefined,
       stepSides: (fieldId: string) =>
         sheet ? stepDiceSides(compiled, sheet.values, sheet.derived, fieldId) : undefined,
-      roll: (label, expression) => {
+      roll: (label, expression, onResult) => {
         void (async () => {
           // "Jogar com a mão": espera a pessoa arremessar (ou desistir).
           if (!(await diceTable.askThrow({ label, expression, dice }))) return;
           const result = await session.roll({ label, expression, dice });
           if (!result.ok) {
             toast.error('Não foi possível rolar', { description: result.error.message });
+          } else if (onResult) {
+            onResult(result.value.result);
           } else if (!tray) {
             toast(`${label}: ${result.value.result.total}`, {
               description: describeRoll(result.value.result),

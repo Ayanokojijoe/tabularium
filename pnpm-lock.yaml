@@ -262,6 +262,18 @@ importers:
       '@fontsource/barlow-condensed':
         specifier: ^5.3.1
         version: 5.3.1
+      '@fontsource/cabin':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/chakra-petch':
+        specifier: ^6.0.1
+        version: 6.0.1
+      '@fontsource/cinzel':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/cinzel-decorative':
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/im-fell-english':
         specifier: ^5.3.1
         version: 5.3.1
@@ -1254,6 +1266,18 @@ packages:
 
   '@fontsource/barlow@5.3.1':
     resolution: {integrity: sha512-DCT5hgbBgsoRyDKOyUfEppybRNfS8VNpyUSt6VhHmkqR1ZcFu4Iq+XJmXY+tnBnnRSDuACs0makE/TT04WMoaA==}
+
+  '@fontsource/cabin@5.3.1':
+    resolution: {integrity: sha512-ujCgWKiY+ZENH4nuauyHxDghcBWLMkyl0Ek8mjWikrhSaQvX8TAA3WdhzP0bSOt477H1bNAkXSFKXu47/H4PvQ==}
+
+  '@fontsource/chakra-petch@6.0.1':
+    resolution: {integrity: sha512-d4Krnj4F4/M61a5+GzKh6HjOEmWXk0nsSBTrbv11YaT7YQ3PDy3wqcwTdieuebUcJ5FabipGKSmAvrrhahh1zw==}
+
+  '@fontsource/cinzel-decorative@6.0.0':
+    resolution: {integrity: sha512-egddQaW0+D90BYh5sti4DsCSnBy1ZbZh0wUkJ6HcasmXBlaHrsMDGcWzVH2hSP8x5XAyDKq0BLaYhyGjNEdnNg==}
+
+  '@fontsource/cinzel@5.3.1':
+    resolution: {integrity: sha512-ufbWVewK5gDCQ2PFu4JX2jQ6IQxXyyLfcLBTHew8DXnF20/sXwewVK/mE1awA4/c03zKSJk5L/YxwEwcBRXmzg==}
 
   '@fontsource/im-fell-english@5.3.1':
     resolution: {integrity: sha512-LkvGX4SjHjJlXCxLIybXiU+nAL1fL4WFOSKxJ5OAYQ9AP+QNHYGjSAEXebvCxDf0LXR4+eHtbnWlUqUPKzpFHw==}
@@ -6313,6 +6337,14 @@ snapshots:
   '@fontsource/barlow-condensed@5.3.1': {}
 
   '@fontsource/barlow@5.3.1': {}
+
+  '@fontsource/cabin@5.3.1': {}
+
+  '@fontsource/chakra-petch@6.0.1': {}
+
+  '@fontsource/cinzel-decorative@6.0.0': {}
+
+  '@fontsource/cinzel@5.3.1': {}
 
   '@fontsource/im-fell-english@5.3.1': {}
 

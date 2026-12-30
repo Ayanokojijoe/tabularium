@@ -17,7 +17,7 @@ import {
   type S,
 } from './tipos';
 import { Dado, Etq, IB, Ic, Pn, Ric, useApp } from './ui';
-import { Loja } from './Loja';
+import { Loja } from './PaginaDaLoja';
 import { VerItem } from './Item';
 import { Cena } from './Jogo';
 import { Vital } from './Vital';

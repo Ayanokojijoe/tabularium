@@ -25,6 +25,8 @@ import { DndSheet } from '@/components/sheet/dnd/lazy';
 import { DND_TEMPLATE_ID } from '@/components/sheet/dnd/template-id';
 import { PathfinderSheet } from '@/components/sheet/pathfinder/lazy';
 import { PATHFINDER_TEMPLATE_ID } from '@/components/sheet/pathfinder/rules';
+import { SacramentoSheet } from '@/components/sheet/sacramento/lazy';
+import { SACRAMENTO_TEMPLATE_ID } from '@/components/sheet/sacramento/template-id';
 import { VACUO_TEMPLATE_ID } from '@/components/sheet/vacuo/rules';
 import { VacuoSheet } from '@/components/sheet/vacuo/VacuoSheet';
 import {
@@ -209,7 +211,8 @@ function PlayerSheet({
   const isVacuo = compiled.template.id === VACUO_TEMPLATE_ID;
   const isPathfinder = compiled.template.id === PATHFINDER_TEMPLATE_ID;
   const isDnd = compiled.template.id === DND_TEMPLATE_ID;
-  if (isMysterium || isOnePiece || isVacuo || isPathfinder || isDnd) {
+  const isSacramento = compiled.template.id === SACRAMENTO_TEMPLATE_ID;
+  if (isMysterium || isOnePiece || isVacuo || isPathfinder || isDnd || isSacramento) {
     const backLink = (
       <Button variant="ghost" size="icon" asChild>
         <Link href={back} aria-label="Voltar à campanha">
@@ -220,7 +223,9 @@ function PlayerSheet({
     const tools = (
       <>
         <DiceButton className="max-md:hidden" />
-        {!compiled.template.bonusTab && !isDnd && <BonusesButton editor={bonusEditor} />}
+        {!compiled.template.bonusTab && !isDnd && !isSacramento && (
+          <BonusesButton editor={bonusEditor} />
+        )}
       </>
     );
     const rest = (
@@ -264,6 +269,8 @@ function PlayerSheet({
                 <PathfinderSheet {...common} notes={notes} />
               ) : isDnd ? (
                 <DndSheet {...common} notes={notes} />
+              ) : isSacramento ? (
+                <SacramentoSheet {...common} campaignId={campaignId} notes={notes} />
               ) : isVacuo ? (
                 <VacuoSheet {...common} campaignId={campaignId} notes={notes} />
               ) : (

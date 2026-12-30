@@ -158,6 +158,22 @@ a:hover .cartao-figura :is(.op-cena, .m-cena) * {
   color: var(--ac);
 }
 
+/* Sacramento: a madeira escura e a cor do tema */
+.cartao-ficha.sac-cores {
+  background: #1a100a;
+  color: #fbf0d8;
+}
+.cartao-ficha.sac-cores .cartao-figura {
+  background: radial-gradient(#5a3a22, #1a100a);
+}
+.cartao-ficha.sac-cores h3 {
+  color: var(--av);
+}
+.cartao-ficha.sac-cores .cartao-retrato > svg {
+  margin: auto;
+  color: #c9ac7c;
+}
+
 /* Ordem Paranormal 2: o corte e o círculo ritual */
 .cartao-ordem,
 .cartao-ordem .cartao-figura {

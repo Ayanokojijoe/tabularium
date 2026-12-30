@@ -40,6 +40,10 @@
   --fc: 'Chakra Petch', Barlow, sans-serif;
   --fd: 'Chakra Petch', Barlow, sans-serif;
 }
+.mst[data-letra='cartaz'] {
+  --fc: Smokum, 'League Gothic', serif;
+  --fd: 'League Gothic', Barlow, sans-serif;
+}
 .mst :is(input, textarea, select) {
   width: 100%;
   min-width: 0;
@@ -510,7 +514,7 @@
     order: 1;
     display: grid;
     width: 100%;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
   }
   .mst .selo {
     position: absolute;

@@ -772,7 +772,7 @@ export function rebuild(monster: Monster, cr = monster.cr, role = monster.role):
     cr,
     role,
     scores: scores.map(String),
-    ca: `${Math.max(8, numbers.ca + caShift)} (${/\(([^)]*)\)/.exec(monster.ca)?.[1] || 'armadura natural'})`,
+    ca: `${Math.max(8, numbers.ca + caShift)} (${/\(([^)]*)\)/.exec(monster.ca)?.[1] || (monster.kind === 'Humanoide' ? 'couro' : 'armadura natural')})`,
     hp: String(hp),
     hitDice: dice,
     dc: String(Math.max(10, numbers.dc + (caster ? 1 : 0))),

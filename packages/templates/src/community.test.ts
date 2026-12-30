@@ -12,9 +12,10 @@ import { describe, expect, it } from 'vitest';
 import dualidade from '../community/dualidade.json';
 import masmorras from '../community/masmorras-5e.json';
 import pathfinder from '../community/pathfinder-2e.json';
+import sacramento from '../community/sacramento.json';
 import { BUILTIN_TEMPLATES, RETIRED_TEMPLATES } from './index';
 
-const COMMUNITY = [dualidade, masmorras, pathfinder] as SystemTemplate[];
+const COMMUNITY = [dualidade, masmorras, pathfinder, sacramento] as SystemTemplate[];
 
 describe.each(COMMUNITY.map((template) => [template.id, template] as const))(
   'sistema da comunidade %s',

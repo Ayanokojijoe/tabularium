@@ -262,6 +262,9 @@ importers:
       '@fontsource/alegreya-sans':
         specifier: ^5.3.1
         version: 5.3.1
+      '@fontsource/bahiana':
+        specifier: ^6.0.1
+        version: 6.0.1
       '@fontsource/barlow':
         specifier: ^5.3.1
         version: 5.3.1
@@ -283,6 +286,9 @@ importers:
       '@fontsource/im-fell-english':
         specifier: ^5.3.1
         version: 5.3.1
+      '@fontsource/league-gothic':
+        specifier: ^6.0.1
+        version: 6.0.1
       '@fontsource/libre-caslon-text':
         specifier: ^5.3.1
         version: 5.3.1
@@ -292,9 +298,15 @@ importers:
       '@fontsource/playfair-display':
         specifier: ^5.3.1
         version: 5.3.1
+      '@fontsource/smokum':
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/special-elite':
         specifier: ^5.3.1
         version: 5.3.1
+      '@fontsource/zilla-slab':
+        specifier: ^6.0.0
+        version: 6.0.0
       '@tabula/domain':
         specifier: workspace:*
         version: link:../../packages/domain
@@ -1273,6 +1285,9 @@ packages:
   '@fontsource/alegreya@5.3.1':
     resolution: {integrity: sha512-KT3tcvvMKftMdxqDAwjb8j6Xy/ww/yvmbcfxKMIDeGzbG0vF4Ago7vzpIj6b8IgVWU9emOHlIowC23ZEgYRHdA==}
 
+  '@fontsource/bahiana@6.0.1':
+    resolution: {integrity: sha512-M9+J8Y3P9pbKUIXKRxx9kvs2laicDK2MIrXoKNZa4HxEz+VAW0reDTOckkH54GlX1CR1u6zhrxut1NXMnzIfIQ==}
+
   '@fontsource/barlow-condensed@5.3.1':
     resolution: {integrity: sha512-SEowCWoitdlMlYn4zSME7DcmpLwU5KFOnoyetqwJ7FowreqvUlBVIF1vD4csKU8zEcRMOlcE8yBmf0nuJKXBrg==}
 
@@ -1294,6 +1309,9 @@ packages:
   '@fontsource/im-fell-english@5.3.1':
     resolution: {integrity: sha512-LkvGX4SjHjJlXCxLIybXiU+nAL1fL4WFOSKxJ5OAYQ9AP+QNHYGjSAEXebvCxDf0LXR4+eHtbnWlUqUPKzpFHw==}
 
+  '@fontsource/league-gothic@6.0.1':
+    resolution: {integrity: sha512-atmyjvqfgl2U9bMaW2v+uWHOQ/q+llNUbN1/L6HM9gsrEq+63QiFwIKd8aG3Ki/tWvSKn5kFxSuNzp36g2omMw==}
+
   '@fontsource/libre-caslon-text@5.3.1':
     resolution: {integrity: sha512-avwhEHOaj5FuB4negxYOcmOKw9qehZw/KVqZKbxhT5cQEm7XRzttv3f5+eJKVPlxYvMcOW3pCDZPle9K69XzIw==}
 
@@ -1303,8 +1321,14 @@ packages:
   '@fontsource/playfair-display@5.3.1':
     resolution: {integrity: sha512-PiMKXAJBm2zIICOFnOMVF/RR4i3ebwyrS/YSMq6w1qLEkQchKAJjHuDG73ikB0VPQ5yZk/h2K6tUxX+oFrubiQ==}
 
+  '@fontsource/smokum@6.0.0':
+    resolution: {integrity: sha512-UfB4FqicNL2jFN+FK5GsUZTcOP5a2/B+mZIkJ6GV4nZZRR8rmDZpfVS2sZwEH55eEVjffVZnd3iCllUIssURHA==}
+
   '@fontsource/special-elite@5.3.1':
     resolution: {integrity: sha512-FhXVJhNc+h6NCekbrLItM74x7maX1qg0PxCYVjJ9E20a5O6qqXJcH9BMvzoZlt3Cha9+y0Yio7rTsGerK5eTQA==}
+
+  '@fontsource/zilla-slab@6.0.0':
+    resolution: {integrity: sha512-8qntpadsrQvcVxnE0arhHHSIu1gJ2AF48IBXi0PAen6OJwb9m0lhQx/F51bXcY2ylgDnpjzPAII3V6RGlcdI1Q==}
 
   '@hono/node-server@2.1.3':
     resolution: {integrity: sha512-TA//nWMqPhbfdfneACk6t5a9eqbS9lABEPyKn0/xZTah3H3U2XaVg85rJFl0/Fyit0I552YDHgXGVSf3GwqbUw==}
@@ -6350,6 +6374,8 @@ snapshots:
 
   '@fontsource/alegreya@5.3.1': {}
 
+  '@fontsource/bahiana@6.0.1': {}
+
   '@fontsource/barlow-condensed@5.3.1': {}
 
   '@fontsource/barlow@5.3.1': {}
@@ -6364,13 +6390,19 @@ snapshots:
 
   '@fontsource/im-fell-english@5.3.1': {}
 
+  '@fontsource/league-gothic@6.0.1': {}
+
   '@fontsource/libre-caslon-text@5.3.1': {}
 
   '@fontsource/old-standard-tt@5.3.1': {}
 
   '@fontsource/playfair-display@5.3.1': {}
 
+  '@fontsource/smokum@6.0.0': {}
+
   '@fontsource/special-elite@5.3.1': {}
+
+  '@fontsource/zilla-slab@6.0.0': {}
 
   '@hono/node-server@2.1.3(hono@4.13.12)':
     dependencies:

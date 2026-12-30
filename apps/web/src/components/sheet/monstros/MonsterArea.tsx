@@ -5,6 +5,8 @@ import { DND_TEMPLATE_ID } from '../dnd/template-id';
 import { pathfinderMonsters } from '../pathfinder/monster-system';
 import { PATHFINDER_TEMPLATE_ID } from '../pathfinder/rules';
 import { vacuoMonsters } from '../vacuo/monster-system';
+import { SacramentoMonsters } from '../sacramento/lazy';
+import { SACRAMENTO_TEMPLATE_ID } from '../sacramento/template-id';
 import { MonsterStudio } from './Studio';
 
 interface Props {
@@ -15,6 +17,8 @@ interface Props {
 export const MonsterArea = (props: Props) =>
   props.campaign.templateRef.id === DND_TEMPLATE_ID ? (
     <DndMonsters {...props} />
+  ) : props.campaign.templateRef.id === SACRAMENTO_TEMPLATE_ID ? (
+    <SacramentoMonsters {...props} />
   ) : (
     <OwnMonsters {...props} />
   );

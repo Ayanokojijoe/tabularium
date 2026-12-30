@@ -304,3 +304,36 @@ describe('dinheiro e mochila', () => {
     expect(calc({ ...FIGHTER, items: [{ ...ring, attuned: true }] }).ca).toBe(13);
   });
 });
+
+describe('aliados', () => {
+  const ally = (gives: string, near = true) => ({
+    id: gives,
+    name: 'Lira',
+    text: '',
+    gives,
+    amount: 1,
+    near,
+  });
+  it('quem está junto soma na perícia e nos números; quem está longe, não', () => {
+    const alone = calc({});
+    const sheet = calc({
+      allies: [ally('pericia_medicina'), ally('ca'), ally('iniciativa', false)],
+    });
+    expect(sheet.skills.medicina?.value).toBe((alone.skills.medicina?.value ?? 0) + 1);
+    expect(sheet.skills.religiao?.value).toBe(alone.skills.religiao?.value);
+    expect(sheet.ca).toBe(alone.ca + 1);
+    expect(sheet.initiative).toBe(alone.initiative);
+  });
+  it('a ficha guarda e lê os aliados', () => {
+    const allies = [{ ...ally('pericia_medicina'), text: 'Cobra em histórias' }];
+    const values = writeCharacter(make({ allies })) as SheetValues;
+    expect(readCharacter(values).allies).toEqual(allies);
+  });
+});
+
+it('no nível 20, a magia vai até o 9º círculo', () => {
+  for (const id of ['mago', 'bardo', 'clerigo']) {
+    const sheet = calc({ levels: Array<string>(20).fill(id) });
+    expect(sheet.casting[0]?.top).toBe(9);
+  }
+});

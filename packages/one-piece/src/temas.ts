@@ -1,0 +1,895 @@
+/* Temas: cores, cena e tempo. */
+export interface Cor {
+  bg: string;
+  pb: string;
+  pt: string;
+  pd: string;
+  f: string;
+  g: string;
+  ln: string;
+}
+export interface Tm {
+  k: string;
+  c?: Partial<Cor>;
+  cena?: string;
+  md?: string;
+  cl?: string;
+  img?: string;
+  ft?: string;
+  fb?: string;
+  ts?: number;
+  st?: 1;
+  par?: 1;
+  nt?: 1 | 2;
+}
+export interface Tb {
+  k: string;
+  n: string;
+  x: string;
+  l: 'p' | 'm' | '';
+  cena: string;
+  cl: string;
+  c: Cor;
+  md?: string;
+  ft?: string;
+  fb?: string;
+  no?: 1 | 2;
+}
+const T = (
+  k: string,
+  n: string,
+  x: string,
+  l: Tb['l'],
+  cl: string,
+  bg: string,
+  pb: string,
+  pt: string,
+  pd: string,
+  f: string,
+  g: string,
+  ln: string,
+  o: Partial<Tb> = {},
+): Tb => ({ k, n, x, l, cena: k, cl, c: { bg, pb, pt, pd, f, g, ln }, ...o });
+export const TEMAS: Tb[] = [
+  /* escuros: papel fundo, letra clara sem ser branca */
+  T(
+    'madrugada',
+    'Vigia da madrugada',
+    'Lua baixa, café quente e o resto dormindo',
+    'p',
+    'brilho',
+    '#0a1320',
+    '#141f2e',
+    '#d3dae2',
+    '#93a3b5',
+    '#b8503c',
+    '#c99a45',
+    '#43586f',
+    { no: 1 },
+  ),
+  T(
+    'porao',
+    'Diário no porão',
+    'Uma vela, um caderno e o casco rangendo',
+    'p',
+    'nada',
+    '#160e08',
+    '#2a1f16',
+    '#e0cfb2',
+    '#a8937a',
+    '#b06a38',
+    '#b98d45',
+    '#6b523b',
+    { md: 'bordo', ft: 'mao', fb: 'serif', cena: 'bordo', no: 1 },
+  ),
+  T(
+    'nanquim',
+    'Mangá de nanquim',
+    'As mesmas páginas, com a luz apagada',
+    'p',
+    'nada',
+    '#0c0c0f',
+    '#18181c',
+    '#d8d5cd',
+    '#9b9992',
+    '#b93038',
+    '#c9a63c',
+    '#5b5b64',
+    { md: 'manga', ft: 'quadro', no: 1 },
+  ),
+  T(
+    'plantao',
+    'Edição da noite',
+    'O jornal que sai quando ninguém está olhando',
+    'p',
+    'chuva',
+    '#12110f',
+    '#23211d',
+    '#d9d2c2',
+    '#a19a8a',
+    '#b5473f',
+    '#8f7d50',
+    '#6a6455',
+    { md: 'jornal', ft: 'jornal', fb: 'serif', cena: 'gazeta', no: 1 },
+  ),
+  T(
+    'abismo',
+    'Fossa abissal',
+    'A luz não chega aqui, mas alguma coisa brilha',
+    'p',
+    'bolha',
+    '#03161f',
+    '#0c2630',
+    '#c6dfe2',
+    '#83a7ae',
+    '#b84a6b',
+    '#2f9d8c',
+    '#2f6470',
+    { md: 'mapa', ft: 'porto', cena: 'fundo', no: 1 },
+  ),
+  T(
+    'lanternas',
+    'Festival das lanternas',
+    'Papel aceso, lua cheia e passos no telhado',
+    'p',
+    'petala',
+    '#160b20',
+    '#271a31',
+    '#e2d0dc',
+    '#aa93a8',
+    '#a8385a',
+    '#c98a5a',
+    '#644c70',
+    { md: 'mural', ft: 'porto', cena: 'cerejeira', no: 1 },
+  ),
+  T(
+    'brasas',
+    'Debaixo do vulcão',
+    'Pedra preta e calor subindo pelo chão',
+    'p',
+    'brasa',
+    '#120808',
+    '#231616',
+    '#e2d2ca',
+    '#ab938b',
+    '#b8452a',
+    '#c9883a',
+    '#6a4640',
+    { md: 'arena', ft: 'jogo', fb: 'barlow', cena: 'vulcao', no: 1 },
+  ),
+  T(
+    'blefe',
+    'Última rodada',
+    'Luz só em cima da mesa',
+    'p',
+    'nada',
+    '#07180f',
+    '#17241d',
+    '#d2dcd2',
+    '#92a697',
+    '#a83440',
+    '#b89a45',
+    '#47614f',
+    { md: 'cartas', ft: 'redonda', cena: 'cassino', no: 1 },
+  ),
+  T(
+    'turno',
+    'Turno da noite',
+    'Farol girando e rádio baixo',
+    'm',
+    'chuva',
+    '#080f1d',
+    '#141e31',
+    '#ced8e6',
+    '#8d9db4',
+    '#3f6fb0',
+    '#b8964a',
+    '#41557a',
+    { cena: 'patrulha', no: 1 },
+  ),
+  T(
+    'cela',
+    'Prisão no fundo do mar',
+    'Pasta fechada, porta também',
+    'm',
+    'nada',
+    '#0c1216',
+    '#1c242a',
+    '#d0d6d8',
+    '#93a0a6',
+    '#a8483c',
+    '#7f8a78',
+    '#4e5c66',
+    { md: 'arquivo', ft: 'maquina', fb: 'cabin', cena: 'arquivo', no: 1 },
+  ),
+  /* breu: papel quase preto */
+  T(
+    'breu',
+    'Breu',
+    'Preto de verdade. Só o que importa aparece',
+    'p',
+    'nada',
+    '#000000',
+    '#0a0a0b',
+    '#bdbab3',
+    '#85827b',
+    '#8f2f2a',
+    '#9c7a36',
+    '#34343a',
+    { no: 2 },
+  ),
+  T(
+    'naufragio',
+    'Navio afundado',
+    'Madeira podre, água parada e um baú fechado',
+    'p',
+    'bolha',
+    '#010809',
+    '#071113',
+    '#a9bfbf',
+    '#748b8c',
+    '#8a4a2c',
+    '#4f8078',
+    '#24393b',
+    { md: 'mapa', ft: 'porto', no: 2 },
+  ),
+  T(
+    'ceugrande',
+    'Mar sem lua',
+    'Mil estrelas em cima e nenhuma luz embaixo',
+    'p',
+    'brilho',
+    '#02030a',
+    '#0a0d17',
+    '#b4bccd',
+    '#7d869b',
+    '#5b5aa0',
+    '#a58a4a',
+    '#2b3248',
+    { no: 2 },
+  ),
+  T(
+    'tintaseca',
+    'Mangá no escuro',
+    'Página preta, traço cinza',
+    'p',
+    'nada',
+    '#000000',
+    '#0b0b0c',
+    '#b6b4ae',
+    '#7f7d78',
+    '#8c2329',
+    '#8c7430',
+    '#3b3b40',
+    { md: 'manga', ft: 'quadro', cena: 'nanquim', no: 2 },
+  ),
+  T(
+    'cinza',
+    'Depois do incêndio',
+    'Brasa apagando debaixo da cinza',
+    'p',
+    'brasa',
+    '#060302',
+    '#110b09',
+    '#c0b0a6',
+    '#8b7b72',
+    '#93401f',
+    '#9a7030',
+    '#43302a',
+    { md: 'arena', ft: 'jogo', fb: 'barlow', no: 2 },
+  ),
+  T(
+    'veludo',
+    'Sala dos fundos',
+    'Veludo preto, fichas e ninguém pergunta seu nome',
+    'p',
+    'nada',
+    '#050106',
+    '#100a12',
+    '#beb1c0',
+    '#89798c',
+    '#7d2a4e',
+    '#94773a',
+    '#40303f',
+    { md: 'cartas', ft: 'redonda', no: 2 },
+  ),
+  T(
+    'vela',
+    'Última vela',
+    'O caderno, a chama e mais nada',
+    'p',
+    'nada',
+    '#040201',
+    '#120c07',
+    '#c4b192',
+    '#8d7c62',
+    '#8a4f26',
+    '#95702f',
+    '#46341f',
+    { md: 'bordo', ft: 'mao', fb: 'serif', no: 2 },
+  ),
+  T(
+    'silencio',
+    'Operação silenciosa',
+    'Rádio desligado e luz apagada',
+    'm',
+    'chuva',
+    '#010408',
+    '#090f18',
+    '#aab8ca',
+    '#73839a',
+    '#2f5488',
+    '#8c7540',
+    '#263650',
+    { no: 2 },
+  ),
+  T(
+    'nivelseis',
+    'Sexto andar',
+    'O andar que não existe no mapa da prisão',
+    'm',
+    'nada',
+    '#030405',
+    '#0c0f11',
+    '#b3b8ba',
+    '#7b8286',
+    '#84342b',
+    '#66705c',
+    '#31383d',
+    { md: 'arquivo', ft: 'maquina', fb: 'cabin', no: 2 },
+  ),
+  T(
+    'manga',
+    'Página de mangá',
+    'Preto, branco e um vermelho que grita',
+    'p',
+    'nada',
+    '#e9e9e6',
+    '#ffffff',
+    '#0c0c0e',
+    '#4b4b52',
+    '#d8161f',
+    '#ffe14a',
+    '#0c0c0e',
+    { md: 'manga', ft: 'quadro' },
+  ),
+  T(
+    'colorido',
+    'Capítulo colorido',
+    'A página especial de aniversário',
+    'p',
+    'nada',
+    '#22b5c9',
+    '#fffdf2',
+    '#171030',
+    '#574e72',
+    '#f0357c',
+    '#ffd524',
+    '#171030',
+    { md: 'manga', ft: 'quadro' },
+  ),
+  T(
+    'bordo',
+    'Diário de bordo',
+    'Mesa do capitão, vela acesa e café frio',
+    'p',
+    'nada',
+    '#5a3820',
+    '#f8ecd0',
+    '#33210f',
+    '#75593a',
+    '#a8321f',
+    '#d9a441',
+    '#4a3018',
+    { md: 'bordo', ft: 'mao', fb: 'serif' },
+  ),
+  T(
+    'gazeta',
+    'Primeira página',
+    'Você virou notícia',
+    'p',
+    'papel',
+    '#b9b3a6',
+    '#f6f2e7',
+    '#17150f',
+    '#5a554a',
+    '#9c1c1c',
+    '#e4d9b8',
+    '#17150f',
+    { md: 'jornal', ft: 'jornal', fb: 'serif' },
+  ),
+  T(
+    'arena',
+    'Última luta',
+    'Dois jogadores, um controle quebrado',
+    'p',
+    'brasa',
+    '#12061f',
+    '#1d1233',
+    '#f6f0ff',
+    '#b9abd6',
+    '#ff2e63',
+    '#ffd23f',
+    '#6a4bb0',
+    { md: 'arena', ft: 'jogo', fb: 'barlow' },
+  ),
+  T(
+    'tesouro',
+    'Mapa do tesouro',
+    'O xis marca o lugar. Qual xis?',
+    'p',
+    'nada',
+    '#c79a56',
+    '#f7e6bd',
+    '#3b2410',
+    '#785a38',
+    '#b3271e',
+    '#8fae5d',
+    '#5a3a1c',
+    { md: 'mapa', ft: 'porto' },
+  ),
+  T(
+    'taverna',
+    'Mural da taverna',
+    'Cartazes, recados e uma caneca cheia',
+    'p',
+    'brilho',
+    '#5e351b',
+    '#fff3d6',
+    '#2e1a0c',
+    '#735538',
+    '#c0392b',
+    '#f0b429',
+    '#2e1a0c',
+    { md: 'mural', ft: 'porto' },
+  ),
+  T(
+    'cassino',
+    'Mesa de cartas',
+    'Feltro verde e ninguém confia em ninguém',
+    'p',
+    'nada',
+    '#0f5a3e',
+    '#fffef8',
+    '#14231c',
+    '#50645a',
+    '#c8102e',
+    '#f0c247',
+    '#14231c',
+    { md: 'cartas', ft: 'redonda' },
+  ),
+  T(
+    'ocorrencia',
+    'Livro de ocorrências',
+    'O plantão foi longo, e a tinta é azul',
+    'm',
+    'chuva',
+    '#263a52',
+    '#f3f6fa',
+    '#122338',
+    '#50647c',
+    '#1b4f9c',
+    '#c9b06a',
+    '#1f3b5c',
+    { md: 'bordo', ft: 'mao', fb: 'serif' },
+  ),
+  T(
+    'arquivo',
+    'Arquivo secreto',
+    'Pasta parda, carimbo vermelho',
+    'm',
+    'nada',
+    '#46505a',
+    '#f1e3c2',
+    '#25201a',
+    '#6a5c48',
+    '#b0201c',
+    '#d6b36c',
+    '#3d3224',
+    { md: 'arquivo', ft: 'maquina', fb: 'cabin' },
+  ),
+  T(
+    'radar',
+    'Sala de radar',
+    'Verde no escuro, e um ponto se mexendo',
+    'm',
+    'nada',
+    '#04140f',
+    '#0a211a',
+    '#dcffee',
+    '#8fc4ab',
+    '#1fbf75',
+    '#c8f560',
+    '#2c7a57',
+    { md: 'arena', ft: 'jogo', fb: 'barlow' },
+  ),
+  T(
+    'mar',
+    'Mar aberto',
+    'Céu limpo, vento a favor e um navio lá longe',
+    'p',
+    'gaivota',
+    '#38b6e8',
+    '#fffaf0',
+    '#12202e',
+    '#4c5f70',
+    '#e8372c',
+    '#ffc928',
+    '#12202e',
+  ),
+  T(
+    'poente',
+    'Pôr do sol',
+    'A hora em que todo mundo sobe para o convés',
+    'p',
+    'brilho',
+    '#f2683c',
+    '#fff4e2',
+    '#2b1220',
+    '#74505a',
+    '#c9184a',
+    '#ffb703',
+    '#2b1220',
+  ),
+  T(
+    'ceu',
+    'Ilha do céu',
+    'Dez mil metros acima do mar que você conhece',
+    'p',
+    'pena',
+    '#8fd3ff',
+    '#ffffff',
+    '#173a5c',
+    '#56738d',
+    '#ff9f1c',
+    '#5ec8c0',
+    '#173a5c',
+  ),
+  T(
+    'fundo',
+    'Dez mil metros abaixo',
+    'Coral, bolhas e a luz que chega pela raiz',
+    'p',
+    'bolha',
+    '#0b4f7a',
+    '#eafcff',
+    '#052a3f',
+    '#40687c',
+    '#ff5d8f',
+    '#2ee6c8',
+    '#052a3f',
+  ),
+  T(
+    'deserto',
+    'Reino de areia',
+    'Duna, sede e uma cidade que afunda',
+    'p',
+    'areia',
+    '#f0b95a',
+    '#fff6e0',
+    '#3a2110',
+    '#7d5e41',
+    '#1b7f8c',
+    '#e8552c',
+    '#3a2110',
+  ),
+  T(
+    'inverno',
+    'Ilha de inverno',
+    'Montanhas altas demais e neve cor-de-rosa',
+    'p',
+    'neve',
+    '#b9c9e6',
+    '#ffffff',
+    '#23263f',
+    '#626884',
+    '#d6336c',
+    '#ff9ec4',
+    '#23263f',
+  ),
+  T(
+    'cerejeira',
+    'País fechado',
+    'Pagodes, lua e pétalas no fio da espada',
+    'p',
+    'petala',
+    '#4b2a5e',
+    '#fff3f0',
+    '#2a1230',
+    '#735770',
+    '#b3123b',
+    '#f7a6c1',
+    '#2a1230',
+  ),
+  T(
+    'fantasma',
+    'Triângulo de névoa',
+    'O navio range, e não tem ninguém no leme',
+    'p',
+    'nevoa',
+    '#2b3550',
+    '#e6ecf2',
+    '#161c30',
+    '#566078',
+    '#6a4bc4',
+    '#9bf0d0',
+    '#161c30',
+  ),
+  T(
+    'festa',
+    'Cidade do ouro',
+    'Fogos, dívida e o maior cassino do mar',
+    'p',
+    'fogos',
+    '#1d1147',
+    '#fff8e8',
+    '#24103f',
+    '#6b5680',
+    '#e0218a',
+    '#ffcf33',
+    '#24103f',
+  ),
+  T(
+    'vulcao',
+    'Ilha em brasa',
+    'Metade fogo, metade gelo, inteira perigosa',
+    'p',
+    'brasa',
+    '#3a1018',
+    '#fff1ea',
+    '#2c0b10',
+    '#7b5552',
+    '#e63a12',
+    '#ffb52e',
+    '#2c0b10',
+  ),
+  T(
+    'selva',
+    'Mata dos gigantes',
+    'Árvores do tamanho de montanhas e um duelo sem fim',
+    'p',
+    'folha',
+    '#4fb06d',
+    '#f9fbe9',
+    '#14301f',
+    '#526e58',
+    '#d9480f',
+    '#f2c230',
+    '#14301f',
+  ),
+  T(
+    'carta',
+    'Carta náutica',
+    'Papel, tinta e nenhuma promessa',
+    'p',
+    'nada',
+    '#e3cd9c',
+    '#fff9e8',
+    '#38230f',
+    '#7b6446',
+    '#a4261d',
+    '#2f6f8f',
+    '#38230f',
+  ),
+  T(
+    'quartel',
+    'Quartel-General',
+    'Fortaleza branca, baía em meia-lua',
+    'm',
+    'gaivota',
+    '#5fb8ea',
+    '#ffffff',
+    '#0b2447',
+    '#516a8c',
+    '#1455b8',
+    '#f2b632',
+    '#0b2447',
+  ),
+  T(
+    'patrulha',
+    'Patrulha da noite',
+    'Holofote na água escura e silêncio no rádio',
+    'm',
+    'chuva',
+    '#0c1a36',
+    '#f1f5fb',
+    '#0b1b38',
+    '#52637f',
+    '#1d63d8',
+    '#ffd34d',
+    '#0b1b38',
+  ),
+  T(
+    'parada',
+    'Dia de promoção',
+    'Bandeiras, banda e sapato engraxado',
+    'm',
+    'papel',
+    '#a9dcff',
+    '#ffffff',
+    '#102a4c',
+    '#58708d',
+    '#c1272d',
+    '#1f6fc9',
+    '#102a4c',
+  ),
+  T(
+    'execucao',
+    'A véspera',
+    'Céu vermelho, praça cheia, ninguém fala',
+    'm',
+    'brasa',
+    '#7a2430',
+    '#fdf6f2',
+    '#1b1626',
+    '#675c6c',
+    '#22488c',
+    '#e8a33a',
+    '#1b1626',
+  ),
+];
+export const acha = (k: string) => TEMAS.find((t) => t.k === k) ?? TEMAS[0],
+  CENAS = TEMAS.filter((t) => t.cena === t.k).map((t) => [t.k, t.n] as [string, string]);
+export const CLIM: [string, string][] = [
+  ['nada', 'Nada'],
+  ['gaivota', 'Gaivotas'],
+  ['brilho', 'Brilho'],
+  ['pena', 'Penas'],
+  ['bolha', 'Bolhas'],
+  ['areia', 'Areia'],
+  ['neve', 'Neve'],
+  ['petala', 'Pétalas'],
+  ['nevoa', 'Névoa'],
+  ['fogos', 'Fogos'],
+  ['brasa', 'Brasas'],
+  ['folha', 'Folhas'],
+  ['chuva', 'Chuva'],
+  ['papel', 'Papel picado'],
+];
+export const FTS: [string, string, string][] = [
+    ['cartaz', 'Cartaz', "'Passion One'"],
+    ['porto', 'Porto', "'Rye'"],
+    ['quadro', 'Quadrinho', "'Bangers'"],
+    ['naval', 'Naval', "'Saira Stencil One'"],
+    ['redonda', 'Redonda', "'Chango'"],
+    ['mao', 'À mão', "'Kalam'"],
+    ['jornal', 'Jornal', "'Playfair Display'"],
+    ['maquina', 'Máquina de escrever', "'Special Elite'"],
+    ['jogo', 'Videogame', "'Russo One'"],
+  ],
+  FBS: [string, string, string][] = [
+    ['cabin', 'Cabin', "'Cabin'"],
+    ['atk', 'Atkinson, mais legível', "'Atkinson Hyperlegible'"],
+    ['barlow', 'Barlow', "'Barlow'"],
+    ['serif', 'Com serifa', "'Alegreya'"],
+  ];
+export const NC: [keyof Cor, string][] = [
+  ['bg', 'Fundo'],
+  ['pb', 'Papel'],
+  ['pt', 'Texto e contorno'],
+  ['f', 'Cor principal'],
+  ['g', 'Segunda cor'],
+];
+const h2 = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+export const lum = (h: string) => {
+    const [r, g, b] = h2(h).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  },
+  ctr = (a: string, b: string) => {
+    const x = lum(a),
+      y = lum(b);
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  };
+export const mix = (a: string, b: string, k: number) => {
+  const x = h2(a),
+    y = h2(b);
+  return (
+    '#' +
+    x
+      .map((v, i) =>
+        Math.round((v * (1 - k) + y[i] * k) * 255)
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')
+  );
+};
+const sobre = (c: string, pt: string) =>
+  ctr(c, '#ffffff') >= 4.2
+    ? '#ffffff'
+    : ctr(c, pt) >= 4.2
+      ? pt
+      : lum(c) > 0.3
+        ? '#10131a'
+        : '#ffffff';
+/** Ajusta uma cor até dar leitura sobre o papel. */
+export const legivel = (c: string, p: string, m = 4.6) => {
+  let q = c;
+  const al = lum(p) > 0.4 ? '#000000' : '#ffffff';
+  for (let i = 0; i < 14 && ctr(q, p) < m; i++) q = mix(q, al, 0.12);
+  return q;
+};
+/** Versão noturna: o papel vira a sombra da cor do contorno. */
+const noite = (b: Cor, mais: boolean): Cor => {
+  const ja = lum(b.pb) < 0.12,
+    topo = mais ? 0.0042 : 0.022;
+  let pb = ja ? b.pb : mix(b.ln, '#17181c', 0.6);
+  while (lum(pb) > topo) pb = mix(pb, '#000000', 0.12);
+  let pt = ja ? b.pt : mix(mix('#dcd7cc', b.pb, 0.25), '#8a8a8a', 0.06);
+  if (mais) pt = mix(pt, pb, 0.16);
+  return {
+    bg: mix(b.bg, '#000000', mais ? 0.9 : 0.72),
+    pb,
+    pt,
+    pd: mix(pt, pb, 0.34),
+    f: mix(b.f, '#000000', mais ? 0.34 : 0.2),
+    g: mix(b.g, '#000000', mais ? 0.36 : 0.24),
+    ln: mix(pb, pt, mais ? 0.24 : 0.36),
+  };
+};
+export const escuro = (t: Tm) => lum(cores(t).pb) < 0.12;
+export const cores = (t: Tm): Record<string, string> => {
+  const b0 = { ...acha(t.k).c, ...t.c },
+    nt = !!t.nt && (lum(b0.pb) > 0.12 || (t.nt === 2 && lum(b0.pb) > 0.006)),
+    b = nt ? noite(b0, t.nt === 2) : b0;
+  const pt = legivel(b.pt, b.pb, 7);
+  return {
+    bg: b.bg,
+    pb: b.pb,
+    pt,
+    pd: legivel(!nt && (t.c?.pt || t.c?.pb) ? mix(pt, b.pb, 0.3) : b.pd, b.pb, 4.8),
+    f: b.f,
+    fk: sobre(b.f, pt),
+    g: b.g,
+    gk: sobre(b.g, pt),
+    fp: legivel(b.f, b.pb),
+    gp: legivel(b.g, b.pb),
+    ln: nt ? b.ln : (t.c?.pt ?? b.ln),
+    bt: sobre(b.bg, pt),
+    p2: mix(b.pb, pt, 0.07),
+    p3: mix(b.pb, pt, 0.16),
+  };
+};
+export const aplica = (t: Tm, lado: string) => {
+  const e = document.documentElement,
+    c = cores(t),
+    B = acha(t.k),
+    ft = t.ft ?? B.ft,
+    fb = t.fb ?? B.fb,
+    md = t.md ?? B.md;
+  if (md) e.dataset.md = md;
+  else delete e.dataset.md;
+  if (lum(c.pb) < 0.12)
+    e.dataset.ne = B.no === 2 ? '3' : t.nt === 2 ? '4' : B.no || lum(B.c.pb) < 0.12 ? '1' : '2';
+  else delete e.dataset.ne;
+  for (const [k, v] of Object.entries(c)) e.style.setProperty('--' + k, v);
+  e.style.setProperty('--ts', String((t.ts ?? 100) / 100));
+  e.style.setProperty(
+    '--ft',
+    FTS.find((q) => q[0] === ft)?.[2] ?? (lado === 'm' ? "'Saira Stencil One'" : "'Passion One'"),
+  );
+  e.style.setProperty('--fb', FBS.find((q) => q[0] === fb)?.[2] ?? "'Cabin'");
+  e.dataset.lado = lado;
+  e.dataset.ft = ft ?? (lado === 'm' ? 'naval' : 'cartaz');
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', c.f);
+};
+export const sorte = (): Partial<Cor> => {
+  const h = Math.random() * 360,
+    H = (a: number, s: number, l: number) => {
+      const q = (n: number) => {
+        const k = (n + a / 30) % 12,
+          z = s * Math.min(l, 1 - l);
+        return Math.round(255 * (l - z * Math.max(-1, Math.min(k - 3, 9 - k, 1))))
+          .toString(16)
+          .padStart(2, '0');
+      };
+      return `#${q(0)}${q(8)}${q(4)}`;
+    };
+  return {
+    bg: H(h, 0.6, 0.45),
+    pb: H((h + 40) % 360, 0.5, 0.96),
+    pt: H(h, 0.5, 0.12),
+    f: H((h + 150 + Math.random() * 60) % 360, 0.8, 0.45),
+    g: H((h + 40) % 360, 0.9, 0.6),
+  };
+};

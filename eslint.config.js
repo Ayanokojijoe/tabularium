@@ -34,6 +34,17 @@ export default tseslint.config(
     rules: reactHooks.configs.recommended.rules,
   },
   {
+    // A ficha de One Piece veio de fora, com as próprias regras: aqui só valem as que pegam erro.
+    files: ['packages/one-piece/**/*.{ts,tsx}'],
+    languageOptions: { globals: globals.browser },
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'off',
+      '@typescript-eslint/no-dynamic-delete': 'off',
+      '@typescript-eslint/no-unused-expressions': 'off',
+      'no-useless-assignment': 'off',
+    },
+  },
+  {
     files: ['*.{js,cjs}', 'scripts/**/*.mjs', 'tools/*/scripts/**/*.mjs'],
     languageOptions: { globals: globals.node },
   },

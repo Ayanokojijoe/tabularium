@@ -292,6 +292,9 @@ importers:
       '@tabula/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@tabula/one-piece':
+        specifier: workspace:*
+        version: link:../../packages/one-piece
       '@tabula/storage':
         specifier: workspace:*
         version: link:../../packages/storage
@@ -432,6 +435,82 @@ importers:
       vitest:
         specifier: ^5.0.3
         version: 5.0.3(@types/node@26.6.4)(jsdom@30.1.1(@noble/hashes@2.4.0))(vite@8.3.2(@types/node@26.6.4)(jiti@2.7.0)(terser@5.51.2))
+
+  packages/one-piece:
+    dependencies:
+      '@fontsource/alegreya':
+        specifier: ^6.0.0
+        version: 6.0.1
+      '@fontsource/atkinson-hyperlegible':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/bangers':
+        specifier: ^6.0.1
+        version: 6.0.1
+      '@fontsource/barlow':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/cabin':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/chango':
+        specifier: ^6.0.0
+        version: 6.0.0
+      '@fontsource/kalam':
+        specifier: ^6.0.0
+        version: 6.0.0
+      '@fontsource/passion-one':
+        specifier: ^6.0.0
+        version: 6.0.0
+      '@fontsource/playfair-display':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/righteous':
+        specifier: ^6.0.0
+        version: 6.0.0
+      '@fontsource/russo-one':
+        specifier: ^6.0.0
+        version: 6.0.0
+      '@fontsource/rye':
+        specifier: ^6.0.0
+        version: 6.0.0
+      '@fontsource/saira-stencil-one':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/special-elite':
+        specifier: ^5.3.1
+        version: 5.3.1
+      react:
+        specifier: ^19.3.0
+        version: 19.3.0
+      react-dom:
+        specifier: ^19.3.0
+        version: 19.3.0(react@19.3.0)
+      tailwindcss:
+        specifier: ^4.3.3
+        version: 4.3.3
+    devDependencies:
+      '@tabula/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@types/node':
+        specifier: ^26.6.4
+        version: 26.6.5
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vite:
+        specifier: ^8.3.2
+        version: 8.3.2(@types/node@26.6.5)(jiti@2.7.0)(terser@5.51.2)
+      vitest:
+        specifier: ^5.0.3
+        version: 5.0.3(@types/node@26.6.5)(jsdom@30.1.1(@noble/hashes@2.4.0))(vite@8.3.2(@types/node@26.6.5)(jiti@2.7.0)(terser@5.51.2))
 
   packages/storage:
     dependencies:
@@ -1261,6 +1340,15 @@ packages:
   '@fontsource-variable/jetbrains-mono@5.3.1':
     resolution: {integrity: sha512-vMT6GZLekHGSS+WxmiIcIiA7rStudDPKVMNezDVonS/8cVB12vyF0bhGAHWWBJuTq4c8VYf36/N+eMLhlPsQBg==}
 
+  '@fontsource/alegreya@6.0.1':
+    resolution: {integrity: sha512-VJKJb6D4/w0E3B+3AUp1v6Zvb3/eNXjYjoehU+7F6NBoC4cJCOgCVxI6LU6uzu6mHk0UjhHjUq1BAY5IWrAoKg==}
+
+  '@fontsource/atkinson-hyperlegible@5.3.1':
+    resolution: {integrity: sha512-esxZKkqE3WrZbMCaOnuFD4wJQZAfB53M2q9KRgAKrE1lQl6ZOyLwfK7sl6Jw/ZWwRnCOF65SY4NksVCAhRXA9Q==}
+
+  '@fontsource/bangers@6.0.1':
+    resolution: {integrity: sha512-+QbakGst2q6I7Ko8DiSBINAulxuqDW+qZYjbcwINKTP+f4BHKTRAaX2hBKyyMiMWuQ/S9L/zYze3lGmv2gbAqg==}
+
   '@fontsource/barlow-condensed@5.3.1':
     resolution: {integrity: sha512-SEowCWoitdlMlYn4zSME7DcmpLwU5KFOnoyetqwJ7FowreqvUlBVIF1vD4csKU8zEcRMOlcE8yBmf0nuJKXBrg==}
 
@@ -1273,6 +1361,9 @@ packages:
   '@fontsource/chakra-petch@6.0.1':
     resolution: {integrity: sha512-d4Krnj4F4/M61a5+GzKh6HjOEmWXk0nsSBTrbv11YaT7YQ3PDy3wqcwTdieuebUcJ5FabipGKSmAvrrhahh1zw==}
 
+  '@fontsource/chango@6.0.0':
+    resolution: {integrity: sha512-Hpc/ii3q3wyd26tURgOj7ly49C30KsvKTT1p5/DqJxQVg/KbpRrYLl2dAMF3ECUQziBnRn1xZIY10ZaUwu/Y2A==}
+
   '@fontsource/cinzel-decorative@6.0.0':
     resolution: {integrity: sha512-egddQaW0+D90BYh5sti4DsCSnBy1ZbZh0wUkJ6HcasmXBlaHrsMDGcWzVH2hSP8x5XAyDKq0BLaYhyGjNEdnNg==}
 
@@ -1282,14 +1373,33 @@ packages:
   '@fontsource/im-fell-english@5.3.1':
     resolution: {integrity: sha512-LkvGX4SjHjJlXCxLIybXiU+nAL1fL4WFOSKxJ5OAYQ9AP+QNHYGjSAEXebvCxDf0LXR4+eHtbnWlUqUPKzpFHw==}
 
+  '@fontsource/kalam@6.0.0':
+    resolution: {integrity: sha512-qV6+Zc2RP8VnBJzlouNwpksFGiatWH66DVt7Vi0jdHjKPt+xi0UfgBGI02e6TkQ9CeWJ/UIrTkQxpbOzc8TI/Q==}
+
   '@fontsource/libre-caslon-text@5.3.1':
     resolution: {integrity: sha512-avwhEHOaj5FuB4negxYOcmOKw9qehZw/KVqZKbxhT5cQEm7XRzttv3f5+eJKVPlxYvMcOW3pCDZPle9K69XzIw==}
 
   '@fontsource/old-standard-tt@5.3.1':
     resolution: {integrity: sha512-8Yo61jl479XLeEOxOMBDKff0v3hw8LcrXwt5NQ9pXcCZmpwv5/cd4sz92s5q5izAjOclJNJ+cxsMGkd0wJLTYQ==}
 
+  '@fontsource/passion-one@6.0.0':
+    resolution: {integrity: sha512-5G7PoFHMBgcojlYuLLtbYqAO4Vptb3dC24dlg4VnNDDhwT0nq1oqlW1UEyKkF92MJTUzdOG5KiE3+UyE4pDdow==}
+
   '@fontsource/playfair-display@5.3.1':
     resolution: {integrity: sha512-PiMKXAJBm2zIICOFnOMVF/RR4i3ebwyrS/YSMq6w1qLEkQchKAJjHuDG73ikB0VPQ5yZk/h2K6tUxX+oFrubiQ==}
+
+  '@fontsource/righteous@6.0.0':
+    resolution: {integrity: sha512-Ey4eCfrrbp73WPi7z24u469fDLuSALFS9PqoFZNgT5NQW/MNG/CSx6EnCgXrdZfJmppvHOI1ze61RlGUKQubGQ==}
+
+  '@fontsource/russo-one@6.0.0':
+    resolution: {integrity: sha512-cowxzzrOnGoTZ0A8QFTmYcui8pUsuZwqAIBiTL6tjdNGyd3R8uIm9x64MlAWNStRao0HIC6mhqMgtoRkv9znlw==}
+
+  '@fontsource/rye@6.0.0':
+    resolution: {integrity: sha512-G6ZbktLHRFtslLTgcMxAbs0r5Sgpp/qTqAEEp2mbB4TmoGY5X0Lu8TEdQ5hygg77vVydnNvEG7GPab9QfzCgOw==}
+
+  '@fontsource/saira-stencil-one@5.3.1':
+    resolution: {integrity: sha512-c+a5Adhm7nF53xCwBpSFqM29vZstgoWdQC8cK4m9g2ISXsZ0j4IWpyjRPa8e7QcwgNCktkCaHomijqbQ+J9+Cg==}
+    deprecated: This family will no longer receive updates. Use @fontsource-variable/saira-stencil instead. https://fontsource.org/fonts/saira-stencil-one
 
   '@fontsource/special-elite@5.3.1':
     resolution: {integrity: sha512-FhXVJhNc+h6NCekbrLItM74x7maX1qg0PxCYVjJ9E20a5O6qqXJcH9BMvzoZlt3Cha9+y0Yio7rTsGerK5eTQA==}
@@ -6334,6 +6444,12 @@ snapshots:
 
   '@fontsource-variable/jetbrains-mono@5.3.1': {}
 
+  '@fontsource/alegreya@6.0.1': {}
+
+  '@fontsource/atkinson-hyperlegible@5.3.1': {}
+
+  '@fontsource/bangers@6.0.1': {}
+
   '@fontsource/barlow-condensed@5.3.1': {}
 
   '@fontsource/barlow@5.3.1': {}
@@ -6342,17 +6458,31 @@ snapshots:
 
   '@fontsource/chakra-petch@6.0.1': {}
 
+  '@fontsource/chango@6.0.0': {}
+
   '@fontsource/cinzel-decorative@6.0.0': {}
 
   '@fontsource/cinzel@5.3.1': {}
 
   '@fontsource/im-fell-english@5.3.1': {}
 
+  '@fontsource/kalam@6.0.0': {}
+
   '@fontsource/libre-caslon-text@5.3.1': {}
 
   '@fontsource/old-standard-tt@5.3.1': {}
 
+  '@fontsource/passion-one@6.0.0': {}
+
   '@fontsource/playfair-display@5.3.1': {}
+
+  '@fontsource/righteous@6.0.0': {}
+
+  '@fontsource/russo-one@6.0.0': {}
+
+  '@fontsource/rye@6.0.0': {}
+
+  '@fontsource/saira-stencil-one@5.3.1': {}
 
   '@fontsource/special-elite@5.3.1': {}
 
@@ -7765,6 +7895,15 @@ snapshots:
       magic-string: 1.4.2
     optionalDependencies:
       vite: 8.3.2(@types/node@26.6.4)(jiti@2.7.0)(terser@5.51.2)
+
+  '@vitest/mocker@5.0.3(vite@8.3.2(@types/node@26.6.5)(jiti@2.7.0)(terser@5.51.2))':
+    dependencies:
+      '@jridgewell/trace-mapping': 0.3.31
+      '@vitest/spy': 5.0.3
+      estree-walker: 3.0.3
+      magic-string: 1.4.2
+    optionalDependencies:
+      vite: 8.3.2(@types/node@26.6.5)(jiti@2.7.0)(terser@5.51.2)
 
   '@vitest/spy@5.0.3': {}
 
@@ -10268,6 +10407,19 @@ snapshots:
       jiti: 2.7.0
       terser: 5.51.2
 
+  vite@8.3.2(@types/node@26.6.5)(jiti@2.7.0)(terser@5.51.2):
+    dependencies:
+      lightningcss: 1.33.0
+      picomatch: 4.0.7
+      postcss: 8.5.28
+      rolldown: 1.2.12
+      tinyglobby: 0.2.17
+    optionalDependencies:
+      '@types/node': 26.6.5
+      fsevents: 2.3.3
+      jiti: 2.7.0
+      terser: 5.51.2
+
   vitest@5.0.3(@types/node@26.6.4)(jsdom@30.1.1(@noble/hashes@2.4.0))(vite@8.3.2(@types/node@26.6.4)(jiti@2.7.0)(terser@5.51.2)):
     dependencies:
       '@types/chai': 5.2.3
@@ -10286,6 +10438,28 @@ snapshots:
       why-is-node-running: 3.2.1
     optionalDependencies:
       '@types/node': 26.6.4
+      jsdom: 30.1.1(@noble/hashes@2.4.0)
+    transitivePeerDependencies:
+      - msw
+
+  vitest@5.0.3(@types/node@26.6.5)(jsdom@30.1.1(@noble/hashes@2.4.0))(vite@8.3.2(@types/node@26.6.5)(jiti@2.7.0)(terser@5.51.2)):
+    dependencies:
+      '@types/chai': 5.2.3
+      '@vitest/mocker': 5.0.3(vite@8.3.2(@types/node@26.6.5)(jiti@2.7.0)(terser@5.51.2))
+      chai: 6.3.0
+      es-module-lexer: 2.3.2
+      expect-type: 1.4.0
+      magic-string: 1.4.2
+      obug: 2.2.1
+      picomatch: 4.0.7
+      std-env: 4.3.0
+      tinybench: 6.2.0
+      tinyexec: 1.3.1
+      tinyglobby: 0.2.17
+      vite: 8.3.2(@types/node@26.6.5)(jiti@2.7.0)(terser@5.51.2)
+      why-is-node-running: 3.2.1
+    optionalDependencies:
+      '@types/node': 26.6.5
       jsdom: 30.1.1(@noble/hashes@2.4.0)
     transitivePeerDependencies:
       - msw

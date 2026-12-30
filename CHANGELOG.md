@@ -4,6 +4,7 @@ As mudanças de cada versão, para quem usa o Tabularium RPG. Detalhes técnicos
 
 ## Próxima versão
 
+- **Ficha nova de One Piece (fã):** pirata ou marinheiro, com patentes e méritos, catálogos de frutas e técnicas, treinos, fim de sessão e dezenas de temas, muitos deles escuros. Na campanha, o Mestre ganha **Ferramentas**: escudo, inimigos, encontros, geradores e méritos. Precisa da versão 1.1.0 do sistema; quem tem a 1.0.0 continua com a ficha anterior, e a dele passa para a nova quando o sistema for atualizado.
 - **Tirar da mesa:** quem volta por outro aparelho, por outro navegador ou numa janela anônima nova entra como outra pessoa, e o lugar antigo ficava na mesa do Mestre para sempre. Agora o cartão de um jogador offline tem **Tirar da mesa**. Se a pessoa entrar de novo, volta com a ficha dela.
 - **Escolhas que não piscam:** ao mudar um campo, a ficha voltava ao valor antigo por um instante, na hora de gravar. Vale para todas as fichas, também as que o Mestre abre na sessão.
 - **Ficha própria do AlienRPG (fã):** a ficha de fã para jogar Alien RPG ganha uma folha só dela, com o batimento que acelera com o Estresse e as cores do lugar onde a história se passa. O teste mostra os sucessos, deixa forçar e leva ao pânico; dano, suprimentos, radiação, descanso e ferimentos se resolvem na folha. Uma ficha em branco já abre na criação do personagem. Em **Aparência** dá para escolher o lugar, a cor, o fundo, o monitor e a letra. O sistema é instalado pela **Comunidade** e não traz o texto do livro.

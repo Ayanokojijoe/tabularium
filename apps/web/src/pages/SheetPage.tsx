@@ -69,7 +69,7 @@ import { downloadFile } from '@/lib/browser-files';
 import { isPhoneApp } from '@/lib/open-external';
 import { PortraitPicker } from '@/components/sheet/Portrait';
 import { MysteriumSheet } from '@/components/sheet/mysterium/MysteriumSheet';
-import { OnePieceSheet } from '@/components/sheet/one-piece/OnePieceSheet';
+import { OnePiece } from '@/components/sheet/one-piece/OnePiece';
 import { ONE_PIECE_TEMPLATE_ID } from '@/components/sheet/one-piece/rules';
 import { VACUO_TEMPLATE_ID } from '@/components/sheet/vacuo/rules';
 import { VacuoSheet } from '@/components/sheet/vacuo/VacuoSheet';
@@ -417,7 +417,7 @@ function SheetEditor({
                 }
               />
             ) : isOnePiece ? (
-              <OnePieceSheet
+              <OnePiece
                 back={back}
                 tools={tools}
                 menu={menu}

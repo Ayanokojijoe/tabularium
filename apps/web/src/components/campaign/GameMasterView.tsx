@@ -52,6 +52,7 @@ import { RollLog } from '@/components/live/RollLog';
 import { GameMasterSeals, RequestRollDialog } from '@/components/live/SealPanels';
 import { GameMasterPlayers, GameMasterSessionBar } from '@/components/live/SessionPanels';
 import { useLiveSession } from '@/components/live/use-live-session';
+import { OnePieceTools } from '@/components/sheet/one-piece/OnePieceTools';
 import { ONE_PIECE_TEMPLATE_ID } from '@/components/sheet/one-piece/rules';
 import { MonsterArea } from '@/components/sheet/monstros/MonsterArea';
 import { VACUO_TEMPLATE_ID } from '@/components/sheet/vacuo/rules';
@@ -92,8 +93,9 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
   const isVacuo = campaign.templateRef.id === VACUO_TEMPLATE_ID;
   const hasShip = isVacuo || campaign.templateRef.id === ONE_PIECE_TEMPLATE_ID;
   const section = oneOf(CAMPAIGN_SECTIONS, place.section) ?? 'mesa';
-  // A área de monstros: só no AlienRPG, por enquanto.
-  const hasMonsters = isVacuo;
+  // A área de monstros do AlienRPG, ou as ferramentas do Mestre de One Piece.
+  const isOnePiece = campaign.templateRef.id === ONE_PIECE_TEMPLATE_ID;
+  const hasMonsters = isVacuo || isOnePiece;
   const absent = (section === 'navio' && !hasShip) || (section === 'monstros' && !hasMonsters);
   const tab = absent ? 'mesa' : section;
   const collection = oneOf(COLLECTIONS, place.part) ?? 'documentos';
@@ -147,7 +149,16 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
           },
         ]
       : []),
-    ...(hasMonsters ? [{ ...to('monstros'), label: 'Monstros', icon: SkullIcon, more: true }] : []),
+    ...(hasMonsters
+      ? [
+          {
+            ...to('monstros'),
+            label: isOnePiece ? 'Ferramentas' : 'Monstros',
+            icon: SkullIcon,
+            more: true,
+          },
+        ]
+      : []),
     { ...to('acervo'), label: 'Acervo', icon: ArchiveIcon, live: playing, more: true },
     { ...to('consulta'), label: 'Consulta', icon: LibraryBigIcon, more: true },
     { ...to('ajustes'), label: 'Ajustes', icon: SettingsIcon, more: true },
@@ -270,7 +281,12 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
             ) : (
               <CampaignShip campaign={campaign} compiled={compiled} />
             ))}
-          {main === 'monstros' && <MonsterArea campaign={campaign} template={template} />}
+          {main === 'monstros' &&
+            (isOnePiece ? (
+              compiled && <OnePieceTools campaign={campaign} compiled={compiled} />
+            ) : (
+              <MonsterArea campaign={campaign} template={template} />
+            ))}
           {main === 'acervo' && (
             <>
               {/* No celular, um documento aberto usa a tela: a seta dele volta à lista. */}

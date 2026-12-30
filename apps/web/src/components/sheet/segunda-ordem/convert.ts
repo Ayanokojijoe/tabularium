@@ -4,7 +4,6 @@ import {
   CREATURE_STAT_LIMIT,
   CREATURE_TEXT_LIMIT,
   LIMITS,
-  PortraitSchema,
   type AbilityType,
   type CharacterSheet,
   type Creature,
@@ -226,21 +225,13 @@ function sheetValues(raw: Raw): SheetValues {
   return values;
 }
 
-/** O retrato só vem se já couber na ficha do app. */
-function portraitOf(raw: Raw): CharacterSheet['portrait'] {
-  const image = PortraitSchema.safeParse(object(raw.img).u);
-  return image.success ? image.data : undefined;
-}
-
 /** Personagem lido do arquivo, ainda sem id, dono e datas. */
-export type ConvertedSheet = Pick<CharacterSheet, 'name' | 'values' | 'portrait'>;
+export type ConvertedSheet = Pick<CharacterSheet, 'name' | 'values'>;
 
 export function convertCharacter(input: unknown): ConvertedSheet {
   const raw = object(input);
-  const portrait = portraitOf(raw);
   return {
     name: text(raw.nome, 60) || 'Sem nome',
-    ...(portrait && { portrait }),
     values: sheetValues(raw),
   };
 }
@@ -402,8 +393,9 @@ export function convertCreature(input: unknown): Creature {
 }
 
 export interface ConvertedFile {
-  characters: ConvertedSheet[];
-  creatures: Creature[];
+  /** Como vieram, para a folha própria e os campos comuns lerem cada um o seu. */
+  characters: Raw[];
+  creatures: Raw[];
 }
 
 /** O arquivo da ficha original, ou `null` se for outra coisa. */
@@ -420,7 +412,7 @@ export function readSegundaOrdem(source: string): ConvertedFile | null {
   if (file.app !== 'segunda-ordem') return null;
   const sheets = list(file.fichas, 200).filter((sheet) => typeof sheet.nome === 'string');
   return {
-    characters: sheets.filter((sheet) => sheet.t !== 'c').map(convertCharacter),
-    creatures: sheets.filter((sheet) => sheet.t === 'c').map(convertCreature),
+    characters: sheets.filter((sheet) => sheet.t !== 'c'),
+    creatures: sheets.filter((sheet) => sheet.t === 'c'),
   };
 }

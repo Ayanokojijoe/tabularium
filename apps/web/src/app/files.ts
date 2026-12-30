@@ -4,6 +4,8 @@ import {
   FORMAT_VERSION,
   MAX_IMPORT_BYTES,
   parseExport,
+  PORTRAIT_LARGE_SIDE,
+  PORTRAIT_MAX_CHARS,
   serializeExport,
   type CharacterSheet,
   type DeviceRepository,
@@ -13,6 +15,7 @@ import {
   type TemplateRepository,
 } from '@tabula/domain';
 import { SEGUNDA_ORDEM_TEMPLATE_ID } from '@/components/sheet/segunda-ordem/template-id';
+import { embedImage, type ImageProcessor } from '@/lib/image-processing';
 import type { TemplateCatalog } from './catalog';
 import { copyName, type Clock, type IdGenerator } from './sheets';
 
@@ -68,6 +71,7 @@ export class FileService {
     private readonly clock: Clock,
     private readonly ids: IdGenerator,
     private readonly device: DeviceRepository,
+    private readonly processImage: ImageProcessor,
   ) {}
 
   /** Ficha exportada com o template embutido: o arquivo abre em qualquer instalação. */
@@ -122,8 +126,8 @@ export class FileService {
    */
   private async importSegundaOrdem(text: string): Promise<ImportResult | null> {
     if (text.length > MAX_IMPORT_BYTES || !text.includes('segunda-ordem')) return null;
-    const { readSegundaOrdem } = await import('@/components/sheet/segunda-ordem/convert');
-    const file = readSegundaOrdem(text);
+    const { readCharacters } = await import('@/components/sheet/segunda-ordem/read-file');
+    const file = await readCharacters(this.device, text);
     if (!file) return null;
     if (file.characters.length === 0) {
       return failure('sem-personagens', 'Este arquivo não traz nenhum personagem.');
@@ -138,7 +142,14 @@ export class FileService {
     const compiled = this.catalog.compile(template);
     const ownerId = await this.device.getDeviceId();
     const created: CharacterSheet[] = [];
-    for (const { name, values, portrait } of file.characters) {
+    for (const { name, values, image } of file.characters) {
+      // Um retrato que não abre não impede a ficha de entrar.
+      const portrait =
+        image &&
+        (await embedImage(this.processImage, image, {
+          maxSide: PORTRAIT_LARGE_SIDE,
+          maxChars: PORTRAIT_MAX_CHARS,
+        }).catch(() => null));
       const blank = createSheet(compiled, {
         id: this.ids.newId(),
         name,

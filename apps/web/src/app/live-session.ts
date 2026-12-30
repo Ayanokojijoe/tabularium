@@ -1304,12 +1304,15 @@ export class LiveSessionManager {
     campaignId?: string | undefined;
     /** A rolagem responde ao pedido do Mestre (ver `RollEntry.requestId`). */
     requestId?: string | undefined;
+    /** O que já caiu em cada dado, quando a própria ficha rolou e mostrou o resultado. */
+    rolled?: readonly number[] | undefined;
   }): Promise<Result<RollEntry, Issue>> {
     const active = this.active;
     const campaignId = active?.campaignId ?? input.campaignId;
     const dice = campaignId ? await this.campaignDice(campaignId) : (input.dice ?? []);
     const parsed = parseDice(input.expression, dice);
     if (!parsed.ok) return failure(parsed.error.code, parsed.error.message);
+    const rolled = input.rolled && [...input.rolled];
     const author = active?.author ?? {
       id: await this.device.getDeviceId(),
       name: (await this.device.getDisplayName()) ?? 'Você',
@@ -1327,7 +1330,10 @@ export class LiveSessionManager {
       authorId: author.id,
       authorName: author.name,
       label: input.label.slice(0, 120),
-      result: rollDice(parsed.value, this.dieRoller),
+      result: rollDice(parsed.value, (sides) => {
+        const face = rolled?.shift();
+        return face !== undefined && face >= 1 && face <= sides ? face : this.dieRoller(sides);
+      }),
       // Só o Mestre rola em segredo.
       secret: input.secret === true && this.snapshot.kind === 'mestre',
       ...(input.purpose && { purpose: input.purpose }),

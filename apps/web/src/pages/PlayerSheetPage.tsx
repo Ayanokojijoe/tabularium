@@ -27,6 +27,8 @@ import { PathfinderSheet } from '@/components/sheet/pathfinder/lazy';
 import { PATHFINDER_TEMPLATE_ID } from '@/components/sheet/pathfinder/rules';
 import { SacramentoSheet } from '@/components/sheet/sacramento/lazy';
 import { SACRAMENTO_TEMPLATE_ID } from '@/components/sheet/sacramento/template-id';
+import { SegundaOrdemSheet } from '@/components/sheet/segunda-ordem/lazy';
+import { SEGUNDA_ORDEM_TEMPLATE_ID } from '@/components/sheet/segunda-ordem/template-id';
 import { VACUO_TEMPLATE_ID } from '@/components/sheet/vacuo/rules';
 import { VacuoSheet } from '@/components/sheet/vacuo/VacuoSheet';
 import {
@@ -212,7 +214,16 @@ function PlayerSheet({
   const isPathfinder = compiled.template.id === PATHFINDER_TEMPLATE_ID;
   const isDnd = compiled.template.id === DND_TEMPLATE_ID;
   const isSacramento = compiled.template.id === SACRAMENTO_TEMPLATE_ID;
-  if (isMysterium || isOnePiece || isVacuo || isPathfinder || isDnd || isSacramento) {
+  const isSegundaOrdem = compiled.template.id === SEGUNDA_ORDEM_TEMPLATE_ID;
+  if (
+    isMysterium ||
+    isOnePiece ||
+    isVacuo ||
+    isPathfinder ||
+    isDnd ||
+    isSacramento ||
+    isSegundaOrdem
+  ) {
     const backLink = (
       <Button variant="ghost" size="icon" asChild>
         <Link href={back} aria-label="Voltar à campanha">
@@ -223,7 +234,7 @@ function PlayerSheet({
     const tools = (
       <>
         <DiceButton className="max-md:hidden" />
-        {!compiled.template.bonusTab && !isDnd && !isSacramento && (
+        {!compiled.template.bonusTab && !isDnd && !isSacramento && !isSegundaOrdem && (
           <BonusesButton editor={bonusEditor} />
         )}
       </>
@@ -269,6 +280,8 @@ function PlayerSheet({
                 <PathfinderSheet {...common} notes={notes} />
               ) : isDnd ? (
                 <DndSheet {...common} notes={notes} />
+              ) : isSegundaOrdem ? (
+                <SegundaOrdemSheet {...common} campaignId={campaignId} notes={notes} />
               ) : isSacramento ? (
                 <SacramentoSheet {...common} campaignId={campaignId} notes={notes} />
               ) : isVacuo ? (

@@ -5,7 +5,6 @@
   "description": "Este é um conteúdo não oficial, publicado sob a Licença da Comunidade de Ordem Paranormal. Contém material gerado por inteligência artificial.\n\nFicha de fãs, grátis, para o playtest da segunda edição do jogo: três atributos, dados de passo, PV, PD e Ímpeto. O Códice traz resumos das regras, habilidades, itens e 156 rituais, com palavras próprias e criações da casa. Os sete elementos do Umbral são de Oliver. Para jogar, é preciso ter o material oficial.\n\nAviso: terror, violência e morte.\n\nSem ligação com os autores, a editora ou os donos da marca. Licença: ordemparanormal.com.br/licenca (versão 1.0).",
   "author": "Oliver",
   "accent": "vermelho",
-  "headingFont": "maquina",
   "style": "sombrio",
   "license": "Licença da Comunidade de Ordem Paranormal 1.0",
   "language": "pt-BR",
@@ -2036,6 +2035,216 @@
       "key": "anotacoes",
       "label": "Anotações",
       "type": "longtext"
+    },
+    {
+      "id": "folha",
+      "key": "folha",
+      "label": "Dados da folha",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "folha_2",
+      "key": "folha_2",
+      "label": "Dados da folha, parte 2",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "folha_3",
+      "key": "folha_3",
+      "label": "Dados da folha, parte 3",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "folha_4",
+      "key": "folha_4",
+      "label": "Dados da folha, parte 4",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "folha_5",
+      "key": "folha_5",
+      "label": "Dados da folha, parte 5",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "folha_6",
+      "key": "folha_6",
+      "label": "Dados da folha, parte 6",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "folha_7",
+      "key": "folha_7",
+      "label": "Dados da folha, parte 7",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "folha_8",
+      "key": "folha_8",
+      "label": "Dados da folha, parte 8",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "folha_9",
+      "key": "folha_9",
+      "label": "Dados da folha, parte 9",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "folha_10",
+      "key": "folha_10",
+      "label": "Dados da folha, parte 10",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "folha_11",
+      "key": "folha_11",
+      "label": "Dados da folha, parte 11",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "folha_12",
+      "key": "folha_12",
+      "label": "Dados da folha, parte 12",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "folha_13",
+      "key": "folha_13",
+      "label": "Dados da folha, parte 13",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "folha_14",
+      "key": "folha_14",
+      "label": "Dados da folha, parte 14",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "folha_15",
+      "key": "folha_15",
+      "label": "Dados da folha, parte 15",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "folha_16",
+      "key": "folha_16",
+      "label": "Dados da folha, parte 16",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "folha_17",
+      "key": "folha_17",
+      "label": "Dados da folha, parte 17",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "folha_18",
+      "key": "folha_18",
+      "label": "Dados da folha, parte 18",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "folha_19",
+      "key": "folha_19",
+      "label": "Dados da folha, parte 19",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "folha_20",
+      "key": "folha_20",
+      "label": "Dados da folha, parte 20",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "folha_21",
+      "key": "folha_21",
+      "label": "Dados da folha, parte 21",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "folha_22",
+      "key": "folha_22",
+      "label": "Dados da folha, parte 22",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "folha_23",
+      "key": "folha_23",
+      "label": "Dados da folha, parte 23",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "folha_24",
+      "key": "folha_24",
+      "label": "Dados da folha, parte 24",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "folha_25",
+      "key": "folha_25",
+      "label": "Dados da folha, parte 25",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "folha_26",
+      "key": "folha_26",
+      "label": "Dados da folha, parte 26",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "folha_27",
+      "key": "folha_27",
+      "label": "Dados da folha, parte 27",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "folha_28",
+      "key": "folha_28",
+      "label": "Dados da folha, parte 28",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "folha_29",
+      "key": "folha_29",
+      "label": "Dados da folha, parte 29",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "folha_30",
+      "key": "folha_30",
+      "label": "Dados da folha, parte 30",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
     }
   ],
   "layouts": {
@@ -2447,6 +2656,136 @@
           {
             "kind": "field",
             "fieldId": "notas"
+          }
+        ],
+        "tab": "Pessoa"
+      },
+      {
+        "kind": "section",
+        "title": "Dados guardados pela folha",
+        "columns": 1,
+        "collapsible": true,
+        "collapsed": true,
+        "children": [
+          {
+            "kind": "field",
+            "fieldId": "folha"
+          },
+          {
+            "kind": "field",
+            "fieldId": "folha_2"
+          },
+          {
+            "kind": "field",
+            "fieldId": "folha_3"
+          },
+          {
+            "kind": "field",
+            "fieldId": "folha_4"
+          },
+          {
+            "kind": "field",
+            "fieldId": "folha_5"
+          },
+          {
+            "kind": "field",
+            "fieldId": "folha_6"
+          },
+          {
+            "kind": "field",
+            "fieldId": "folha_7"
+          },
+          {
+            "kind": "field",
+            "fieldId": "folha_8"
+          },
+          {
+            "kind": "field",
+            "fieldId": "folha_9"
+          },
+          {
+            "kind": "field",
+            "fieldId": "folha_10"
+          },
+          {
+            "kind": "field",
+            "fieldId": "folha_11"
+          },
+          {
+            "kind": "field",
+            "fieldId": "folha_12"
+          },
+          {
+            "kind": "field",
+            "fieldId": "folha_13"
+          },
+          {
+            "kind": "field",
+            "fieldId": "folha_14"
+          },
+          {
+            "kind": "field",
+            "fieldId": "folha_15"
+          },
+          {
+            "kind": "field",
+            "fieldId": "folha_16"
+          },
+          {
+            "kind": "field",
+            "fieldId": "folha_17"
+          },
+          {
+            "kind": "field",
+            "fieldId": "folha_18"
+          },
+          {
+            "kind": "field",
+            "fieldId": "folha_19"
+          },
+          {
+            "kind": "field",
+            "fieldId": "folha_20"
+          },
+          {
+            "kind": "field",
+            "fieldId": "folha_21"
+          },
+          {
+            "kind": "field",
+            "fieldId": "folha_22"
+          },
+          {
+            "kind": "field",
+            "fieldId": "folha_23"
+          },
+          {
+            "kind": "field",
+            "fieldId": "folha_24"
+          },
+          {
+            "kind": "field",
+            "fieldId": "folha_25"
+          },
+          {
+            "kind": "field",
+            "fieldId": "folha_26"
+          },
+          {
+            "kind": "field",
+            "fieldId": "folha_27"
+          },
+          {
+            "kind": "field",
+            "fieldId": "folha_28"
+          },
+          {
+            "kind": "field",
+            "fieldId": "folha_29"
+          },
+          {
+            "kind": "field",
+            "fieldId": "folha_30"
           }
         ],
         "tab": "Pessoa"

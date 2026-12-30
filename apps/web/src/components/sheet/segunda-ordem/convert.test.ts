@@ -83,7 +83,7 @@ describe('personagem', () => {
     const file = readSegundaOrdem(JSON.stringify(characters));
     expect(file?.characters).toHaveLength(18);
     expect(file?.creatures).toHaveLength(0);
-    for (const { name, values } of file?.characters ?? []) {
+    for (const { name, values } of (file?.characters ?? []).map(convertCharacter)) {
       for (const [id, value] of Object.entries(values)) {
         const field = fields.get(id);
         expect(field, `${name}: ${id}`).toBeDefined();

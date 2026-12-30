@@ -1,0 +1,163 @@
+import {
+  addCombatant,
+  startCombat,
+  type Campaign,
+  type Combatant,
+  type FieldValue,
+  type SystemTemplate,
+} from '@tabula/domain';
+import type { Ficha } from '@tabula/segunda-ordem';
+import { ImagesIcon } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { toast } from 'sonner';
+import { useServices } from '@/app/services-context';
+import { useLiveSession } from '@/components/live/use-live-session';
+import { Button } from '@/components/ui/button';
+import { changesFrom, savedSheet, splitSheet, type Changes } from './character';
+import { convertCharacter, convertCreature } from './convert';
+import { saveArt } from './kit';
+import { SheetMemory } from './memory';
+import { Opening } from './Opening';
+import { useKit, useTableRolls } from './use-kit';
+
+/** A mesa do Mestre de Segunda Ordem: cena em três fases, pistas, missões, criaturas e o criador. */
+export function SegundaOrdemTable({
+  campaign,
+}: {
+  campaign: Campaign;
+  template: SystemTemplate | undefined;
+}) {
+  const { campaigns, session, device } = useServices();
+  const live = useLiveSession();
+  const kit = useKit(campaign.id);
+  useTableRolls(kit, { campaignId: campaign.id, secret: true });
+  const file = useRef<HTMLInputElement>(null);
+  const active = live.kind === 'mestre' && live.campaignId === campaign.id;
+  const players = active ? live.players : null;
+
+  const [memories] = useState(() => new Map<string, SheetMemory>());
+  const seated = useMemo(() => {
+    if (!kit || !players) return [];
+    return players.flatMap(({ sheetId, sheet }) => {
+      if (!sheet) return [];
+      const memory = memories.get(sheetId) ?? new SheetMemory(kit);
+      memories.set(sheetId, memory);
+      const read = memory.read(sheet.values, sheet.portrait?.src ?? '');
+      return read ? [{ id: sheetId, f: read }] : [];
+    });
+  }, [kit, players, memories]);
+
+  if (!kit) return <Opening />;
+
+  const changePlayer = (sheetId: string, sheet: Ficha) => {
+    const now = players?.find((player) => player.sheetId === sheetId)?.sheet?.values;
+    if (!now) return;
+    const saved = kit.emTexto(sheet, savedSheet(now));
+    const next: Changes = { ...convertCharacter(sheet).values, ...splitSheet(saved) };
+    const changes: [string, FieldValue][] = changesFrom(now, next);
+    memories.get(sheetId)?.keep({ ...now, ...next }, sheet);
+    void (async () => {
+      for (const [id, value] of changes) {
+        const result = await session.setPlayerValue(campaign.id, sheetId, id, value);
+        if (!result.ok) {
+          toast.error('Não foi possível mudar a ficha', { description: result.error.message });
+          return;
+        }
+      }
+    })();
+  };
+
+  /** Guarda as criaturas no bestiário da campanha e as põe na ordem do combate. */
+  const fight = async (creatures: Ficha[]) => {
+    if (!active) {
+      toast.error('Abra a sessão da campanha para começar o combate.');
+      return;
+    }
+    const created: Combatant[] = [];
+    for (const one of creatures) {
+      const image = one.img.u ? await (await fetch(one.img.u)).blob() : undefined;
+      const saved = await campaigns.saveCreature(campaign.id, convertCreature(one), image);
+      if (!saved.ok) {
+        toast.error('Não foi possível guardar a criatura', { description: saved.error.message });
+        return;
+      }
+      created.push({
+        id: crypto.randomUUID(),
+        name: saved.value.name,
+        initiative: 0,
+        kind: 'npc',
+        hidden: false,
+        hp: { value: Math.min(one.pv || one.pvM, one.pvM), max: one.pvM },
+        creature: { origin: 'campanha', id: saved.value.id },
+      });
+    }
+    const result = session.updateInitiative(campaign.id, (current) =>
+      created.reduce(
+        addCombatant,
+        current ??
+          startCombat(
+            (players ?? []).map((player) => ({
+              id: player.sheetId,
+              name: player.sheet?.name ?? player.displayName,
+              userId: player.userId,
+            })),
+          ),
+      ),
+    );
+    if (result.ok) {
+      toast.success('No combate', { description: created.map(({ name }) => name).join(', ') });
+    } else {
+      toast.error('Não foi possível alterar o combate', { description: result.error.message });
+    }
+  };
+
+  const loadArt = async (chosen: File) => {
+    const count = await saveArt(device, await chosen.text());
+    if (count === null) {
+      toast.error('Este não é um arquivo de imagens da Segunda Ordem.');
+      return;
+    }
+    toast.success(`${count} imagens guardadas neste aparelho`, {
+      description: 'Elas aparecem quando você recarregar a página.',
+      action: { label: 'Recarregar', onClick: () => location.reload() },
+    });
+  };
+
+  return (
+    <div className="so2 mestre-segunda-ordem">
+      <kit.SegundaOrdem
+        ponte={{
+          modo: 'mestre',
+          mesa: seated,
+          aoMudarMesa: changePlayer,
+          aoLutar: (creatures) => void fight(creatures),
+          ferramentas: (
+            <>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Carregar imagens"
+                title="Carregar imagens dos personagens e das criaturas"
+                onClick={() => file.current?.click()}
+              >
+                <ImagesIcon />
+              </Button>
+              <input
+                ref={file}
+                type="file"
+                accept="application/json,.json"
+                hidden
+                aria-label="Arquivo de imagens"
+                onChange={(event) => {
+                  const chosen = event.target.files?.[0];
+                  event.target.value = '';
+                  if (chosen) void loadArt(chosen);
+                }}
+              />
+            </>
+          ),
+        }}
+      />
+    </div>
+  );
+}

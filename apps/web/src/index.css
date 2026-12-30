@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@source '../../../packages/segunda-ordem/src';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 @import './page-transition.css';

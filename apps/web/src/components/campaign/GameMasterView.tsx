@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import {
   ArchiveIcon,
   BookOpenIcon,
+  BookOpenTextIcon,
   DicesIcon,
   DramaIcon,
   FileTextIcon,
@@ -60,6 +61,7 @@ import { DND_TEMPLATE_ID } from '@/components/sheet/dnd/template-id';
 import { PATHFINDER_TEMPLATE_ID } from '@/components/sheet/pathfinder/rules';
 import { SacramentoBand, SacramentoDuel } from '../sheet/sacramento/lazy';
 import { SACRAMENTO_TEMPLATE_ID } from '../sheet/sacramento/template-id';
+import { SEGUNDA_ORDEM_TEMPLATE_ID } from '../sheet/segunda-ordem/template-id';
 import { VACUO_TEMPLATE_ID } from '@/components/sheet/vacuo/rules';
 import { VacuoTable } from '@/components/sheet/vacuo/VacuoTable';
 import { CampaignStory } from '@/components/story/CampaignStory';
@@ -100,8 +102,10 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
   const section = oneOf(CAMPAIGN_SECTIONS, place.section) ?? 'mesa';
   // Monstros e encontros, ou fichas de NPC: só nos sistemas com a área deles.
   const isSacramento = campaign.templateRef.id === SACRAMENTO_TEMPLATE_ID;
+  const isSegundaOrdem = campaign.templateRef.id === SEGUNDA_ORDEM_TEMPLATE_ID;
   const hasMonsters =
     isSacramento ||
+    isSegundaOrdem ||
     [DND_TEMPLATE_ID, PATHFINDER_TEMPLATE_ID, VACUO_TEMPLATE_ID].includes(campaign.templateRef.id);
   const absent =
     (section === 'navio' && !hasShip) ||
@@ -165,8 +169,8 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
       ? [
           {
             ...to('monstros'),
-            label: isSacramento ? 'NPCs' : 'Monstros',
-            icon: isSacramento ? DramaIcon : SkullIcon,
+            label: isSacramento ? 'NPCs' : isSegundaOrdem ? 'Mestre' : 'Monstros',
+            icon: isSacramento ? DramaIcon : isSegundaOrdem ? BookOpenTextIcon : SkullIcon,
             more: true,
           },
         ]

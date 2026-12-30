@@ -1,5 +1,5 @@
 import type { Campaign, SystemTemplate } from '@tabula/domain';
-import { BandBoard } from './Band';
+import { BandBoard } from './BandPage';
 import { lookOf } from './look';
 import './sacramento.css';
 

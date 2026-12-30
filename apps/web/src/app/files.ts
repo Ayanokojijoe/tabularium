@@ -15,6 +15,7 @@ import {
   type TemplateRepository,
 } from '@tabula/domain';
 import { CTHULHU_TEMPLATE_ID } from '@/components/sheet/chamado-de-cthulhu/template-id';
+import { OBLIVIO_TEMPLATE_ID } from '@/components/sheet/oblivio/template-id';
 import type { ReadCharacter, ReadFile } from '@/components/sheet/loose-file';
 import { SEGUNDA_ORDEM_TEMPLATE_ID } from '@/components/sheet/segunda-ordem/template-id';
 import { embedImage, type ImageProcessor } from '@/lib/image-processing';
@@ -81,6 +82,13 @@ const LOOSE_FILES: readonly {
     system: 'Chamado de Cthulhu (fã)',
     onlyCreatures: 'Este arquivo é da mesa. Abra-o na campanha, em Guardião › Carregar JSON.',
     open: () => import('@/components/sheet/chamado-de-cthulhu/read-file'),
+  },
+  {
+    mark: /"habsel"|"app":\s*"oblivio"/,
+    templateId: OBLIVIO_TEMPLATE_ID,
+    system: 'Oblívio RPG (fã)',
+    onlyCreatures: 'Este arquivo é da mesa. Abra-o na campanha, em Mestre › Carregar JSON.',
+    open: () => import('@/components/sheet/oblivio/read-file'),
   },
   {
     mark: /segunda-ordem|"fichas"/,

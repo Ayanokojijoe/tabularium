@@ -11,6 +11,7 @@ comunidade, cada pessoa decide instalar.
 | `masmorras-5e.json`       | D&D 5e, regras de 2014 (SRD 5.1)      | CC BY 4.0                                     |
 | `sacramento.json`         | Sacramento RPG (fã)                   | Conteúdo de fãs, não oficial                  |
 | `chamado-de-cthulhu.json` | Chamado de Cthulhu (fã)               | Política de Material de Fãs da Chaosium       |
+| `oblivio.json`            | Oblívio RPG (fã)                      | Conteúdo de fãs, não oficial                  |
 | `segunda-ordem.json`      | Segunda Ordem (fã)                    | Licença da Comunidade de Ordem Paranormal 1.0 |
 
 Regras da DPCGL seguidas: o nome "Daggerheart" não aparece no título, só como
@@ -48,6 +49,11 @@ Fãs da Chaosium](https://www.chaosium.com/fan-use-and-licensing-q-a/): aviso na
 e nenhum trecho dos livros, só resumos com palavras próprias. Os ícones são de game-icons.net (CC BY 3.0); os
 desenhos das barras e das características foram feitos com IA por quem criou a ficha. É outro sistema, com
 outro `id`, separado do `chamado-cthulhu-7e-fan`, que usa a ficha comum do app.
+
+O `oblivio.json` é uma ficha de fãs. O jogo é comercial e não achamos uma política para material de fã:
+**antes de ir para o catálogo, falta falar com os autores.** As Ameaças prontas são inventadas para a
+ficha, e não as do livro. Os desenhos foram feitos com IA por quem criou a ficha; as silhuetas são de
+game-icons.net (CC BY 3.0).
 
 Os testes em `src/community.test.ts` passam cada arquivo pelas mesmas regras da publicação
 (`prepareSubmission`).

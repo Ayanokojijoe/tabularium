@@ -1,0 +1,268 @@
+/* As rolagens: o teste, o combate e o dano, com forçar e comprar sucesso. */
+import { createContext, useContext, useState, type ReactNode } from 'react';
+import { dado, NIVEIS, nivelDoTeste, rolaFormula, type Rolada } from './dados';
+import { comPe, contas, NOME_DA_REGIAO, perdeu, REGIOES } from './regras';
+import type { DaFicha } from './ui';
+import type { Regiao, Rolagem as DaMesa, Zona } from './tipos';
+
+/** De quem é a rolagem: a ficha que sofre o preço de forçar e que gasta Coragem. */
+type Dona = Pick<DaFicha, 's' | 'up'>;
+interface UmDado {
+  r: number;
+  /** O que forçar somou. */
+  f?: number;
+  /** Virou Sucesso Regular com Coragem. */
+  pago?: boolean;
+  regiao?: Regiao;
+}
+interface Teste {
+  id: number;
+  n: string;
+  zona: Zona;
+  esp: boolean;
+  /** Teste de Combate: um dado para cada região arriscada. */
+  combate?: boolean;
+  ds: UmDado[];
+  dona?: Dona | undefined;
+  /** PE de forçar, ainda sem região. */
+  preco?: number;
+  /** O PE das falhas já foi para as regiões. */
+  sofreu?: boolean;
+}
+interface Solto {
+  id: number;
+  n: string;
+  rolada: Rolada;
+}
+interface DaRolagem {
+  testa: (teste: Pick<Teste, 'n' | 'zona' | 'esp' | 'dona'>) => void;
+  combate: (regioes: Regiao[], esp: boolean, dona: Dona) => void;
+  /** Rola uma fórmula e devolve o total. */
+  solta: (nome: string, formula: string) => number;
+}
+
+const Contexto = createContext<DaRolagem | null>(null);
+export const useRolagem = () => {
+  const daRolagem = useContext(Contexto);
+  if (!daRolagem) throw new Error('Fora da ficha');
+  return daRolagem;
+};
+
+let contador = 0;
+const somaDe = ({ esp }: Pick<Teste, 'esp'>, { f = 0 }: UmDado) => (esp ? 2 : 0) + f;
+const nivelDe = (teste: Pick<Teste, 'esp' | 'zona'>, um: UmDado) =>
+  um.pago ? 2 : nivelDoTeste(um.r, somaDe(teste, um), teste.zona);
+/** Quanto o Teste de Combate tira de Proteção, e o PE de cada região que falhou. */
+const saldo = (teste: Teste) => {
+  const niveis = teste.ds.map((um) => nivelDe(teste, um));
+  return {
+    protecao: niveis.reduce<number>((soma, nivel) => soma + Math.max(0, nivel - 1), 0),
+    pe: niveis.map((nivel): number => (nivel === 0 ? 2 : nivel === 1 ? 1 : 0)),
+  };
+};
+
+/** `avisa` leva cada rolagem para a mesa do app. */
+export function Rolagem({
+  children,
+  avisa,
+}: {
+  children: ReactNode;
+  avisa?: ((rolagem: DaMesa) => void) | undefined;
+}) {
+  const [teste, setTeste] = useState<Teste | null>(null);
+  const [solto, setSolto] = useState<Solto | null>(null);
+
+  const mostra = (novo: Teste) => {
+    setSolto(null);
+    setTeste(novo);
+  };
+  const conta = (novo: Teste, sufixo = '') => {
+    if (novo.combate) {
+      const { protecao, pe } = saldo(novo);
+      const total = pe.reduce((soma, cada) => soma + cada, 0);
+      avisa?.({
+        titulo: `Combate${sufixo}: tira ${protecao} de Proteção${total ? `, sofre ${total} PE` : ''}`,
+        dados: novo.ds.map(({ r }) => ({ faces: 20, valor: r })),
+        soma: 0,
+      });
+      return;
+    }
+    const [um] = novo.ds;
+    avisa?.({
+      titulo: `${novo.n}${sufixo}: ${NIVEIS[nivelDe(novo, um)].toLowerCase()}`,
+      dados: [{ faces: 20, valor: um.r }, ...(um.f ? [{ faces: 4, valor: um.f }] : [])],
+      soma: novo.esp ? 2 : 0,
+    });
+  };
+  const testa: DaRolagem['testa'] = (pedido) => {
+    const novo = { ...pedido, id: ++contador, ds: [{ r: dado(20) }] };
+    conta(novo);
+    mostra(novo);
+  };
+  const combate: DaRolagem['combate'] = (regioes, esp, dona) => {
+    const novo: Teste = {
+      id: ++contador,
+      n: 'Teste de Combate',
+      zona: dona.s.zona,
+      esp,
+      combate: true,
+      dona,
+      ds: regioes.map((regiao) => ({ r: dado(20), regiao })),
+    };
+    conta(novo);
+    mostra(novo);
+  };
+  const solta: DaRolagem['solta'] = (n, formula) => {
+    const rolada = rolaFormula(formula);
+    const { t, ds } = rolada;
+    avisa?.({ titulo: n, dados: ds, soma: t - ds.reduce((soma, { valor }) => soma + valor, 0) });
+    setTeste(null);
+    setSolto({ id: ++contador, n, rolada });
+    return t;
+  };
+
+  const muda = (i: number, parte: Partial<UmDado>, mais: Partial<Teste> = {}, sufixo = '') => {
+    if (!teste) return;
+    const novo = {
+      ...teste,
+      ...mais,
+      ds: teste.ds.map((um, j) => (j === i ? { ...um, ...parte } : um)),
+    };
+    setTeste(novo);
+    if (sufixo) conta(novo, sufixo);
+  };
+  const gasta = (quanto: number) =>
+    teste?.dona?.up('coragem', (antes) => ({
+      ...antes,
+      corOv: Math.max(0, contas(antes).coragem - quanto),
+    }));
+
+  return (
+    <Contexto.Provider value={{ testa, combate, solta }}>
+      {children}
+      {solto && (
+        <div key={solto.id} className="saida" role="status">
+          <span className="valor">{solto.rolada.t}</span>
+          <div>
+            <b>{solto.n}</b>
+            <div className="fraco">{solto.rolada.x}</div>
+          </div>
+          <button className="x" aria-label="Fechar resultado" onClick={() => setSolto(null)}>
+            ✕
+          </button>
+        </div>
+      )}
+      {teste && (
+        <div key={teste.id} className="saida" role="status">
+          <div className="dentro">
+            <b className="titulo">{teste.n}</b>
+            {teste.ds.map((um, i) => {
+              const nivel = nivelDe(teste, um);
+              const soma = somaDe(teste, um);
+              const preco = teste.combate || teste.esp ? 2 : 4;
+              const coragem = nivel === 0 ? 2 : 1;
+              const da = teste.dona;
+              const podeMexer = !!da && nivel < 2 && !teste.sofreu;
+              return (
+                <div key={i} className={`umdado n${nivel}`}>
+                  <span className="valor">{um.r}</span>
+                  <div className="dentro">
+                    <b>{NIVEIS[nivel]}</b>
+                    <span className="fraco">
+                      {um.regiao ? `${NOME_DA_REGIAO[um.regiao]}. ` : ''}
+                      {soma ? `${um.r} + ${soma} = ${um.r + soma}. ` : ''}
+                      {um.pago ? 'Com Coragem.' : ''}
+                    </span>
+                    {podeMexer && (
+                      <span className="linha">
+                        {!um.f && (
+                          <button
+                            className="espb largo"
+                            title={`+1d4, e sofre ${preco} PE`}
+                            onClick={() =>
+                              um.regiao
+                                ? (da.up('forcar', (antes) => comPe(antes, um.regiao!, preco)),
+                                  muda(i, { f: dado(4) }, {}, ', forçado'))
+                                : muda(i, { f: dado(4) }, { preco }, ', forçado')
+                            }
+                          >
+                            Forçar +1d4 ({preco} PE)
+                          </button>
+                        )}
+                        {contas(da.s).coragem >= coragem && (
+                          <button
+                            className="espb largo"
+                            onClick={() => {
+                              gasta(coragem);
+                              muda(i, { pago: true }, {}, ', com Coragem');
+                            }}
+                          >
+                            Comprar sucesso ({coragem} Coragem)
+                          </button>
+                        )}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+            {teste.preco && teste.dona && (
+              <div className="linha">
+                <span>Forçar custou {teste.preco} PE. Onde?</span>
+                {REGIOES.filter(([k]) => teste.dona && !perdeu(teste.dona.s, k)).map(
+                  ([k, , curto]) => (
+                    <button
+                      key={k}
+                      className="espb largo"
+                      onClick={() => {
+                        teste.dona?.up('forcar', (antes) => comPe(antes, k, teste.preco ?? 0));
+                        setTeste({ ...teste, preco: 0 });
+                      }}
+                    >
+                      {curto}
+                    </button>
+                  ),
+                )}
+              </div>
+            )}
+            {teste.combate && (
+              <FimDoCombate teste={teste} aoSofrer={() => setTeste({ ...teste, sofreu: true })} />
+            )}
+          </div>
+          <button className="x" aria-label="Fechar resultado" onClick={() => setTeste(null)}>
+            ✕
+          </button>
+        </div>
+      )}
+    </Contexto.Provider>
+  );
+}
+
+function FimDoCombate({ teste, aoSofrer }: { teste: Teste; aoSofrer: () => void }) {
+  const { protecao, pe } = saldo(teste);
+  const total = pe.reduce((soma, cada) => soma + cada, 0);
+  return (
+    <div className="linha">
+      <span>
+        Tira <b>{protecao}</b> de Proteção do alvo.
+      </span>
+      {total > 0 && !teste.sofreu && (
+        <button
+          className="espb largo forte"
+          onClick={() => {
+            teste.dona?.up('combate', (antes) =>
+              teste.ds.reduce(
+                (ficha, { regiao }, i) => (regiao ? comPe(ficha, regiao, pe[i]) : ficha),
+                antes,
+              ),
+            );
+            aoSofrer();
+          }}
+        >
+          Sofrer {total} PE das falhas
+        </button>
+      )}
+      {teste.sofreu && <span className="fraco">PE marcado no corpo.</span>}
+    </div>
+  );
+}

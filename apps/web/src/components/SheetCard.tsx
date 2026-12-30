@@ -30,6 +30,7 @@ import { VACUO_TEMPLATE_ID } from '@/components/sheet/vacuo/rules';
 import { lookOf as sacramentoLook } from '@/components/sheet/sacramento/look';
 import { SACRAMENTO_TEMPLATE_ID } from '@/components/sheet/sacramento/template-id';
 import { useCthulhuCover } from '@/components/sheet/chamado-de-cthulhu/use-cover';
+import { useOblivioCover } from '@/components/sheet/oblivio/use-cover';
 import { useSegundaOrdemCover } from '@/components/sheet/segunda-ordem/use-cover';
 import { ResourceSummary } from '@/components/live/PlayerCard';
 import { useLiveSession } from '@/components/live/use-live-session';
@@ -113,7 +114,8 @@ export function useSheetAtTable(): string | undefined {
 function cardLook(
   sheet: PosterSheet,
   cover: ReturnType<typeof useSegundaOrdemCover>,
-  cthulhu: ReturnType<typeof useCthulhuCover>,
+  /** A cor, a letra e o fundo de quem joga Chamado de Cthulhu ou Oblívio. */
+  era: ReturnType<typeof useCthulhuCover>,
 ) {
   const { src } = sheet.portrait ?? {};
   const image = src && <img src={src} alt="" loading="lazy" />;
@@ -231,21 +233,18 @@ function cardLook(
       ),
     };
   }
-  if (cthulhu) {
+  if (era) {
     return {
-      className: 'dark cartao-cthulhu',
+      className: 'dark cartao-epoca',
       style: {
-        '--ct-cor': cthulhu.cor,
-        '--ct-letra': cthulhu.letra,
-        '--ct-h': cthulhu.matiz,
-        '--ct-s': cthulhu.forca,
+        '--ct-cor': era.cor,
+        '--ct-letra': era.letra,
+        '--ct-h': era.matiz,
+        '--ct-s': era.forca,
       } as CSSProperties,
       figure: (
         <>
-          <span
-            className="cartao-cena"
-            style={{ background: cthulhu.fundo, opacity: cthulhu.opacidade }}
-          />
+          <span className="cartao-cena" style={{ background: era.fundo, opacity: era.opacidade }} />
           {portrait}
         </>
       ),
@@ -274,7 +273,9 @@ export function SheetPoster({
   href?: string | undefined;
   children: ReactNode;
 }) {
-  const look = cardLook(sheet, useSegundaOrdemCover(sheet), useCthulhuCover(sheet));
+  const cthulhu = useCthulhuCover(sheet);
+  const oblivio = useOblivioCover(sheet);
+  const look = cardLook(sheet, useSegundaOrdemCover(sheet), cthulhu ?? oblivio);
   return (
     <article
       {...systemTheme(template)}

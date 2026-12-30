@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest';
 import cthulhu from '../community/chamado-de-cthulhu.json';
 import dualidade from '../community/dualidade.json';
 import masmorras from '../community/masmorras-5e.json';
+import oblivio from '../community/oblivio.json';
 import pathfinder from '../community/pathfinder-2e.json';
 import sacramento from '../community/sacramento.json';
 import segundaOrdem from '../community/segunda-ordem.json';
@@ -21,6 +22,7 @@ const COMMUNITY = [
   cthulhu,
   dualidade,
   masmorras,
+  oblivio,
   pathfinder,
   sacramento,
   segundaOrdem,
@@ -350,5 +352,27 @@ describe('Chamado de Cthulhu (fã)', () => {
 
   it('tem outro id que o sistema de Chamado que já está na comunidade', () => {
     expect(template.id).not.toBe('chamado-cthulhu-7e-fan');
+  });
+});
+
+describe('Oblívio RPG (fã)', () => {
+  const template = oblivio as SystemTemplate;
+
+  it('diz que é de fã, que as Ameaças não são as do livro, e dá o crédito dos ícones', () => {
+    expect(template.description).toContain('Conteúdo não oficial');
+    expect(template.description).toContain('não as do livro');
+    expect(template.description).toContain('CC BY 3.0');
+  });
+
+  it('testes em 1d20, e as Ameaças só do Mestre, com os números de cada uma', () => {
+    expect(template.checkDice).toBe('1d20');
+    expect(template.bestiaryForPlayers ?? false).toBe(false);
+    const creatures = template.bestiary ?? [];
+    expect(new Set(creatures.map(({ id }) => id)).size).toBe(creatures.length);
+    for (const { stats } of creatures) {
+      expect(stats.map(({ label }) => label)).toEqual(
+        expect.arrayContaining(template.creatureStats ?? []),
+      );
+    }
   });
 });

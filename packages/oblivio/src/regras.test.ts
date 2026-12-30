@@ -1,0 +1,197 @@
+import { describe, expect, it } from 'vitest';
+import { nivelDoTeste, rolaFormula } from './dados';
+import { doTexto, emTexto, juntaCriado, leArquivo, mesaEmTexto, NADA_CRIADO } from './guarda';
+import { AMEACAS } from './ameacas';
+import { daAmeaca, MESA_VAZIA } from './cena';
+import { EQUIPAMENTOS } from './equipamento';
+import { PAPEIS } from './papeis';
+import { CONHECIMENTOS } from './textos';
+import {
+  caido,
+  comLimite,
+  comPe,
+  comProtese,
+  contas,
+  danoDoItem,
+  divideLimite,
+  doCatalogo,
+  fichaNova,
+  itemNovo,
+  perdeu,
+  quebrado,
+} from './regras';
+import type { Ficha } from './tipos';
+
+const persona = (parte: Partial<Ficha> = {}): Ficha => ({
+  ...fichaNova(),
+  carne: 3,
+  forca: 2,
+  fuga: 2,
+  determinacao: 1,
+  mente: 2,
+  ...parte,
+});
+
+describe('as contas', () => {
+  it('saem dos atributos', () => {
+    const s = persona();
+    const c = contas(s);
+    expect(c).toMatchObject({
+      pontos: 10,
+      folego: 2,
+      dor: 2,
+      protecao: 2,
+      coragem: 1,
+      velocidade: 1,
+      especialidades: 4,
+      espacos: 8,
+      limite: c.papel.lim + 3,
+    });
+    expect(contas({ ...s, protbonus: 2, corOv: 0, velOv: 6, espbonus: 1 })).toMatchObject({
+      protecao: 4,
+      coragem: 0,
+      coragemBase: 1,
+      velocidade: 6,
+      especialidades: 5,
+    });
+  });
+
+  it('o que está Carregado não ocupa espaço', () => {
+    const inv = [itemNovo({ t: 2 }), itemNovo({ t: 3, eq: true })];
+    expect(contas(persona({ inv })).usados).toBe(2);
+  });
+
+  it('todo Papel aponta Conhecimentos que existem', () => {
+    const nomes = CONHECIMENTOS.map(({ n }) => n);
+    for (const { esp } of PAPEIS) for (const nome of esp) expect(nomes).toContain(nome);
+  });
+});
+
+describe('o corpo', () => {
+  it('divide o limite, e o que sobra fica no torso', () => {
+    const s = divideLimite(persona());
+    const { limite, distribuido } = contas(s);
+    expect(distribuido).toBe(limite);
+    const semBraco = divideLimite({
+      ...s,
+      estresse: { ...s.estresse, bdir: { c: 0, m: 0, stage: 1 } },
+    });
+    expect(semBraco.estresse.bdir.m).toBe(0);
+    expect(contas(semBraco).distribuido).toBe(limite);
+  });
+
+  it('o PE não passa do limite da região', () => {
+    const s = comPe(comLimite(persona(), 'torso', 4), 'torso', 9);
+    expect(s.estresse.torso).toMatchObject({ c: 4, m: 4 });
+    expect(caido(s)).toBe(true);
+    expect(comPe(s, 'torso', -9).estresse.torso.c).toBe(0);
+    expect(comLimite(s, 'torso', 2).estresse.torso).toMatchObject({ c: 2, m: 2 });
+  });
+
+  it('a prótese devolve a região, com no máximo 5', () => {
+    const sem = persona();
+    sem.estresse = { ...sem.estresse, bdir: { c: 0, m: 7, stage: 1 } };
+    expect(perdeu(sem, 'bdir')).toBe(true);
+    const com = comProtese(sem, 'bdir', 'Gancho');
+    expect(perdeu(com, 'bdir')).toBe(false);
+    expect(comLimite(com, 'bdir', 9).estresse.bdir.m).toBe(5);
+  });
+});
+
+describe('os testes', () => {
+  it('seguem a Zona de Acerto', () => {
+    expect([1, 9, 10, 20].map((r) => nivelDoTeste(r, 0, 'reduzida'))).toEqual([0, 1, 2, 3]);
+    expect([12, 13].map((r) => nivelDoTeste(r, 0, 'normal'))).toEqual([1, 2]);
+    expect([15, 16].map((r) => nivelDoTeste(r, 0, 'aumentada'))).toEqual([1, 2]);
+    expect(nivelDoTeste(18, 2, 'normal')).toBe(3);
+    expect(nivelDoTeste(1, 6, 'reduzida')).toBe(0);
+  });
+
+  it('a fórmula de dano soma os dados e os números', () => {
+    const { t, ds } = rolaFormula('2d6+3');
+    expect(ds).toHaveLength(2);
+    expect(t).toBe(ds[0].valor + ds[1].valor + 3);
+  });
+});
+
+describe('o equipamento', () => {
+  const todos = EQUIPAMENTOS.flatMap(([, itens]) => itens);
+  it('entra na mochila com a durabilidade, e as armas com o dano', () => {
+    const armas = todos.map(doCatalogo).filter(danoDoItem);
+    expect(armas.length).toBeGreaterThan(5);
+    for (const item of todos.map(doCatalogo)) expect(item.dc).toBe(item.dm);
+    expect(quebrado(itemNovo({ dm: 3, dc: 0 }))).toBe(true);
+    expect(quebrado(itemNovo())).toBe(false);
+  });
+});
+
+describe('o arquivo', () => {
+  /** Como a página salva: números em texto e desenhos com `.png`. */
+  const daPagina = {
+    nome: 'Ísis',
+    papel: 'quem_cuida',
+    carne: '3',
+    fuga: '2',
+    protbonus: '',
+    estresse: { torso: { c: 2, m: 6 }, bdir: { c: 0, m: 4, stage: 2 } },
+    conh: { mistico: true, saber: false },
+    habsel: { 'Mãos Firmes': true },
+    maz: { pavor: true },
+    fardos: {},
+    habil: [{ n: 'Visão', e: 'vê' }],
+    inv: [
+      { n: 'Lança', t: 2, eq: true, ef: 'x', img: 'eq_lanca.png', dm: 4, dc: null },
+      { n: 'Mapa', t: 1, img: 'https://exemplo.com/a.png' },
+    ],
+    hist: [],
+    pa: { c: 3, m: 5 },
+    portrait: 'data:image/jpeg;base64,AAAA',
+  };
+
+  it('abre o que a página salvou', () => {
+    const s = doTexto(JSON.stringify(daPagina), '');
+    expect(s).toMatchObject({
+      nome: 'Ísis',
+      papel: 'quem_cuida',
+      carne: 3,
+      fuga: 2,
+      forca: 0,
+      conh: { mistico: true },
+      maz: { pavor: true },
+      pa: { c: 3, m: 5 },
+      zona: 'normal',
+      corOv: null,
+      portrait: daPagina.portrait,
+    });
+    expect(s?.estresse.torso).toEqual({ c: 2, m: 6, stage: 0 });
+    expect(s && perdeu(s, 'bdir')).toBe(true);
+    expect(s?.inv[0]).toMatchObject({ img: 'eq_lanca', dc: 4, eq: true });
+    expect(s?.inv[1].img).toBe('');
+  });
+
+  it('volta igual, e recusa o que não é dela', () => {
+    const s = persona({
+      nome: 'Teste',
+      tema: 'diario',
+      acc: '#aabbcc',
+      aj: { tam: 110, fx: true },
+    });
+    expect(doTexto(emTexto(s), '')).toEqual(s);
+    expect(leArquivo('{"nome":"x"}')).toBeNull();
+    expect(leArquivo('nada')).toBeNull();
+    expect(leArquivo(JSON.stringify([daPagina, daPagina]))?.fichas).toHaveLength(2);
+  });
+
+  it('a mesa leva a cena e o que foi criado', () => {
+    const criado = {
+      am: [{ ...AMEACAS[0], id: 'meu', meu: true }],
+      fi: [{ id: 'npc', f: persona({ nome: 'NPC' }) }],
+    };
+    const mesa = { ...MESA_VAZIA, ps: [daAmeaca(AMEACAS[3], 'z')], rod: 2, tema: 'sakura' };
+    const lido = leArquivo(mesaEmTexto(mesa, criado));
+    expect(lido?.criado).toEqual(criado);
+    expect(lido?.mesa).toMatchObject({ rod: 2, tema: 'sakura', ps: [{ n: AMEACAS[3].n }] });
+    expect(juntaCriado(criado, criado).am).toHaveLength(1);
+    expect(juntaCriado(NADA_CRIADO, criado)).toEqual(criado);
+  });
+});

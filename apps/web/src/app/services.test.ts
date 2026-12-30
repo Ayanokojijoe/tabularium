@@ -3,6 +3,7 @@ import type { SystemTemplate } from '@tabula/domain';
 import { TabulaDatabase } from '@tabula/storage';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import cthulhu from '../../../../packages/templates/community/chamado-de-cthulhu.json';
+import oblivio from '../../../../packages/templates/community/oblivio.json';
 import segundaOrdem from '../../../../packages/templates/community/segunda-ordem.json';
 import { slugify } from './files';
 import { createServices, type Services } from './services';
@@ -262,5 +263,29 @@ describe('arquivo da ficha avulsa "Chamado de Cthulhu"', () => {
     });
     const [kept] = await services.device.listKept('chamado-de-cthulhu:criado');
     expect(kept?.[1]).toContain('Faroleiro');
+  });
+});
+
+describe('arquivo da ficha avulsa "Oblívio"', () => {
+  it('cria a ficha com os valores que a página guarda em texto', async () => {
+    await services.files.installTemplate(oblivio as SystemTemplate);
+    const result = await services.files.import(
+      JSON.stringify({
+        nome: 'Ísis',
+        papel: 'quem_cuida',
+        carne: '3',
+        fuga: '2',
+        estresse: { torso: { c: 2, m: 6 } },
+        habsel: {},
+        conh: {},
+        inv: [{ n: 'Lança', t: 2, eq: true, img: 'eq_lanca.png' }],
+      }),
+    );
+    expect(result).toMatchObject({ ok: true, kind: 'sheet' });
+    const [sheet] = await services.sheetRepository.list();
+    expect(sheet).toMatchObject({
+      name: 'Ísis',
+      values: { papel: 'Quem Cuida', carne: 3, prontidao: 2, estresse: { current: 2 } },
+    });
   });
 });

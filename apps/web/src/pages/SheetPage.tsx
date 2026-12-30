@@ -71,6 +71,8 @@ import { PortraitPicker } from '@/components/sheet/Portrait';
 import { MysteriumSheet } from '@/components/sheet/mysterium/MysteriumSheet';
 import { OnePieceSheet } from '@/components/sheet/one-piece/OnePieceSheet';
 import { ONE_PIECE_TEMPLATE_ID } from '@/components/sheet/one-piece/rules';
+import { VACUO_TEMPLATE_ID } from '@/components/sheet/vacuo/rules';
+import { VacuoSheet } from '@/components/sheet/vacuo/VacuoSheet';
 
 /** O que a ficha entrega a quem desenha o cabeçalho e o menu dela de outro jeito. */
 export interface SheetFrameProps {
@@ -297,7 +299,8 @@ function SheetEditor({
   const isMysterium = template.id === 'ordem-paranormal-2-mysterium';
   const isOnePiece = template.id === ONE_PIECE_TEMPLATE_ID;
   // Fichas próprias: o nome e o retrato ficam na folha.
-  const ownSheet = isMysterium || isOnePiece;
+  const isVacuo = template.id === VACUO_TEMPLATE_ID;
+  const ownSheet = isMysterium || isOnePiece || isVacuo;
 
   // Com outra moldura, voltar, descansar e o menu ficam nela.
   const back = Frame ? null : (
@@ -359,7 +362,7 @@ function SheetEditor({
     ownSheet ? 'propria' : 'simples',
     <div
       className={ownSheet ? 'folha-cheia' : 'space-y-4'}
-      data-entrada={isOnePiece ? 'mare' : isMysterium ? 'corte' : undefined}
+      data-entrada={isOnePiece ? 'mare' : ownSheet ? 'corte' : undefined}
       {...systemTheme(compiled.template)}
     >
       {!ownSheet && !Frame && (
@@ -437,6 +440,30 @@ function SheetEditor({
                       }
                     : undefined
                 }
+                notes={
+                  <SheetNotes
+                    sheetId={id}
+                    notes={sheet.notes ?? []}
+                    codex={codex}
+                    campaignId={playerCampaign?.id}
+                  />
+                }
+              />
+            ) : isVacuo ? (
+              <VacuoSheet
+                back={back}
+                tools={tools}
+                menu={menu}
+                sheetId={id}
+                sheetName={sheet.name}
+                onRename={(next) => void services.sheets.rename(id, next)}
+                portrait={sheet.portrait}
+                compiled={compiled}
+                values={values}
+                derived={derived}
+                onChange={onChange}
+                campaignId={playerCampaign?.id}
+                newItemId={() => crypto.randomUUID()}
                 notes={
                   <SheetNotes
                     sheetId={id}

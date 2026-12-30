@@ -28,9 +28,14 @@ import {
   INITIATIVE_RANGE,
   parseDice,
   updateCombatant,
+  changeTurn,
+  FRESH_TURN,
+  passTurn,
   publicView,
   TrackerSchema,
   type PublicTracker,
+  type TurnAction,
+  type TurnSpent,
   type Tracker,
   roleOf,
   rollDice,
@@ -231,6 +236,8 @@ export class LiveSessionManager {
     setPlayerValues?: (sheetId: string, values: Record<string, FieldValue>) => boolean;
     /** Só na sessão do Mestre: troca os bônus da ficha de um jogador. */
     setPlayerBonuses?: (sheetId: string, bonuses: Bonus[]) => boolean;
+    /** Só na sessão do Mestre: tira da mesa quem está offline. */
+    removePlayer?: (userId: string) => Promise<boolean>;
     campaignId: string;
     /** Quem rola nesta sessão (nome exibido no registro). */
     author: { id: string; name: string };
@@ -240,6 +247,8 @@ export class LiveSessionManager {
     shareChat: (message: ChatMessage) => boolean | Promise<boolean>;
     /** Só na sessão do Mestre: troca a ordem de turno. */
     setInitiative?: (tracker: Tracker | null) => void;
+    /** Só na sessão do jogador: as ações gastas no turno, ou que ele terminou. */
+    act?: (action: TurnAction) => void;
     /** Só na sessão do Mestre: mostra uma imagem à mesa (ou fecha, com `null`). */
     setCutscene?: (cutscene: { info: Cutscene; data: Uint8Array } | null) => void;
     /** Só na sessão do Mestre: manda um documento agora para abrir na tela de quem recebe. */
@@ -414,6 +423,14 @@ export class LiveSessionManager {
     const records = await this.states.list(campaignId);
     let initiative = readInitiative(records.find((r) => r.key === INITIATIVE_KEY)?.state);
     host.setTurnOrder(initiative && publicView(initiative));
+    const stopActions = host.onAction((sheetId, action) => {
+      if (!initiative) return;
+      const next =
+        action.kind === 'passar'
+          ? passTurn(initiative, sheetId, action.round)
+          : changeTurn(initiative, sheetId, () => action.turn);
+      if (next !== initiative) this.active?.setInitiative?.(next);
+    });
     // Dados lacrados: o modo, o pedido aberto e os lacres que continuam fechados.
     let seals = readGmSeals(records.find((r) => r.key === GM_SEALS_KEY)?.state);
     host.seedSeals(seals.open);
@@ -550,12 +567,21 @@ export class LiveSessionManager {
         stopTakes();
         stopRolls();
         stopChat();
+        stopActions();
         unsubscribe();
         await closeLobby?.();
         await host.stop();
       },
       setPlayerValues: (sheetId, values) => host.setValues(sheetId, values),
       setPlayerBonuses: (sheetId, bonuses) => host.setBonuses(sheetId, bonuses),
+      removePlayer: async (userId) => {
+        const sheets = host.removePlayer(userId);
+        await this.states.delete(
+          campaignId,
+          sheets.map((sheetId) => `mestre:${sheetId}`),
+        );
+        return sheets.length > 0;
+      },
       campaignId,
       author: { id: campaign.gmId, name: campaign.gmName },
       shareRoll: (entry) => host.roll(entry),
@@ -1068,6 +1094,18 @@ export class LiveSessionManager {
     );
 
     this.active = {
+      act: (action) => {
+        if (action.kind === 'gasto' && initiative) {
+          initiative = {
+            ...initiative,
+            combatants: initiative.combatants.map((one) =>
+              one.id === sheetId ? { ...one, turn: action.turn } : one,
+            ),
+          };
+          publish();
+        }
+        client.act(action);
+      },
       save,
       stop: async () => {
         stopped = true;
@@ -1178,6 +1216,17 @@ export class LiveSessionManager {
     }
     if (!this.active?.setPlayerBonuses?.(sheetId, acceptedBonuses(compiled, bonuses))) {
       return failure('ficha-ausente', 'Esta ficha não faz parte da sessão.');
+    }
+    return ok(undefined);
+  }
+
+  /** O Mestre tira da mesa um jogador offline. Se ele voltar, entra de novo com a ficha dele. */
+  async removePlayer(campaignId: string, userId: string): Promise<Result<void, Issue>> {
+    if (this.snapshot.kind !== 'mestre' || this.snapshot.campaignId !== campaignId) {
+      return failure('sem-sessao', 'Abra a sessão para tirar alguém da mesa.');
+    }
+    if (!(await this.active?.removePlayer?.(userId))) {
+      return failure('jogador-conectado', 'Este jogador está conectado à sessão.');
     }
     return ok(undefined);
   }
@@ -1491,6 +1540,29 @@ export class LiveSessionManager {
     }
     this.active?.setInitiative?.(next);
     return ok(undefined);
+  }
+
+  /**
+   * Muda o que alguém gastou no turno: o Mestre, de qualquer um; o jogador, só o dele. O
+   * jogador vê na hora, e a ordem de turno que volta do Mestre confirma.
+   */
+  changeTurn(combatantId: string, change: (turn: TurnSpent) => TurnSpent): void {
+    const live = this.snapshot;
+    if (live.kind === 'mestre') {
+      this.updateInitiative(live.campaignId, (now) => now && changeTurn(now, combatantId, change));
+    } else if (live.kind === 'jogador' && live.sheetId === combatantId) {
+      const mine = live.initiative?.combatants.find(({ id }) => id === combatantId);
+      if (mine) this.active?.act?.({ kind: 'gasto', turn: change(mine.turn ?? FRESH_TURN) });
+    }
+  }
+  /** Termina a vez de quem está agindo: o Mestre, a de qualquer um; o jogador, a dele. */
+  passTurn(combatantId: string): void {
+    const live = this.snapshot;
+    if (live.kind === 'nenhuma' || !live.initiative) return;
+    const { round } = live.initiative;
+    if (live.kind === 'mestre') {
+      this.updateInitiative(live.campaignId, (now) => now && passTurn(now, combatantId, round));
+    } else if (live.sheetId === combatantId) this.active?.act?.({ kind: 'passar', round });
   }
 
   /** O Mestre toca uma trilha da biblioteca para a mesa (do começo). */

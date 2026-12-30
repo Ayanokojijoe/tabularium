@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from './App';
 import { createServices, type Services } from './app/services';
 import { ONE_PIECE_TEMPLATE_ID } from './components/sheet/one-piece/rules';
+import { VACUO_TEMPLATE_ID } from './components/sheet/vacuo/rules';
 
 let network: MemoryNetwork;
 let gmDb: TabulaDatabase;
@@ -65,6 +66,15 @@ const ONE_PIECE: SystemTemplate = {
   layouts: { full: [{ kind: 'field', fieldId: 'pv' }] },
 };
 
+const VACUO: SystemTemplate = {
+  id: VACUO_TEMPLATE_ID,
+  version: '1.0.0',
+  name: 'Vácuo',
+  source: 'local',
+  fields: [{ ...PV, id: 'vida', key: 'vida', label: 'Vida', max: '3', default: 3 }],
+  layouts: { full: [{ kind: 'field', fieldId: 'vida' }] },
+};
+
 async function openAsGm(template: SystemTemplate) {
   for (const services of [gm, player]) await services.files.installTemplate(template);
   const campaign = await gm.campaigns.create({
@@ -110,6 +120,22 @@ describe('o Mestre vê a ficha própria do sistema', () => {
     expect(screen.queryByTitle('Editar o nome')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Escolher retrato')).not.toBeInTheDocument();
     expect(screen.getByText(/aparecem para o jogador na hora/)).toBeInTheDocument();
+  });
+
+  it('Vácuo: o nome é só para ver, e a Vida que o Mestre muda chega ao jogador', async () => {
+    const { user, sheet } = await openAsGm(VACUO);
+
+    expect(await screen.findByRole('tab', { name: 'Nave' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Nome')).toHaveAttribute('readonly');
+    expect(screen.queryByLabelText('Escolher retrato')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Vida: 1' }));
+    await waitFor(
+      async () => {
+        await network.settle();
+        expect((await playerDb.sheets.get(sheet.id))?.values.vida).toMatchObject({ current: 1 });
+      },
+      { timeout: 8000 },
+    );
   });
 
   it('o que o Mestre muda na folha chega ao jogador', async () => {

@@ -8,6 +8,7 @@ import {
   type CreatureOrigin,
 } from '../bestiary/schema';
 import { IdSchema, LabelSchema } from '../schema/primitives';
+import { FRESH_TURN, TurnSpentSchema, type TurnSpent } from './turn';
 
 /** Participantes de um combate (jogadores + inimigos e aliados do Mestre). */
 export const COMBATANT_LIMIT = 40;
@@ -65,6 +66,8 @@ export const CombatantSchema = z.object({
         .max(ROUND_MAX + EFFECT_ROUNDS_MAX),
     )
     .optional(),
+  /** As ações gastas no turno que começou na rodada `round` (0: antes do primeiro). */
+  turn: TurnSpentSchema.extend({ round: z.number().int().min(0).max(ROUND_MAX) }).optional(),
 });
 export type Combatant = z.infer<typeof CombatantSchema>;
 
@@ -108,7 +111,10 @@ export const PublicTrackerSchema = z
           spentUses: true,
           npcSheetId: true,
           effectUntil: true,
+          turn: true,
         }).extend({
+          /** As ações gastas, só dos jogadores: as das criaturas ficam com o Mestre. */
+          turn: TurnSpentSchema.optional(),
           /** Estado aproximado de uma criatura com PV ("ferida"), no lugar do número. */
           condition: z.enum(WOUND_CONDITIONS).optional(),
           /** Rodadas que faltam das condições com duração (só as que ainda valem). */
@@ -326,6 +332,46 @@ export function setCombatantEffects(
   };
 }
 
+/** A rodada do turno mais recente deste participante (0: ele ainda não agiu). */
+function lastTurnRound(tracker: Tracker, id: string): number {
+  if (tracker.phase !== 'combate') return 0;
+  const order = turnOrder(tracker.combatants);
+  const active = order.findIndex((c) => c.id === tracker.activeId);
+  return tracker.round - (order.findIndex((c) => c.id === id) <= active ? 0 : 1);
+}
+
+/**
+ * O que o participante gastou desde que o último turno dele começou. O turno seguinte começa
+ * do zero sozinho, e voltar a vez traz de volta o que já estava gasto.
+ */
+export function turnOf(tracker: Tracker, combatant: Combatant): TurnSpent {
+  if (!combatant.turn) return FRESH_TURN;
+  const { round, ...turn } = combatant.turn;
+  return round === lastTurnRound(tracker, combatant.id) ? turn : FRESH_TURN;
+}
+
+export function changeTurn(
+  tracker: Tracker,
+  id: string,
+  change: (turn: TurnSpent) => TurnSpent,
+): Tracker {
+  return {
+    ...tracker,
+    combatants: tracker.combatants.map((c) =>
+      c.id === id
+        ? { ...c, turn: { ...change(turnOf(tracker, c)), round: lastTurnRound(tracker, id) } }
+        : c,
+    ),
+  };
+}
+
+/** O próprio jogador termina a vez. Fora dela, ou num aviso atrasado, nada muda. */
+export function passTurn(tracker: Tracker, id: string, round: number): Tracker {
+  return tracker.phase === 'combate' && tracker.activeId === id && tracker.round === round
+    ? nextTurn(tracker)
+    : tracker;
+}
+
 /** Remove um participante. Se era a vez dele, a vez passa ao seguinte. */
 export function removeCombatant(tracker: Tracker, id: string): Tracker {
   if (!tracker.combatants.some((c) => c.id === id)) return tracker;
@@ -343,8 +389,13 @@ export function nextTurn(tracker: Tracker): Tracker {
   const order = turnOrder(tracker.combatants);
   if (order.length === 0) return tracker;
   const index = order.findIndex((c) => c.id === tracker.activeId);
-  if (tracker.phase === 'preparando' || index === -1) {
-    return { ...tracker, phase: 'combate', activeId: order[0]?.id ?? null };
+  if (tracker.phase === 'preparando') {
+    // Um combate que recomeça não herda as ações gastas antes.
+    const combatants = tracker.combatants.map(({ turn: _turn, ...rest }) => rest);
+    return { ...tracker, combatants, phase: 'combate', activeId: order[0]?.id ?? null };
+  }
+  if (index === -1) {
+    return { ...tracker, activeId: order[0]?.id ?? null };
   }
   const wraps = index === order.length - 1;
   return {
@@ -384,6 +435,7 @@ export function publicView(tracker: Tracker): PublicTracker {
         npcSheetId: _npcSheetId,
         effects: _effects,
         effectUntil: _until,
+        turn,
         ...rest
       } = combatant;
       const active = combatantEffects(tracker, combatant);
@@ -394,6 +446,7 @@ export function publicView(tracker: Tracker): PublicTracker {
         ...rest,
         ...(active.length > 0 ? { effects: active.map((e) => e.name) } : {}),
         ...(Object.keys(rounds).length > 0 ? { effectRounds: rounds } : {}),
+        ...(turn && combatant.kind === 'jogador' ? { turn: turnOf(tracker, combatant) } : {}),
         ...(hp ? { condition: woundCondition(hp.value, hp.max) } : {}),
       };
     }),

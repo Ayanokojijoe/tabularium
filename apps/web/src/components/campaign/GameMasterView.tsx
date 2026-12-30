@@ -11,6 +11,7 @@ import {
   LibraryBigIcon,
   MusicIcon,
   PinIcon,
+  RocketIcon,
   SettingsIcon,
   ShipIcon,
   SkullIcon,
@@ -45,12 +46,16 @@ import { MusicPanel } from '@/components/campaign/MusicPanel';
 import { InviteButton } from '@/components/friends/CampaignInviteDialog';
 import { DangerZone } from '@/components/campaign/DangerZone';
 import { DiscordPanel } from '@/components/campaign/DiscordPanel';
+import { useCombatSheets } from '@/components/live/combat-sheets';
 import { GameMasterInitiative } from '@/components/live/InitiativePanel';
 import { RollLog } from '@/components/live/RollLog';
 import { GameMasterSeals, RequestRollDialog } from '@/components/live/SealPanels';
 import { GameMasterPlayers, GameMasterSessionBar } from '@/components/live/SessionPanels';
 import { useLiveSession } from '@/components/live/use-live-session';
 import { ONE_PIECE_TEMPLATE_ID } from '@/components/sheet/one-piece/rules';
+import { MonsterArea } from '@/components/sheet/monstros/MonsterArea';
+import { VACUO_TEMPLATE_ID } from '@/components/sheet/vacuo/rules';
+import { VacuoTable } from '@/components/sheet/vacuo/VacuoTable';
 import { CampaignStory } from '@/components/story/CampaignStory';
 import { ObsPanel } from '@/components/obs/ObsPanel';
 import { NewWorldCalendar, WorldDateBar } from '@/components/world/WorldDate';
@@ -83,10 +88,14 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
     [catalog, campaign.templateRef.id],
   );
   const [, navigate] = useLocation();
-  // O navio do bando é só das campanhas de One Piece.
-  const hasShip = campaign.templateRef.id === ONE_PIECE_TEMPLATE_ID;
+  // O navio do bando (One Piece) ou a nave e o detector (Vácuo): só nas campanhas deles.
+  const isVacuo = campaign.templateRef.id === VACUO_TEMPLATE_ID;
+  const hasShip = isVacuo || campaign.templateRef.id === ONE_PIECE_TEMPLATE_ID;
   const section = oneOf(CAMPAIGN_SECTIONS, place.section) ?? 'mesa';
-  const tab = section === 'navio' && !hasShip ? 'mesa' : section;
+  // A área de monstros: só no AlienRPG, por enquanto.
+  const hasMonsters = isVacuo;
+  const absent = (section === 'navio' && !hasShip) || (section === 'monstros' && !hasMonsters);
+  const tab = absent ? 'mesa' : section;
   const collection = oneOf(COLLECTIONS, place.part) ?? 'documentos';
   const reference = oneOf(REFERENCES, place.part) ?? 'bestiario';
   // Cada parte lembra o que estava aberto enquanto o Mestre passeia pelo menu.
@@ -104,6 +113,7 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
     [catalog, template],
   );
   const npcs = useCampaignNpcs(campaign);
+  const combatSheets = useCombatSheets(campaign);
   const active = live.kind === 'mestre' && live.campaignId === campaign.id;
   const online = active ? live.players.filter((p) => p.online).length : 0;
   const inCombat = active && live.initiative !== null;
@@ -115,7 +125,8 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
     tab === 'navio' ||
     tab === 'calendario' ||
     (tab === 'acervo' && collection === 'documentos');
-  const wide = roomy && !active;
+  // Os monstros têm a própria rodada: não precisam do painel ao lado nem em sessão.
+  const wide = tab === 'monstros' || (roomy && !active);
   // No computador, o combate e as rolagens não são abas: o painel ao lado mostra a mesa.
   const main: CampaignSectionId = side ? 'mesa' : tab;
   const playing = active && live.music?.playing === true;
@@ -126,7 +137,17 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
     { ...to('rolagens'), label: 'Rolagens', icon: DicesIcon, narrow: true },
     { ...to('historia'), label: 'História', icon: BookOpenIcon },
     { ...to('mural'), label: 'Mural', icon: PinIcon, more: true },
-    ...(hasShip ? [{ ...to('navio'), label: 'Navio', icon: ShipIcon, more: true }] : []),
+    ...(hasShip
+      ? [
+          {
+            ...to('navio'),
+            label: isVacuo ? 'Nave' : 'Navio',
+            icon: isVacuo ? RocketIcon : ShipIcon,
+            more: true,
+          },
+        ]
+      : []),
+    ...(hasMonsters ? [{ ...to('monstros'), label: 'Monstros', icon: SkullIcon, more: true }] : []),
     { ...to('acervo'), label: 'Acervo', icon: ArchiveIcon, live: playing, more: true },
     { ...to('consulta'), label: 'Consulta', icon: LibraryBigIcon, more: true },
     { ...to('ajustes'), label: 'Ajustes', icon: SettingsIcon, more: true },
@@ -242,7 +263,14 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
           {main === 'mural' && (
             <CampaignMural campaign={campaign} userId={campaign.gmId} cardId={place.part} />
           )}
-          {main === 'navio' && compiled && <CampaignShip campaign={campaign} compiled={compiled} />}
+          {main === 'navio' &&
+            compiled &&
+            (isVacuo ? (
+              <VacuoTable campaign={campaign} compiled={compiled} />
+            ) : (
+              <CampaignShip campaign={campaign} compiled={compiled} />
+            ))}
+          {main === 'monstros' && <MonsterArea campaign={campaign} template={template} />}
           {main === 'acervo' && (
             <>
               {/* No celular, um documento aberto usa a tela: a seta dele volta à lista. */}
@@ -329,7 +357,8 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
                 checkDice={template?.checkDice}
                 dice={template?.dice}
                 bestiary={{ campaign: campaign.bestiary ?? [], system: template?.bestiary ?? [] }}
-                npcs={npcs}
+                npcs={combatSheets}
+                npcIds={campaign.npcs}
                 compiled={compiled}
                 codex={template?.codex}
               />

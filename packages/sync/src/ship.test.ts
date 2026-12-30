@@ -8,10 +8,15 @@ import {
   hullOf,
   mergeShip,
   setRoom,
+  setShipFields,
   SHIP_CREW_LIMIT,
+  SHIP_FIELD_LIMIT,
+  SHIP_FIELD_SIZE,
+  SHIP_FIELDS_SIZE,
   SHIP_ITEM_LIMIT,
   SHIP_LOG_LIMIT,
   SHIP_POSTS,
+  shipValues,
   vaultOf,
   type Ship,
   type ShipActor,
@@ -154,6 +159,34 @@ describe('navio do bando na sessão', () => {
     await network.settle();
     expect(gm.ship.rooms?.built).toEqual({ cela: 1, biblioteca: 2 });
     expect(bruno.ship.rooms?.built).toEqual({ cela: 1, biblioteca: 2 });
+  });
+
+  it('toda a tripulação muda os campos da nave', async () => {
+    const network = new MemoryNetwork();
+    const gm = startHost(network, setShipFields(crewed(), actor('mestre'), { casco: 8 }));
+    const ana = startPlayer(network, 'ana');
+    const bruno = startPlayer(network, 'bruno');
+    await network.settle();
+    bruno.change((ship) => setShipFields(ship, actor('bruno'), { casco: 7, alerta: true }));
+    await network.settle();
+    for (const { ship } of [gm, ana, bruno]) {
+      expect(shipValues(ship)).toEqual({ casco: 7, alerta: true });
+    }
+  });
+
+  it('uma nave cheia cabe em uma mensagem', () => {
+    const value = 'ã'.repeat(SHIP_FIELD_SIZE - 2);
+    const full: Ship = {
+      ...crewed(),
+      fields: Array.from({ length: SHIP_FIELD_LIMIT }, (_, i) => ({
+        id: `c${i}`,
+        at: 1,
+        value: i < SHIP_FIELDS_SIZE / SHIP_FIELD_SIZE - 1 ? value : 1,
+      })),
+    };
+    const message = encodeShip(full, true);
+    expect(message.byteLength).toBeLessThan(MAX_MESSAGE_BYTES);
+    expect(decodeMessage(message)).toEqual({ type: 'ship', changes: full, done: true });
   });
 
   it('um navio cheio cabe em uma mensagem', () => {

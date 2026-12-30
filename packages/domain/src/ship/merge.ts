@@ -1,9 +1,11 @@
 import {
   EMPTY_SHIP,
   SHIP_CREW_LIMIT,
+  SHIP_FIELD_LIMIT,
   SHIP_ITEM_LIMIT,
   SHIP_LOG_LIMIT,
   type Ship,
+  type ShipField,
   type ShipLog,
 } from './schema';
 
@@ -58,7 +60,12 @@ function mergeLog(mine: ShipLog[], theirs: ShipLog[]): ShipLog[] {
     : kept;
 }
 
+const NO_FIELDS: ShipField[] = [];
+
 type PartId = 'captain' | 'build' | 'rooms' | 'recruits';
+const fieldsOf = (ship: Ship): ShipField[] => ship.fields ?? NO_FIELDS;
+const withFields = (fields: ShipField[]) => (fields.length > 0 ? { fields } : {});
+
 /** As partes que existem, sem chaves vazias. */
 const withParts = ({
   captain,
@@ -85,6 +92,7 @@ export function mergeShip(mine: Ship, theirs: Ship): Ship {
   const tallies = mergeEntries(mine.tallies, theirs.tallies, SHIP_CREW_LIMIT);
   const items = mergeEntries(mine.items, theirs.items, SHIP_ITEM_LIMIT);
   const log = mergeLog(mine.log, theirs.log);
+  const fields = mergeEntries(fieldsOf(mine), fieldsOf(theirs), SHIP_FIELD_LIMIT);
   const same =
     captain === mine.captain &&
     build === mine.build &&
@@ -93,10 +101,18 @@ export function mergeShip(mine: Ship, theirs: Ship): Ship {
     mates === mine.mates &&
     tallies === mine.tallies &&
     items === mine.items &&
-    log === mine.log;
+    log === mine.log &&
+    fields === fieldsOf(mine);
   return same
     ? mine
-    : { ...withParts({ captain, build, rooms, recruits }), mates, tallies, items, log };
+    : {
+        ...withParts({ captain, build, rooms, recruits }),
+        mates,
+        tallies,
+        items,
+        log,
+        ...withFields(fields),
+      };
 }
 
 const newEntries = <T extends Entry>(from: T[], to: T[]): T[] => {
@@ -122,6 +138,7 @@ export function shipChanges(from: Ship, to: Ship): Ship {
     tallies: newEntries(from.tallies, to.tallies),
     items: newEntries(from.items, to.items),
     log: newEntries(from.log, to.log).filter((line) => line.at >= oldest),
+    ...withFields(newEntries(fieldsOf(from), fieldsOf(to))),
   };
 }
 
@@ -130,11 +147,14 @@ export const isEmptyShip = (ship: Ship): boolean =>
   !ship.build &&
   !ship.rooms &&
   !ship.recruits &&
-  [ship.mates, ship.tallies, ship.items, ship.log].every((list) => list.length === 0);
+  [ship.mates, ship.tallies, ship.items, ship.log, fieldsOf(ship)].every(
+    (list) => list.length === 0,
+  );
 
 /**
  * Do que um jogador mandou, só o que ele pode mudar. A construção e os cômodos são do capitão;
- * o capitão, o Mestre escolhe; os postos, o dano e o cofre vão na conta de quem fez.
+ * o capitão, o Mestre escolhe; os postos, o dano e o cofre vão na conta de quem fez. Os campos da
+ * nave são de toda a tripulação.
  *
  * Uma mudança recusada é mais nova que a do Mestre e ficaria valendo na cópia de quem a mandou:
  * `corrections` é o valor certo com horário posterior, para todos terminarem iguais.
@@ -161,6 +181,7 @@ export function reviewShipChanges(
       tallies: own(changes.tallies),
       items: changes.items,
       log: changes.log.filter(({ by }) => by === senderId),
+      ...withFields(fieldsOf(changes)),
     },
     corrections: {
       ...EMPTY_SHIP,

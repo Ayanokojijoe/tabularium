@@ -1,9 +1,6 @@
 import {
   addCombatant,
   codexConditions,
-  computeDerived,
-  initiativeExpression,
-  summaryResources,
   combatantEffects,
   CREATURE_HP_MAX,
   damageCombatant,
@@ -15,6 +12,7 @@ import {
   setCombatantEffects,
   spendCombatant,
   startCombat,
+  turnOf,
   turnOrder,
   updateCombatant,
   type CharacterSheet,
@@ -69,7 +67,11 @@ import {
   ConditionBadge,
   CreatureSheetDialog,
 } from './CombatCreature';
+import { combatStart, useMissingInitiatives } from './combat-sheets';
 import { useDiceSettings } from './use-dice-table';
+import { turnKitOf, type TurnKit } from './turn-kit';
+import { TurnPips } from './TurnPips';
+import { useInitiativeRoll } from './use-initiative-roll';
 import { useLiveSession } from './use-live-session';
 
 /** Quantas criaturas iguais o Mestre adiciona de uma vez. */
@@ -148,20 +150,6 @@ const parseHp = (text: string): number | null => {
     : null;
 };
 
-/** Com o que um NPC entra no combate: o primeiro recurso do resumo da ficha e a iniciativa. */
-function npcStart(sheet: CharacterSheet, compiled: CompiledTemplate) {
-  const derived = computeDerived(compiled, sheet.values, sheet.bonuses);
-  const [life] = summaryResources(compiled, sheet.values, derived);
-  const max = Math.min(CREATURE_HP_MAX, Math.trunc(life?.max ?? 0));
-  return {
-    initiative: initiativeExpression(compiled, sheet.values, derived),
-    hp:
-      life && max >= 1
-        ? { value: Math.max(0, Math.min(max, Math.trunc(life.current))), max }
-        : undefined,
-  };
-}
-
 /** Ordem de turno, do lado do Mestre: monta o combate, define iniciativas e passa a vez. */
 export function GameMasterInitiative({
   campaignId,
@@ -169,6 +157,7 @@ export function GameMasterInitiative({
   dice = NO_DICE,
   bestiary = NO_BESTIARY,
   npcs = NO_NPCS,
+  npcIds,
   compiled,
   codex = NO_PAGES,
 }: {
@@ -179,14 +168,17 @@ export function GameMasterInitiative({
   dice?: readonly CustomDie[] | undefined;
   /** Criaturas prontas: do bestiário da campanha e do sistema. */
   bestiary?: { campaign: readonly Creature[]; system: readonly Creature[] } | undefined;
-  /** NPCs da campanha, com ficha inteira, e o sistema para ler o PV e a iniciativa dela. */
+  /** Fichas que podem entrar no combate, e o sistema para ler o PV e a iniciativa delas. */
   npcs?: readonly CharacterSheet[] | undefined;
+  /** Quais já são NPCs da campanha. As outras viram ao entrar no combate. */
+  npcIds?: readonly string[] | undefined;
   compiled?: CompiledTemplate | undefined;
   /** Códice do sistema: as condições sugeridas e a página de cada uma. */
   codex?: readonly CodexPage[] | undefined;
 }) {
   const suggestions = useMemo(() => codexConditions(codex), [codex]);
-  const { session } = useServices();
+  const { session, campaigns } = useServices();
+  const missing = useMissingInitiatives(campaignId, compiled);
   // Com os dados 3D, as rolagens já aparecem na mesa de dados: sem aviso repetido.
   const { enabled: tray } = useDiceSettings();
   const live = useLiveSession();
@@ -204,6 +196,7 @@ export function GameMasterInitiative({
   const nameRef = useRef<HTMLInputElement>(null);
   if (live.kind !== 'mestre' || live.campaignId !== campaignId) return null;
   const tracker = live.initiative;
+  const kit = turnKitOf(compiled?.template.id);
 
   const change = (update: (current: Tracker | null) => Tracker | null) => {
     const result = session.updateInitiative(campaignId, update);
@@ -229,7 +222,7 @@ export function GameMasterInitiative({
     if (value === AVULSA) return;
     const npc = npcs.find((sheet) => value === `npc:${sheet.id}`);
     if (npc) {
-      const start = compiled && npcStart(npc, compiled);
+      const start = compiled && combatStart(npc, compiled);
       setPickedNpc(npc.id);
       setName(npc.name.slice(0, 60));
       setInitiative(start?.initiative ?? '');
@@ -256,7 +249,7 @@ export function GameMasterInitiative({
   const add = async (event: FormEvent) => {
     // O NPC entra com o PV que tem na ficha agora, se o máximo não foi mudado aqui.
     const npc = npcs.find((sheet) => sheet.id === pickedNpc);
-    const npcHp = npc && compiled ? npcStart(npc, compiled).hp : undefined;
+    const npcHp = npc && compiled ? combatStart(npc, compiled).hp : undefined;
     const hpOf = (max: number) => (npcHp?.max === max ? npcHp : { value: max, max });
     event.preventDefault();
     const baseName = name.trim();
@@ -290,6 +283,13 @@ export function GameMasterInitiative({
           ...(pickedNpc ? { npcSheetId: pickedNpc } : {}),
           ...(picked ? { creature: picked } : {}),
         });
+      }
+      if (pickedNpc && !npcIds?.includes(pickedNpc)) {
+        const added = await campaigns.addNpc(campaignId, pickedNpc);
+        if (!added.ok) {
+          toast.error('Não foi possível trazer a ficha', { description: added.error.message });
+          return;
+        }
       }
       change((current) => current && created.reduce(addCombatant, current));
       if (parsedInitiative.kind === 'rolar' && !tray) {
@@ -350,7 +350,14 @@ export function GameMasterInitiative({
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
+          {missing.missing > 0 && (
+            <Button onClick={() => void missing.roll()}>
+              <DicesIcon />
+              {tracker.phase === 'preparando' ? 'Rolar todos e iniciar' : 'Rolar quem falta'}
+            </Button>
+          )}
           <Button
+            variant={missing.missing > 0 ? 'outline' : 'default'}
             disabled={empty}
             onClick={() => change((current) => current && nextTurn(current))}
           >
@@ -472,6 +479,16 @@ export function GameMasterInitiative({
                     />
                   </span>
                   {current && <Badge className="hidden sm:inline-flex">Agora</Badge>}
+                  {kit && tracker.phase === 'combate' && (
+                    <TurnPips
+                      kit={kit}
+                      name={combatant.name}
+                      turn={turnOf(tracker, combatant)}
+                      lost={kit.lost?.(effects.map((e) => e.name)) ?? 0}
+                      active={current}
+                      onChange={(update) => session.changeTurn(combatant.id, update)}
+                    />
+                  )}
                   {combatant.hp && (
                     <CombatantHp
                       name={combatant.name}
@@ -555,7 +572,7 @@ export function GameMasterInitiative({
           {hasBestiary && (
             <div className="col-span-3 space-y-1">
               <Label htmlFor={`${base}-bestiario`} className="text-xs">
-                {npcs.length > 0 ? 'Do bestiário ou dos NPCs' : 'Do bestiário'}
+                {npcs.length > 0 ? 'Do bestiário ou de uma ficha' : 'Do bestiário'}
               </Label>
               <Select
                 value={
@@ -574,7 +591,7 @@ export function GameMasterInitiative({
                   <SelectItem value={AVULSA}>Criatura avulsa (digitar)</SelectItem>
                   {npcs.length > 0 && (
                     <SelectGroup>
-                      <SelectLabel>NPCs</SelectLabel>
+                      <SelectLabel>Fichas e NPCs</SelectLabel>
                       {npcs.map((sheet) => (
                         <SelectItem key={sheet.id} value={`npc:${sheet.id}`}>
                           {sheet.name}
@@ -698,6 +715,15 @@ export function GameMasterInitiative({
             campaignId={campaignId}
             combatant={combatant}
             creature={creature}
+            {...(kit &&
+              combatant &&
+              tracker.phase === 'combate' && {
+                turn: {
+                  kit,
+                  now: turnOf(tracker, combatant),
+                  active: combatant.id === tracker.activeId,
+                },
+              })}
             onDamage={(amount) =>
               change((t) => (t && combatant ? damageCombatant(t, combatant.id, amount) : t))
             }
@@ -729,16 +755,18 @@ export function PlayerInitiative({
   campaignId,
   initiativeRoll,
   codex = NO_PAGES,
+  kit,
 }: {
   campaignId: string;
+  /** O que cabe num turno, nos sistemas que contam ações. */
+  kit?: TurnKit | undefined;
   /** Páginas do códice que o jogador pode ler: as condições abrem a página delas. */
   codex?: readonly CodexPage[] | undefined;
   /** Rolagem de iniciativa da ficha do jogador (ex.: "1d20+2"), se o sistema define uma. */
   initiativeRoll?: string | null | undefined;
 }) {
   const { session } = useServices();
-  // Com os dados 3D, as rolagens já aparecem na mesa de dados: sem aviso repetido.
-  const { enabled: tray } = useDiceSettings();
+  const rollInitiative = useInitiativeRoll();
   const live = useLiveSession();
   const tracker: PublicTracker | null =
     live.kind === 'jogador' && live.campaignId === campaignId ? live.initiative : null;
@@ -768,19 +796,13 @@ export function PlayerInitiative({
       </CardHeader>
       <CardContent className="space-y-3">
         {canRoll && initiativeRoll && (
-          <Button
-            onClick={() =>
-              void session
-                .roll({ label: 'Iniciativa', expression: initiativeRoll, purpose: 'iniciativa' })
-                .then((result) => {
-                  if (result.ok) {
-                    if (!tray) toast(`Iniciativa: ${result.value.result.total}`);
-                  } else
-                    toast.error('Não foi possível rolar', { description: result.error.message });
-                })
-            }
-          >
+          <Button onClick={() => void rollInitiative(initiativeRoll)}>
             <DicesIcon /> Rolar iniciativa ({initiativeRoll})
+          </Button>
+        )}
+        {myTurn && me && (
+          <Button onClick={() => session.passTurn(me.id)}>
+            Terminar a minha vez <ChevronRightIcon />
           </Button>
         )}
         <ol aria-label="Ordem de turno" className="space-y-1">
@@ -814,6 +836,19 @@ export function PlayerInitiative({
                     className="pb-0.5 font-normal"
                   />
                 </span>
+                {kit && tracker.phase === 'combate' && combatant.kind === 'jogador' && (
+                  <TurnPips
+                    kit={kit}
+                    name={combatant.name}
+                    turn={combatant.turn}
+                    active={current}
+                    onChange={
+                      combatant.userId === userId
+                        ? (update) => session.changeTurn(combatant.id, update)
+                        : undefined
+                    }
+                  />
+                )}
                 {combatant.condition && <ConditionBadge condition={combatant.condition} />}
                 {combatant.userId === userId && <Badge variant="outline">Você</Badge>}
                 {current && <Badge>Agora</Badge>}

@@ -110,6 +110,22 @@ a:hover .cartao-figura :is(.op-cena, .m-cena) * {
   display: block;
 }
 
+/* Vácuo: o capacete na mira do detector */
+.cartao-ficha.vc-cores {
+  background: var(--vc-sol);
+}
+.cartao-ficha.vc-cores .cartao-figura {
+  background: radial-gradient(hsl(var(--h) var(--sa) 17%), hsl(var(--h) var(--sa) 8%));
+}
+.cartao-ficha.vc-cores h3 {
+  font-family: 'Chakra Petch', Barlow, sans-serif;
+}
+.cartao-ficha .vc-capacete {
+  width: 9rem;
+  height: 9rem;
+  padding: 0;
+}
+
 /* Ordem Paranormal 2: o corte e o círculo ritual */
 .cartao-ordem,
 .cartao-ordem .cartao-figura {

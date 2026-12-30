@@ -11,6 +11,7 @@ import { useMemo } from 'react';
 import { useLocation } from 'wouter';
 import { SessionOffers } from '@/components/campaign/OfferedSheets';
 import { PlayerInitiative } from '@/components/live/InitiativePanel';
+import { turnKitOf } from '@/components/live/turn-kit';
 import { RollLog } from '@/components/live/RollLog';
 import {
   DIRECT_FAILURE,
@@ -58,6 +59,7 @@ export function TableNow({
         campaignId={campaign.id}
         initiativeRoll={initiativeExpression(compiled, values, derived)}
         codex={codex}
+        kit={turnKitOf(compiled.template.id)}
       />
       <RollLog campaignId={campaign.id} isGameMaster={false} brief />
       <CampaignSchedule campaign={campaign} gm={false} />

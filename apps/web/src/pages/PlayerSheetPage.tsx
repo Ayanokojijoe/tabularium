@@ -1,4 +1,9 @@
-import { defaultValue, type CompiledTemplate, type FieldValue } from '@tabula/domain';
+import {
+  defaultValue,
+  type CompiledTemplate,
+  type FieldValue,
+  type RollResult,
+} from '@tabula/domain';
 import { OneShotPage } from '@/oneshot/OneShotPage';
 import { oneShotPack } from '@/oneshot/pacote';
 import type { HostPlayer } from '@tabula/sync';
@@ -16,6 +21,8 @@ import { SharedSheetNotes } from '@/components/sheet/SheetNotes';
 import { MysteriumSheet } from '@/components/sheet/mysterium/MysteriumSheet';
 import { OnePieceSheet } from '@/components/sheet/one-piece/OnePieceSheet';
 import { ONE_PIECE_TEMPLATE_ID } from '@/components/sheet/one-piece/rules';
+import { VACUO_TEMPLATE_ID } from '@/components/sheet/vacuo/rules';
+import { VacuoSheet } from '@/components/sheet/vacuo/VacuoSheet';
 import {
   BonusContext,
   BonusEditorContext,
@@ -154,8 +161,8 @@ function PlayerSheet({
   const playerRoller = useMemo(
     () => ({
       ...roller,
-      roll: (label: string, expression: string) =>
-        roller.roll(`${player.sheet.name}: ${label}`, expression),
+      roll: (label: string, expression: string, onResult?: (result: RollResult) => void) =>
+        roller.roll(`${player.sheet.name}: ${label}`, expression, onResult),
       rollAll: (title: string, rolls: readonly GroupRoll[]) =>
         roller.rollAll(`${player.sheet.name}: ${title}`, rolls),
     }),
@@ -191,11 +198,12 @@ function PlayerSheet({
     </p>
   );
 
-  // Fichas próprias (Mysterium, One Piece): o Mestre vê a mesma folha do jogador. O nome e o
+  // Fichas próprias (Mysterium, One Piece, Vácuo): o Mestre vê a mesma folha do jogador. O nome e o
   // retrato são do jogador e ficam só para ver; o resto chega a ele pela sessão.
   const isMysterium = compiled.template.id === MYSTERIUM_TEMPLATE_ID;
   const isOnePiece = compiled.template.id === ONE_PIECE_TEMPLATE_ID;
-  if (isMysterium || isOnePiece) {
+  const isVacuo = compiled.template.id === VACUO_TEMPLATE_ID;
+  if (isMysterium || isOnePiece || isVacuo) {
     const backLink = (
       <Button variant="ghost" size="icon" asChild>
         <Link href={back} aria-label="Voltar à campanha">
@@ -246,6 +254,8 @@ function PlayerSheet({
             <BonusEditorContext value={bonusEditor}>
               {isMysterium ? (
                 <MysteriumSheet {...common} rest={rest} notes={notes} />
+              ) : isVacuo ? (
+                <VacuoSheet {...common} campaignId={campaignId} notes={notes} />
               ) : (
                 <OnePieceSheet {...common} bonusEditor={bonusEditor} notes={notes} />
               )}

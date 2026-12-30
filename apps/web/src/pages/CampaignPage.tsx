@@ -35,6 +35,7 @@ import { PlayerJournal } from '@/components/campaign/JournalPanel';
 import { PlayerImages } from '@/components/campaign/PlayerImages';
 import { PlayerDocuments } from '@/components/documents/PlayerDocuments';
 import { PlayerInitiative } from '@/components/live/InitiativePanel';
+import { turnKitOf } from '@/components/live/turn-kit';
 import { RollLog } from '@/components/live/RollLog';
 import { PlayerSession } from '@/components/live/SessionPanels';
 import { useLiveSession } from '@/components/live/use-live-session';
@@ -334,7 +335,12 @@ function PlayerView({
           wide && 'hidden',
         )}
       >
-        <PlayerInitiative campaignId={campaign.id} initiativeRoll={initiativeRoll} codex={codex} />
+        <PlayerInitiative
+          campaignId={campaign.id}
+          initiativeRoll={initiativeRoll}
+          codex={codex}
+          kit={turnKitOf(campaign.templateRef.id)}
+        />
         <RollLog campaignId={campaign.id} isGameMaster={false} />
       </aside>
     </div>

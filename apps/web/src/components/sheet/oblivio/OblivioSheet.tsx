@@ -10,6 +10,7 @@ import {
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { useServices } from '@/app/services-context';
+import { SheetDock } from '@/components/live/SheetDock';
 import { useLiveSession } from '@/components/live/use-live-session';
 import { pictureOf } from '../picture';
 import { changesFrom } from '../saved-sheet';
@@ -96,26 +97,30 @@ export function OblivioSheet({
   const scene = mine?.stage ? sceneOf(mine.stage, mine.stagePictures) : null;
 
   return (
-    <FolhaDeOblivio
-      ponte={{
-        nome: sheetName,
-        ficha: read,
-        aoMudar: save,
-        aoRolar: roll,
-        fechaDados: () => diceTable.close(),
-        voltar: back,
-        ferramentas: tools,
-        menu,
-        notas: notes,
-        palco: scene
-          ? {
-              cena: scene,
-              eu: sheetId,
-              joga: (play) => session.playStage(actionOf(play)),
-              passa: () => session.passTurn(sheetId),
-            }
-          : undefined,
-      }}
-    />
+    <>
+      <FolhaDeOblivio
+        ponte={{
+          nome: sheetName,
+          ficha: read,
+          aoMudar: save,
+          aoRolar: roll,
+          fechaDados: () => diceTable.close(),
+          voltar: back,
+          ferramentas: tools,
+          menu,
+          notas: notes,
+          palco: scene
+            ? {
+                cena: scene,
+                eu: sheetId,
+                joga: (play) => session.playStage(actionOf(play)),
+                passa: () => session.passTurn(sheetId),
+              }
+            : undefined,
+        }}
+      />
+      {/* No palco já estão a ordem e o fim da vez. */}
+      <SheetDock sheetId={sheetId} combat={!scene} />
+    </>
   );
 }

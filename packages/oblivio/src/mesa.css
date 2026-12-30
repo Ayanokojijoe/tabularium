@@ -932,3 +932,101 @@
 .obl:where([data-largura~='palma']) .g2 :is(.attr input, .asp .aspin) {
   width: 30px;
 }
+
+/* As partes da folha: juntas na tela larga, uma por vez na estreita. */
+.obl [data-p] {
+  display: contents;
+}
+.obl .partes {
+  display: none;
+}
+.obl[data-largura~='palma'][data-parte] .partes {
+  position: sticky;
+  bottom: 0;
+  z-index: 30;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  margin: auto -5px 0;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--panel);
+  border-top: 2px solid var(--line);
+}
+.obl .partes button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  height: 58px;
+  padding: 0;
+  color: var(--dim);
+  background: none;
+  border: none;
+  border-top: 2px solid transparent;
+  font: inherit;
+  font-size: 12px;
+}
+.obl .partes img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  opacity: 0.7;
+  filter: brightness(1.5);
+}
+.obl .partes button:is(.on, .vez) {
+  color: var(--bone);
+  border-top-color: var(--moth);
+}
+.obl .partes button:is(.on, .vez) img {
+  opacity: 1;
+}
+.obl .partes .vez {
+  background: color-mix(in srgb, #ffd36a 26%, transparent);
+}
+.obl[data-largura~='palma'][data-parte='palco'] [data-p]:not([data-p~='palco']),
+.obl[data-largura~='palma'][data-parte='ficha'] [data-p]:not([data-p~='ficha']),
+.obl[data-largura~='palma'][data-parte='estresse'] [data-p]:not([data-p~='estresse']),
+.obl[data-largura~='palma'][data-parte='acoes'] [data-p]:not([data-p~='acoes']),
+.obl[data-largura~='palma'][data-parte='testes'] [data-p]:not([data-p~='testes']),
+.obl[data-largura~='palma'][data-parte='itens'] [data-p]:not([data-p~='itens']),
+.obl[data-largura~='palma'][data-parte='mais'] [data-p]:not([data-p~='mais']) {
+  display: none;
+}
+.obl[data-largura~='palma'][data-parte='palco'] .col:not(:has([data-p~='palco'])),
+.obl[data-largura~='palma'][data-parte='ficha'] .col:not(:has([data-p~='ficha'])),
+.obl[data-largura~='palma'][data-parte='estresse'] .col:not(:has([data-p~='estresse'])),
+.obl[data-largura~='palma'][data-parte='acoes'] .col:not(:has([data-p~='acoes'])),
+.obl[data-largura~='palma'][data-parte='testes'] .col:not(:has([data-p~='testes'])),
+.obl[data-largura~='palma'][data-parte='itens'] .col:not(:has([data-p~='itens'])),
+.obl[data-largura~='palma'][data-parte='mais'] .col:not(:has([data-p~='mais'])) {
+  display: none;
+}
+.obl-tela[data-largura~='palma'][data-parte] {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+.obl-tela[data-largura~='palma'][data-parte] :is(.wrap, .toolbar) {
+  width: 100%;
+}
+.obl-tela[data-largura~='palma'][data-parte] .wrap {
+  margin-bottom: 5rem;
+}
+/* No celular, os Conhecimentos vêm antes da Zona de Acerto. */
+.obl[data-largura~='palma'][data-parte='testes'] [data-p='testes itens mais'] > * {
+  order: -1;
+}
+.obl[data-largura~='palma']:is([data-parte='testes'], [data-parte='itens']) [data-p] .tabs,
+.obl[data-largura~='palma'][data-parte='mais'] .tabs :is([data-aba='con'], [data-aba='inv']) {
+  display: none;
+}
+:root:has(.obl[data-largura~='palma'][data-parte] .partes) {
+  --rodape-ficha: 4rem;
+}
+/* No guia, o canto é dos botões dele. */
+body:has(.obl .guia) [data-atalhos-da-mesa] {
+  display: none;
+}
+.obl .entrada {
+  margin: 12px 0;
+}

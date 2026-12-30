@@ -320,7 +320,9 @@ export interface CenaNoPalco {
 }
 /** O que quem joga faz com a Persona dele. */
 export type Jogada =
-  { t: 'mover'; lugar: number } | { t: 'ferir'; para: string; prot: number; pe: number };
+  | { t: 'entrar' }
+  | { t: 'mover'; lugar: number }
+  | { t: 'ferir'; para: string; prot: number; pe: number };
 export interface Saida {
   faces: number;
   valor: number;

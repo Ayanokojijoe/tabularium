@@ -4,7 +4,7 @@ import { Aparencia, Temas } from './Aparencia';
 import { escolheArquivo, nomeDeArquivo, salvaArquivo } from './arquivos';
 import { confirma, Confirmacao } from './Confirmacao';
 import { Criador } from './Criador';
-import { Folha, Selo } from './Folha';
+import { Folha, PARTES, Selo, type ParteDaFolha } from './Folha';
 import { emTexto, juntaCriado, leArquivo, mesaEmTexto } from './guarda';
 import { MesaDeQuemNarra } from './Mestre';
 import { PalcoDaPersona } from './PalcoDaPersona';
@@ -186,6 +186,9 @@ export function FolhaDeOblivio({ ponte }: { ponte: PonteDaFicha }) {
   const { up, desfaz, tem, poe } = useDesfazer(s, guarda);
   const [tela, setTela] = useState<ReactNode>(null);
   const [guia, setGuia] = useState(false);
+  const [parte, setParte] = useState<ParteDaFolha>('ficha');
+  /** Quantas vezes a barra do celular abriu o palco: ali ele já vem em tela cheia. */
+  const [palcos, setPalcos] = useState(0);
   const [toast, recado] = useRecado();
   const topo = useRef<HTMLDivElement>(null);
   useEffect(() => medeLargura(topo.current), []);
@@ -204,12 +207,17 @@ export function FolhaDeOblivio({ ponte }: { ponte: PonteDaFicha }) {
     sobe();
   };
   const aparece = s ?? fichaNova();
+  const naVez = ponte.palco?.cena.quem.find(({ id }) => id === ponte.palco?.cena.vez);
+  const minhaVez = !!naVez && naVez.ficha === ponte.palco?.eu;
   return (
     <ContextoDoPalco.Provider value={palco}>
       <ContextoDaFicha.Provider value={{ s: aparece, c, up }}>
         <div
           ref={topo}
           className="obl obl-tela"
+          data-parte={
+            s && !guia ? (parte === 'palco' && !ponte.palco ? 'ficha' : parte) : undefined
+          }
           {...aparencia(aparece, papelDe(aparece.papel).cor)}
         >
           <Rolagem avisa={ponte.aoRolar} fechaDados={ponte.fechaDados}>
@@ -235,7 +243,7 @@ export function FolhaDeOblivio({ ponte }: { ponte: PonteDaFicha }) {
               )}
               {ponte.menu}
             </header>
-            <div className="head">
+            <div className="head" data-p="ficha">
               <div className="gtitle">Oblívio</div>
               <div className="gsub">ficha de persona</div>
             </div>
@@ -277,17 +285,46 @@ export function FolhaDeOblivio({ ponte }: { ponte: PonteDaFicha }) {
               />
             ) : (
               <>
-                <Ferramentas
-                  s={s}
-                  aoGuia={() => {
-                    setGuia(true);
-                    sobe();
-                  }}
-                  aoCarregar={(nova) => up('arquivo', () => nova)}
-                />
-                {ponte.palco && <PalcoDaPersona palco={ponte.palco} />}
-                <Folha notas={ponte.notas} />
-                <Selo nome={s.nome} />
+                <div data-p="ficha">
+                  <Ferramentas
+                    s={s}
+                    aoGuia={() => {
+                      setGuia(true);
+                      sobe();
+                    }}
+                    aoCarregar={(nova) => up('arquivo', () => nova)}
+                  />
+                </div>
+                {ponte.palco && (
+                  <div data-p="palco">
+                    <PalcoDaPersona palco={ponte.palco} abre={palcos} />
+                  </div>
+                )}
+                <Folha notas={ponte.notas} parte={parte} aoIr={setParte} />
+                <div data-p="ficha">
+                  <Selo nome={s.nome} />
+                </div>
+                <nav className="partes" aria-label="Partes da ficha no celular">
+                  {PARTES.filter(([chave]) => chave !== 'palco' || ponte.palco).map(
+                    ([chave, nome, desenho]) => (
+                      <button
+                        key={chave}
+                        className={[parte === chave && 'on', chave === 'palco' && minhaVez && 'vez']
+                          .filter(Boolean)
+                          .join(' ')}
+                        aria-current={parte === chave}
+                        onClick={() => {
+                          setParte(chave);
+                          if (chave === 'palco') setPalcos(palcos + 1);
+                          sobe();
+                        }}
+                      >
+                        <Desenho n={desenho} />
+                        {nome}
+                      </button>
+                    ),
+                  )}
+                </nav>
               </>
             )}
             {tela}

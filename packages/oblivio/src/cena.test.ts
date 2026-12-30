@@ -226,6 +226,15 @@ describe('o palco', () => {
     expect(dePe(m.ps[1])).toBe(false);
   });
 
+  it('quem joga entra sozinho na cena, uma vez só, e só se ela está à mostra', () => {
+    const vazia = { ...leMesa({}), vis: true };
+    const f = fichaNova();
+    const com = jogaNoPalco(vazia, 'ficha', { t: 'entrar' }, [], f);
+    expect(com.ps).toMatchObject([{ ficha: 'ficha', lugar: 1 }]);
+    expect(jogaNoPalco(com, 'ficha', { t: 'entrar' }, [], f).ps).toHaveLength(1);
+    expect(jogaNoPalco({ ...vazia, vis: false }, 'ficha', { t: 'entrar' }, [], f).ps).toEqual([]);
+  });
+
   it('quem joga anda e fere com a Persona dele, e só enquanto o palco está à vista', () => {
     const f = { ...fichaNova(), nome: 'Ana' };
     const m = {

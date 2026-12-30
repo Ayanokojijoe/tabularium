@@ -228,6 +228,7 @@ function Placa({ um }: { um: Figurante }) {
 }
 
 export function Palco({
+  abre = 0,
   cena,
   sel,
   aoEscolher,
@@ -240,6 +241,8 @@ export function Palco({
   topo,
   children,
 }: {
+  /** Cada vez que muda, o palco vai para a tela cheia. */
+  abre?: number | undefined;
   cena: CenaNoPalco;
   /** Quem está escolhido. */
   sel: string;
@@ -258,6 +261,13 @@ export function Palco({
   children?: ReactNode;
 }) {
   const [cheio, setCheio] = useState(false);
+  const [aberto, setAberto] = useState(abre);
+  if (abre !== aberto) {
+    setAberto(abre);
+    setCheio(true);
+  }
+  /** Na tela cheia do celular, o painel fica por cima do palco, e só quando se pede. */
+  const [painel, setPainel] = useState(false);
   const [levado, setLevado] = useState('');
   const [medidas, setMedidas] = useState<Record<string, number>>({});
   const { quem, lance } = cena;
@@ -308,7 +318,10 @@ export function Palco({
     '--cabee1': filas[1]!.cabe,
   } as CSSProperties;
   const escolhe = (um: Figurante) => {
-    if (!atacante || !aoMirar || um.id === atacante.id) return aoEscolher(um.id);
+    if (!atacante || !aoMirar || um.id === atacante.id) {
+      setPainel(true);
+      return aoEscolher(um.id);
+    }
     aoMirar(um, !!um.lugar && !!atacante.lugar && distancia(atacante, um) <= alcance);
   };
   const solta = (lugar: number, lado: Lado) => ({
@@ -335,7 +348,7 @@ export function Palco({
   };
   return (
     <section
-      className={`palco${cheio ? ' cheio' : ''}${mira ? ' mirando' : ''}${levado ? ' levando' : ''}`}
+      className={`palco${cheio ? ' cheio' : ''}${mira ? ' mirando' : ''}${levado ? ' levando' : ''}${painel ? ' comPainel' : ''}`}
       aria-label="Palco"
       onKeyDown={(evento) => {
         if (evento.key !== 'Escape' || !cheio) return;
@@ -364,6 +377,13 @@ export function Palco({
         </span>
         <span className="linha">
           {topo}
+          <button
+            className="tbtn soDeitado forte"
+            aria-pressed={painel}
+            onClick={() => setPainel(!painel)}
+          >
+            {painel ? 'Fechar ações' : 'Ações'}
+          </button>
           <button className="tbtn" aria-pressed={cheio} onClick={() => setCheio(!cheio)}>
             {cheio ? 'Sair da tela cheia' : 'Tela cheia'}
           </button>

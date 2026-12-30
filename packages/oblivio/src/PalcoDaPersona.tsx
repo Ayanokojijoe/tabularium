@@ -1,7 +1,9 @@
 /* O palco na folha de quem joga: a cena que Quem Narra mostra, e a vez dele. */
 import { useState } from 'react';
+import { leToken, porque } from './arquivos';
 import { ArmasDaPersona, faltaPa, ImagemDoPalco, PA_DE_MOVER, type Golpe } from './Golpes';
 import { custoEmPa } from './automacao';
+import { arteDe } from './imagens';
 import { atira } from './itens';
 import { Palco, Passos } from './Palco';
 import { comDanoFeito, PA_DO_ATAQUE } from './regras';
@@ -10,7 +12,7 @@ import { useRolagem } from './Rolagem';
 import type { Figurante } from './tipos';
 import { Dobra, useFicha, usePalco } from './ui';
 
-export function PalcoDaPersona({ palco }: { palco: PalcoDaFicha }) {
+export function PalcoDaPersona({ palco, abre }: { palco: PalcoDaFicha; abre?: number }) {
   const { cena, eu, joga, passa } = palco;
   const { s, c, up } = useFicha();
   const { toast } = usePalco();
@@ -61,8 +63,54 @@ export function PalcoDaPersona({ palco }: { palco: PalcoDaFicha }) {
   const quebrado =
     espera && cena.quem.find(({ id, aberto, caiu }) => id === espera.para && aberto && !caiu);
   const trava = s.maz.semfolego ? 'Sem Fôlego: não pode se mover.' : faltaPa(s.pa.c, PA_DE_MOVER);
+  const comoAparece = (
+    <div className="linha" role="group" aria-label="Como você aparece no palco">
+      <span className="fraco">Você aparece como:</span>
+      <button
+        className={`espb largo${s.corpo ? '' : ' on'}`}
+        aria-pressed={!s.corpo}
+        onClick={() => up('corpo', ({ corpo: _, ...resto }) => resto)}
+      >
+        Figura do Papel
+      </button>
+      <button
+        className="espb largo"
+        onClick={() => {
+          leToken(s.portrait || arteDe(s.papel), c.papel.cor)
+            .then((corpo) => up('corpo', (antes) => ({ ...antes, corpo })))
+            .catch((erro: unknown) => toast(porque(erro)));
+        }}
+      >
+        Token {s.portrait ? 'da foto de perfil' : 'do Papel'}
+      </button>
+      <ImagemDoPalco
+        tem={s.corpo}
+        retrato={s.portrait}
+        arte={s.papel}
+        cor={c.papel.cor}
+        on={(corpo) => up('corpo', (antes) => ({ ...antes, corpo }))}
+      />
+    </div>
+  );
+  const entrar = (
+    <div className="recebe linha">
+      <b className="tit cresce">Sua Persona está fora da cena.</b>
+      <button className="tbtn forte" onClick={() => joga({ t: 'entrar' })}>
+        Entrar na cena
+      </button>
+    </div>
+  );
+  if (!cena.quem.length) {
+    return (
+      <div className="entrada">
+        {entrar}
+        {comoAparece}
+      </div>
+    );
+  }
   return (
     <Palco
+      abre={abre}
       cena={cena}
       sel={sel || meu?.id || ''}
       aoEscolher={(id) => {
@@ -100,9 +148,15 @@ export function PalcoDaPersona({ palco }: { palco: PalcoDaFicha }) {
         </p>
       )}
       {!meu ? (
-        <p className="texto fraco">Sua Persona ainda não está na cena.</p>
+        <>
+          {entrar}
+          {comoAparece}
+        </>
       ) : (
         <Dobra
+          // Na vez dela, já abre.
+          key={String(cena.vez === meu.id)}
+          comeca={cena.vez === meu.id}
           t={cena.vez === meu.id ? 'É a sua vez: agir pelo palco' : 'Agir pelo palco'}
           className="solta"
         >
@@ -136,15 +190,7 @@ export function PalcoDaPersona({ palco }: { palco: PalcoDaFicha }) {
                   </button>
                 )}
               </div>
-              <div className="linha">
-                <ImagemDoPalco
-                  tem={s.corpo}
-                  retrato={s.portrait}
-                  arte={s.papel}
-                  cor={c.papel.cor}
-                  on={(corpo) => up('corpo', (antes) => ({ ...antes, corpo }))}
-                />
-              </div>
+              {comoAparece}
             </div>
           </div>
         </Dobra>

@@ -1395,19 +1395,91 @@ aside:has(.obl .palco.cheio),
 aside:has(.obl .invmodal.on) {
   z-index: 60;
 }
-@media (max-width: 640px) {
+.obl .soDeitado {
+  display: none;
+}
+/*
+ * Tela cheia no celular: o palco deitado, com as duas fileiras lado a lado. De pé, ele gira, mesmo
+ * com a rotação do aparelho travada, e as janelas que ele abre giram junto.
+ */
+@media (max-width: 640px), (max-height: 480px) {
   .obl .palco.cheio {
-    overflow-y: auto;
+    overflow: hidden;
   }
-  .obl .palco.cheio .vao {
+  .obl .palco.cheio .alto {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 4px 8px;
+    scrollbar-width: none;
+  }
+  .obl .palco.cheio .alto :is(.ordem, .linha) {
+    flex-wrap: nowrap;
+  }
+  .obl .palco.cheio .alto > * {
     flex: none;
   }
-  .obl .palco.cheio .chao {
-    height: 500px;
+  .obl .palco.cheio .alto .tbtn {
+    white-space: nowrap;
+    min-height: 34px;
+  }
+  .obl .palco.cheio .soDeitado {
+    display: inline-flex;
+    order: -1;
+  }
+  .obl .palco.cheio .vao {
+    min-height: 0;
   }
   .obl .palco.cheio .painel {
+    position: absolute;
+    inset: 44px 0 0 auto;
+    z-index: 8;
+    display: none;
+    width: min(370px, 56%);
     max-height: none;
-    overflow: visible;
+    overflow-y: auto;
+    padding: 10px 12px 24px;
+    background: #0b090df5;
+    border-left: 2px solid var(--line);
+  }
+  .obl .palco.cheio.comPainel:not(.mirando) .painel {
+    display: block;
+  }
+  .obl .palco.cheio .ficante {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .obl .palco.cheio .miraDe {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 8;
+    margin: 0;
+    background: #000c;
+  }
+}
+@media (max-width: 640px) and (orientation: portrait) {
+  .obl .palco.cheio,
+  .obl:has(.palco.cheio) .invmodal {
+    inset: 0 auto auto 0;
+    width: calc(100dvh / var(--tam, 1));
+    height: calc(100dvw / var(--tam, 1));
+    transform: translateX(calc(100dvw / var(--tam, 1))) rotate(90deg);
+    transform-origin: 0 0;
+  }
+  .obl:has(.palco.cheio) .invmbox {
+    max-height: 94%;
+    overflow-y: auto;
+  }
+  .obl:has(.palco.cheio) .saida {
+    top: 50%;
+    bottom: auto;
+    max-height: 86dvw;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+  .obl:has(.palco.cheio) .aviso {
+    top: 50%;
+    right: auto;
+    bottom: auto;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(90deg);
   }
 }
 @media (prefers-reduced-motion: reduce) {

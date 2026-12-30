@@ -70,6 +70,7 @@ export declare function jogaNoPalco(
   ficha: string,
   jogada: Jogada,
   deQuemJoga?: readonly string[],
+  f?: Ficha,
 ): Mesa;
 export declare function feridaDoNpc(
   mesa: Mesa,

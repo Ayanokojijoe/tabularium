@@ -194,12 +194,15 @@ export const Dobra = ({
   t,
   children,
   className = '',
+  comeca = false,
 }: {
   t: string;
   children: ReactNode;
   className?: string;
+  /** Já aberta. */
+  comeca?: boolean;
 }) => {
-  const [aberta, setAberta] = useState(false);
+  const [aberta, setAberta] = useState(comeca);
   return (
     <details
       className={`pdet ${className}`}

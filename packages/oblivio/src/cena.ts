@@ -300,7 +300,10 @@ export function jogaNoPalco(
   jogada: Jogada,
   /** As fichas de quem joga. */
   deQuemJoga: readonly string[] = [],
+  /** A folha dela, para entrar na cena. */
+  f?: Ficha,
 ): Mesa {
+  if (jogada.t === 'entrar') return f && mesa.vis ? poePersona(mesa, ficha, f) : mesa;
   const quem = mesa.ps.find((um) => um.ficha === ficha);
   if (!quem || !mesa.vis) return mesa;
   if (jogada.t === 'mover') return vaiPara(mesa, quem.id, jogada.lugar);

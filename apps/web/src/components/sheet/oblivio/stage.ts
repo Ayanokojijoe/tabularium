@@ -37,7 +37,8 @@ export function stageOf(
   made: Criado['am'],
   seats: readonly { sheetId: string }[],
 ): { stage: Stage; pictures: Map<string, string> } | null {
-  if (!table.vis || table.ps.length === 0) return null;
+  // Vazia também vai: é por ela que quem joga entra.
+  if (!table.vis) return null;
   const scene = noPalco(table, sheets, made);
   const pictures = new Map<string, string>();
   const keep = (id: string, src: string | undefined) => {
@@ -144,10 +145,14 @@ export function sceneOf(stage: Stage, pictures: ReadonlyMap<string, string>): Ce
 }
 
 export const actionOf = (play: Jogada): StageAction =>
-  play.t === 'mover'
-    ? { kind: 'mover', place: play.lugar }
-    : { kind: 'ferir', to: play.para, armor: play.prot, damage: play.pe };
+  play.t === 'entrar'
+    ? { kind: 'entrar' }
+    : play.t === 'mover'
+      ? { kind: 'mover', place: play.lugar }
+      : { kind: 'ferir', to: play.para, armor: play.prot, damage: play.pe };
 export const playOf = (action: StageAction): Jogada =>
-  action.kind === 'mover'
-    ? { t: 'mover', lugar: action.place }
-    : { t: 'ferir', para: action.to, prot: action.armor, pe: action.damage };
+  action.kind === 'entrar'
+    ? { t: 'entrar' }
+    : action.kind === 'mover'
+      ? { t: 'mover', lugar: action.place }
+      : { t: 'ferir', para: action.to, prot: action.armor, pe: action.damage };

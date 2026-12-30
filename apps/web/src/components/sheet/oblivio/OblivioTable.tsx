@@ -158,14 +158,20 @@ export function OblivioTable({
   const calls = active ? live.stageCalls : null;
   useEffect(() => {
     const last = calls?.at(-1);
-    const { table, players } = now.current;
+    const { table, present, players } = now.current;
     if (!calls || !last || !table || !made) return;
     const seated = (players ?? []).map(({ sheetId }) => sheetId);
     let next = table;
     let kept = made.fi;
     for (const { sheetId, action } of calls) {
       const play = playOf(action);
-      const after = jogaNoPalco(next, sheetId, play, seated);
+      const after = jogaNoPalco(
+        next,
+        sheetId,
+        play,
+        seated,
+        present.find(({ id }) => id === sheetId)?.f,
+      );
       const hurt = after === next ? undefined : feridaDoNpc(after, play, kept);
       if (hurt) kept = kept.map((one) => (one.id === hurt.id ? hurt : one));
       next = after;

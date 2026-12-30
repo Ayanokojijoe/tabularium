@@ -14,6 +14,8 @@ import {
   type SystemTemplate,
   type TemplateRepository,
 } from '@tabula/domain';
+import { CTHULHU_TEMPLATE_ID } from '@/components/sheet/chamado-de-cthulhu/template-id';
+import type { ReadCharacter, ReadFile } from '@/components/sheet/loose-file';
 import { SEGUNDA_ORDEM_TEMPLATE_ID } from '@/components/sheet/segunda-ordem/template-id';
 import { embedImage, type ImageProcessor } from '@/lib/image-processing';
 import type { TemplateCatalog } from './catalog';
@@ -61,6 +63,33 @@ export function slugify(text: string): string {
     .slice(0, 60);
   return slug || 'arquivo';
 }
+
+/** As fichas avulsas que o app sabe ler, e o sistema de cada uma. */
+const LOOSE_FILES: readonly {
+  /** Está no arquivo delas: evita baixar o leitor à toa. */
+  mark: RegExp;
+  templateId: string;
+  system: string;
+  onlyCreatures: string;
+  open: () => Promise<{
+    readCharacters: (device: DeviceRepository, text: string) => Promise<ReadFile | null>;
+  }>;
+}[] = [
+  {
+    mark: /"sis"\s*:\s*"coc"|"(chamado-de-cthulhu|investigador)"/,
+    templateId: CTHULHU_TEMPLATE_ID,
+    system: 'Chamado de Cthulhu (fã)',
+    onlyCreatures: 'Este arquivo é da mesa. Abra-o na campanha, em Guardião › Carregar JSON.',
+    open: () => import('@/components/sheet/chamado-de-cthulhu/read-file'),
+  },
+  {
+    mark: /segunda-ordem|"fichas"/,
+    templateId: SEGUNDA_ORDEM_TEMPLATE_ID,
+    system: 'Segunda Ordem (fã)',
+    onlyCreatures: 'Este arquivo só traz criaturas. Abra-o na campanha, em Mestre › Carregar JSON.',
+    open: () => import('@/components/sheet/segunda-ordem/read-file'),
+  },
+];
 
 /** Casos de uso de importação e exportação de arquivos. */
 export class FileService {
@@ -121,33 +150,38 @@ export class FileService {
   }
 
   /**
-   * O arquivo da ficha avulsa "Segunda Ordem": cada personagem vira uma ficha do sistema de fãs,
+   * O arquivo salvo por uma ficha avulsa: cada personagem vira uma ficha do sistema de fãs dela,
    * que já precisa estar instalado. `null` se o arquivo for outra coisa.
    */
-  private async importSegundaOrdem(text: string): Promise<ImportResult | null> {
-    if (text.length > MAX_IMPORT_BYTES || !/segunda-ordem|"fichas"/.test(text)) return null;
-    const { readCharacters } = await import('@/components/sheet/segunda-ordem/read-file');
-    const file = await readCharacters(this.device, text);
-    if (!file) return null;
-    if (file.characters.length === 0) {
-      return failure(
-        'sem-personagens',
-        file.creatures > 0
-          ? 'Este arquivo só traz criaturas. Abra-o na campanha, em Mestre › Carregar JSON.'
-          : 'Este arquivo não traz nenhum personagem.',
-      );
+  private async importLoose(text: string): Promise<ImportResult | null> {
+    if (text.length > MAX_IMPORT_BYTES) return null;
+    for (const { mark, templateId, system, onlyCreatures, open } of LOOSE_FILES) {
+      if (!mark.test(text)) continue;
+      const { readCharacters } = await open();
+      const file = await readCharacters(this.device, text);
+      if (!file) continue;
+      if (file.characters.length === 0) {
+        return failure(
+          'sem-personagens',
+          file.creatures > 0 ? onlyCreatures : 'Este arquivo não traz nenhum personagem.',
+        );
+      }
+      const template = await this.catalog.get(templateId);
+      return template
+        ? this.createLoose(template, file.characters)
+        : failure('template-ausente', `Instale antes o sistema "${system}", pela Comunidade.`);
     }
-    const template = await this.catalog.get(SEGUNDA_ORDEM_TEMPLATE_ID);
-    if (!template) {
-      return failure(
-        'template-ausente',
-        'Instale antes o sistema "Segunda Ordem (fã)", pela Comunidade.',
-      );
-    }
+    return null;
+  }
+
+  private async createLoose(
+    template: SystemTemplate,
+    characters: readonly ReadCharacter[],
+  ): Promise<ImportResult | null> {
     const compiled = this.catalog.compile(template);
     const ownerId = await this.device.getDeviceId();
     const created: CharacterSheet[] = [];
-    for (const { name, values, image } of file.characters) {
+    for (const { name, values, image } of characters) {
       // Um retrato que não abre não impede a ficha de entrar.
       const portrait =
         image &&
@@ -181,7 +215,7 @@ export class FileService {
   }
 
   async import(text: string): Promise<ImportResult> {
-    const converted = await this.importSegundaOrdem(text);
+    const converted = await this.importLoose(text);
     if (converted) return converted;
 
     const parsed = parseExport(text);

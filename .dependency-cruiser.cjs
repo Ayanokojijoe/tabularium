@@ -37,9 +37,9 @@ module.exports = {
     {
       name: 'sem-ciclos',
       comment:
-        'A folha da Segunda Ordem veio de uma página pronta, com telas que se abrem umas às outras.',
+        'As folhas da Segunda Ordem e de Chamado de Cthulhu vieram de páginas prontas, com telas que se abrem umas às outras.',
       severity: 'error',
-      from: { pathNot: '^packages/segunda-ordem/src/' },
+      from: { pathNot: '^packages/(segunda-ordem|chamado-de-cthulhu)/src/' },
       to: { circular: true },
     },
   ],

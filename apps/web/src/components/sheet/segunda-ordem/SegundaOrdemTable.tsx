@@ -6,11 +6,11 @@ import { toast } from 'sonner';
 import { useServices } from '@/app/services-context';
 import { useLiveSession } from '@/components/live/use-live-session';
 import { Button } from '@/components/ui/button';
-import { changesFrom, savedSheet, splitSheet, type Changes } from './character';
+import { changesFrom, savedSheet, splitSheet, type Changes } from '../saved-sheet';
 import { convertCharacter } from './convert';
 import { saveArt } from './kit';
 import { SheetMemory } from './memory';
-import { Opening } from './Opening';
+import { Opening } from '../Opening';
 import { useKit, useTableRolls } from './use-kit';
 
 /** A mesa do Mestre de Segunda Ordem: cena em três fases, pistas, missões, criaturas e o criador. */

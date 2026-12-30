@@ -11,19 +11,13 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { toast } from 'sonner';
 import { useServices } from '@/app/services-context';
 import { useBoarding } from '../use-boarding';
-import {
-  changesFrom,
-  fromFields,
-  savedSheet,
-  SHEET_MAX,
-  splitSheet,
-  type Changes,
-} from './character';
+import { changesFrom, savedSheet, SHEET_MAX, splitSheet, type Changes } from '../saved-sheet';
+import { fromFields } from './character';
 import { convertCharacter } from './convert';
 import type { Kit } from './kit';
 import { SheetMemory } from './memory';
-import { Opening } from './Opening';
-import { pictureOf } from './picture';
+import { Opening } from '../Opening';
+import { pictureOf } from '../picture';
 import { useKit, useTableRolls } from './use-kit';
 
 interface Props {

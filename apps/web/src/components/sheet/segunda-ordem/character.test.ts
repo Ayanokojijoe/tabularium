@@ -2,7 +2,8 @@ import { compileTemplate, type SheetValues, type SystemTemplate } from '@tabula/
 import type { Ficha } from '@tabula/segunda-ordem';
 import { describe, expect, it } from 'vitest';
 import segundaOrdem from '../../../../../../packages/templates/community/segunda-ordem.json';
-import { changesFrom, fromFields, SHEET_FIELDS, savedSheet, splitSheet } from './character';
+import { changesFrom, SHEET_FIELDS, savedSheet, splitSheet } from '../saved-sheet';
+import { fromFields } from './character';
 import { SheetMemory } from './memory';
 
 const compiled = compileTemplate(segundaOrdem as unknown as SystemTemplate);

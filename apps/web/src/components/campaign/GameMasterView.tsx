@@ -61,6 +61,8 @@ import { DND_TEMPLATE_ID } from '@/components/sheet/dnd/template-id';
 import { PATHFINDER_TEMPLATE_ID } from '@/components/sheet/pathfinder/rules';
 import { SacramentoBand, SacramentoDuel } from '../sheet/sacramento/lazy';
 import { SACRAMENTO_TEMPLATE_ID } from '../sheet/sacramento/template-id';
+import { ChamadoDeCthulhuTable } from '../sheet/chamado-de-cthulhu/lazy';
+import { CTHULHU_TEMPLATE_ID } from '../sheet/chamado-de-cthulhu/template-id';
 import { SegundaOrdemTable } from '../sheet/segunda-ordem/lazy';
 import { SEGUNDA_ORDEM_TEMPLATE_ID } from '../sheet/segunda-ordem/template-id';
 import { VACUO_TEMPLATE_ID } from '@/components/sheet/vacuo/rules';
@@ -104,9 +106,12 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
   // Monstros e encontros, ou fichas de NPC: só nos sistemas com a área deles.
   const isSacramento = campaign.templateRef.id === SACRAMENTO_TEMPLATE_ID;
   const isSegundaOrdem = campaign.templateRef.id === SEGUNDA_ORDEM_TEMPLATE_ID;
+  const isCthulhu = campaign.templateRef.id === CTHULHU_TEMPLATE_ID;
+  // Estes têm a mesa inteira do Mestre: criaturas, a cena e a ordem dela.
+  const ownTable = isSegundaOrdem || isCthulhu;
   const hasMonsters =
     isSacramento ||
-    isSegundaOrdem ||
+    ownTable ||
     [DND_TEMPLATE_ID, PATHFINDER_TEMPLATE_ID, VACUO_TEMPLATE_ID].includes(campaign.templateRef.id);
   const absent =
     (section === 'navio' && !hasShip) ||
@@ -145,7 +150,7 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
     tab === 'calendario' ||
     (tab === 'acervo' && collection === 'documentos');
   // Os monstros têm a própria rodada: não precisam do painel ao lado nem em sessão.
-  const creatures = isSegundaOrdem && tab === 'consulta' && reference === 'bestiario';
+  const creatures = ownTable && tab === 'consulta' && reference === 'bestiario';
   const wide = tab === 'monstros' || creatures || (roomy && !active);
   // No computador, o combate e as rolagens não são abas: o painel ao lado mostra a mesa.
   const main: CampaignSectionId = side ? 'mesa' : tab;
@@ -171,8 +176,14 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
       ? [
           {
             ...to('monstros'),
-            label: isSacramento ? 'NPCs' : isSegundaOrdem ? 'Mestre' : 'Monstros',
-            icon: isSacramento ? DramaIcon : isSegundaOrdem ? BookOpenTextIcon : SkullIcon,
+            label: isSacramento
+              ? 'NPCs'
+              : isCthulhu
+                ? 'Guardião'
+                : isSegundaOrdem
+                  ? 'Mestre'
+                  : 'Monstros',
+            icon: isSacramento ? DramaIcon : ownTable ? BookOpenTextIcon : SkullIcon,
             more: true,
           },
         ]
@@ -346,8 +357,13 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
                 active={reference}
                 onChange={(part) => navigate(campaignPath(campaign.id, 'consulta', part))}
               />
-              {creatures && <SegundaOrdemTable campaign={campaign} open="criaturas" />}
-              {reference === 'bestiario' && !isSegundaOrdem && (
+              {creatures &&
+                (isCthulhu ? (
+                  <ChamadoDeCthulhuTable campaign={campaign} />
+                ) : (
+                  <SegundaOrdemTable campaign={campaign} open="criaturas" />
+                ))}
+              {reference === 'bestiario' && !ownTable && (
                 <CampaignBestiary campaign={campaign} template={template} />
               )}
               {reference === 'npcs' && (
@@ -403,8 +419,12 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
             {active && isSegundaOrdem && !wide && (
               <SegundaOrdemTable campaign={campaign} open="rodada" />
             )}
+            {/* A ordem é pela DES de cada um: a cena do Guardião no lugar da iniciativa rolada. */}
+            {active && isCthulhu && !wide && (
+              <ChamadoDeCthulhuTable campaign={campaign} open="ce" />
+            )}
             {/* Um combate por ordem que já estava aberto continua à mão, para encerrar. */}
-            {active && (!isSegundaOrdem || inCombat) ? (
+            {active && !isCthulhu && (!isSegundaOrdem || inCombat) ? (
               <GameMasterInitiative
                 campaignId={campaign.id}
                 checkDice={template?.checkDice}

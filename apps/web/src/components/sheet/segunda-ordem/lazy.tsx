@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ComponentProps } from 'react';
-import { Opening } from './Opening';
+import { Opening } from '../Opening';
 
 /** A folha traz os desenhos, as criaturas e as regras: só quem joga Segunda Ordem a baixa. */
 const Sheet = lazy(async () => ({

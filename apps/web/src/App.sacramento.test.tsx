@@ -324,10 +324,10 @@ describe('na mesa', () => {
     window.location.hash = `#/campanhas/${campaign.id}/duelo`;
     render(<App services={gm} />);
     const user = userEvent.setup();
-    await user.selectOptions(
-      await screen.findByLabelText('Contra', {}, { timeout: 8000 }),
-      'Tião Navalha, 6 de Vida',
-    );
+    const against = await screen.findByLabelText('Contra', {}, { timeout: 8000 });
+    // Os NPCs entram na lista um instante depois do campo.
+    await within(against).findByRole('option', { name: 'Tião Navalha, 6 de Vida' });
+    await user.selectOptions(against, 'Tião Navalha, 6 de Vida');
     await user.click(screen.getByRole('button', { name: 'Dar as cartas' }));
     expect(await screen.findByText('Rosa está decidindo.')).toBeInTheDocument();
     expect(screen.getAllByRole('img', { name: 'Carta virada' })).toHaveLength(2);

@@ -64,7 +64,7 @@ import { useCamps } from './camp';
 import { ERit } from './Rit';
 import { Dica, ENivel } from './Nivel';
 import { Foto } from './Foto';
-import { Loja, larga } from './Loja';
+import { Loja, larga } from './PaginaDaLoja';
 import { gravaVis, lerVz, visuais, type Vz } from './visuais';
 import {
   Busca,

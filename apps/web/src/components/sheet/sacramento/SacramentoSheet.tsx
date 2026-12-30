@@ -25,7 +25,7 @@ import { useSheetTurn } from '@/components/live/use-sheet-turn';
 import { PortraitPicker } from '../Portrait';
 import { useBoarding } from '../use-boarding';
 import { AbilitiesPage } from './Abilities';
-import { BandPage } from './Band';
+import { BandPage } from './BandPage';
 import { libraryOf, valueOf } from './book';
 import {
   changesFrom,
@@ -41,7 +41,7 @@ import { CombatPage } from './Combat';
 import { SacContext, useSac, type Question, type SacramentoContext, type Tab } from './context';
 import { CreationsPage } from './Creations';
 import type { DuelState } from './duel';
-import { DuelPage } from './Duel';
+import { DuelPage } from './DuelPage';
 import { GearPage } from './Gear';
 import { Guide } from './Guide';
 import { lookOf } from './look';

@@ -22,11 +22,7 @@ export function SheetDock({ sheetId, combat = true }: { sheetId: string; combat?
       {combat && mine && table && (
         <Popover>
           <PopoverTrigger asChild>
-            <Button
-              variant={table.active ? 'default' : 'outline'}
-              className="bg-background max-w-44 shadow-lg data-[vez=true]:bg-primary"
-              data-vez={table.active}
-            >
+            <Button variant={table.active ? 'default' : 'secondary'} className="max-w-44 shadow-lg">
               <SwordsIcon />
               <span className="truncate">
                 {table.phase === 'preparando'
@@ -46,7 +42,7 @@ export function SheetDock({ sheetId, combat = true }: { sheetId: string; combat?
           </PopoverContent>
         </Popover>
       )}
-      <DiceButton className="bg-background shadow-lg md:hidden" />
+      <DiceButton variant="secondary" className="shadow-lg md:hidden" />
     </div>
   );
 }

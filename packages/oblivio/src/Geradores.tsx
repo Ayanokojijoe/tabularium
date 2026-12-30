@@ -4,7 +4,7 @@ import { COR_DO_GRAU, GRAUS, TIPOS_DE_AMEACA } from './ameacas';
 import { CriadorDeAmeaca } from './Bestiario';
 import { geraAmeaca, geraPersona, NIVEIS_DE_PERSONA, type NivelDePersona } from './gerador';
 import ICONES from './icones';
-import { arteDoPapel } from './imagens';
+import { arteDe } from './imagens';
 import { PAPEIS } from './papeis';
 import { ATRIBUTOS, contas, novoId } from './regras';
 import { CONHECIMENTOS } from './textos';
@@ -197,7 +197,7 @@ export function GeradorDePersona({
       </div>
       <div className="gerado" style={{ '--gc': c.papel.cor } as React.CSSProperties}>
         <span className="foto">
-          <img src={arteDoPapel(f.papel)} alt="" />
+          <img src={arteDe(f.papel)} alt="" />
         </span>
         <div>
           <b className="tit">{f.nome}</b>

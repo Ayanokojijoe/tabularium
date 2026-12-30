@@ -476,7 +476,7 @@ export function Cena({
                   <ImagemDoPalco
                     tem={cena.quem.find(({ id }) => id === escolhido.id)?.corpo}
                     retrato={cena.quem.find(({ id }) => id === escolhido.id)?.foto}
-                    papel={donaDe(escolhido)?.papel}
+                    arte={figurante.ic}
                     cor={cena.quem.find(({ id }) => id === escolhido.id)?.cor}
                     on={(corpo) => {
                       const f = donaDe(escolhido);

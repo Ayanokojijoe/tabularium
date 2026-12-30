@@ -140,7 +140,7 @@ export function PalcoDaPersona({ palco }: { palco: PalcoDaFicha }) {
                 <ImagemDoPalco
                   tem={s.corpo}
                   retrato={s.portrait}
-                  papel={s.papel}
+                  arte={s.papel}
                   cor={c.papel.cor}
                   on={(corpo) => up('corpo', (antes) => ({ ...antes, corpo }))}
                 />

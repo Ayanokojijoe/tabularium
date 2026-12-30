@@ -1,5 +1,5 @@
 /* A cena: quem está nela, em que ordem, e de quem é a vez. */
-import { COR_DO_GRAU } from './ameacas';
+import { COR_DO_GRAU, desenhoDaAmeaca } from './ameacas';
 import { dado } from './dados';
 import { acumula } from './automacao';
 import { contas, novoId, partesDe, torsoCheio } from './regras';
@@ -347,7 +347,7 @@ export function noPalco(
         n: um.n,
         lado: ladoDe(um),
         lugar: um.lugar ?? 0,
-        ic: papel?.k ?? um.b?.ic ?? 'pessoa',
+        ic: papel?.k ?? (um.b ? desenhoDaAmeaca({ ...um.b, img: criada?.img }) : 'pessoa'),
         cor: papel?.cor ?? (um.b ? COR_DO_GRAU[um.b.g - 1] : '#8d8577'),
         corpo: um.corpo ?? f?.corpo ?? criada?.corpo,
         foto: f?.portrait || criada?.img,

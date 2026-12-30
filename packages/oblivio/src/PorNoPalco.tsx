@@ -1,14 +1,14 @@
 /* Pôr alguém no palco com um toque: quem joga, uma Persona guardada ou uma Ameaça. */
 import { useState, type CSSProperties } from 'react';
+import { Retrato } from './Bestiario';
 import { AMEACAS, COR_DO_GRAU, GRAUS } from './ameacas';
 import { poeAmeaca, poePersona, type Onde } from './cena';
 import { geraAmeaca } from './gerador';
-import ICONES from './icones';
-import { arteDoPapel } from './imagens';
+import { arteDe } from './imagens';
 import { papelDe } from './regras';
 import type { MudaMesa } from './Mestre';
 import type { Ameaca, DaMesa, Guardada } from './tipos';
-import { acha, Figura, Janela, usePalco } from './ui';
+import { acha, Janela, usePalco } from './ui';
 
 export type Quais = 'gente' | 'ameacas';
 
@@ -69,7 +69,7 @@ export function PorNoPalco({
                 onClick={() => persona(quem)}
               >
                 <span className="foto">
-                  <img src={quem.f.portrait || arteDoPapel(papel.k)} alt="" />
+                  <img src={quem.f.portrait || arteDe(papel.k)} alt="" />
                 </span>
                 <span className="diz">
                   <b>{quem.f.nome || 'Sem nome'}</b>
@@ -164,11 +164,7 @@ export function PorNoPalco({
                 onClick={() => ameaca(b)}
               >
                 <span className="foto">
-                  {b.img ? (
-                    <img src={b.img} alt="" />
-                  ) : (
-                    <Figura n={ICONES[b.ic] ? b.ic : 'bicho'} s={52} />
-                  )}
+                  <Retrato b={b} s={52} />
                 </span>
                 <span className="diz">
                   <b>{b.n}</b>

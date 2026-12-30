@@ -7,6 +7,7 @@ import {
   BASE_DO_GRAU,
   COR_DO_GRAU,
   DANO_DO_GRAU,
+  desenhoDaAmeaca,
   GRAUS,
   habilidadeDoArquetipo,
   limiarDe,
@@ -23,6 +24,7 @@ import { faixas, NIVEIS, temDado, ZONAS } from './dados';
 import { GeradorDeAmeaca } from './Geradores';
 import { ImagemDoPalco } from './Golpes';
 import ICONES from './icones';
+import { arteDe } from './imagens';
 import { ATRIBUTOS, novoId } from './regras';
 import { useRolagem } from './Rolagem';
 import { CONHECIMENTOS } from './textos';
@@ -33,8 +35,11 @@ type PoeNaCena = (ameaca: Ameaca) => void;
 const NOME_DA_ZONA = Object.fromEntries(ZONAS) as Record<Zona, string>;
 const TIPOS_DE_ACAO: TipoDeAcao[] = ['Ação', 'Reação', 'Passiva'];
 
-const Retrato = ({ b, s }: { b: Ameaca; s: number }) =>
-  b.img ? <img src={b.img} alt="" /> : <Figura n={ICONES[b.ic] ? b.ic : 'bicho'} s={s} />;
+export const Retrato = ({ b, s }: { b: Ameaca; s: number }) => {
+  const arte = arteDe(desenhoDaAmeaca(b));
+  if (b.img || arte) return <img className={b.img ? '' : 'arte'} src={b.img || arte} alt="" />;
+  return <Figura n={ICONES[b.ic] ? b.ic : 'bicho'} s={s} />;
+};
 
 export function Bestiario({ cena }: { cena: PoeNaCena }) {
   const { hb, open } = usePalco();
@@ -462,6 +467,7 @@ export function CriadorDeAmeaca({ b, cena }: { b?: Ameaca; cena?: PoeNaCena | un
               dentro
               tem={nova.corpo}
               retrato={nova.img}
+              arte={desenhoDaAmeaca(nova)}
               cor={COR_DO_GRAU[nova.g - 1]}
               on={(corpo) => muda({ corpo })}
             />

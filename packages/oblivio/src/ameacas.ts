@@ -1,6 +1,7 @@
 /*
  * As Ameaças de exemplo. São ideias da ficha, com nomes e números próprios: não são as do livro.
  */
+import { arteDe } from './imagens';
 import type { AcaoDaAmeaca, Ameaca, Atributo, Zona } from './tipos';
 
 export const TIPOS_DE_AMEACA = [
@@ -637,3 +638,14 @@ export const AMEACAS: readonly Ameaca[] = [
 ];
 
 export const ACHA_AMEACA = (id: string) => AMEACAS.find((cada) => cada.id === id);
+
+/** O nome do desenho dela no palco: a arte, se tiver, ou a silhueta. */
+export function desenhoDaAmeaca(b: Pick<Ameaca, 'n' | 'ic' | 'img'>) {
+  if (b.img || !AMEACAS.some(({ n, ic }) => n === b.n && ic === b.ic)) return b.ic;
+  const nome = b.n
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z]+/g, '_');
+  return arteDe(nome) ? nome : b.ic;
+}

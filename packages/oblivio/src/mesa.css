@@ -656,6 +656,13 @@
     height: 100%;
     object-fit: cover;
   }
+  .obl .foto img.arte {
+    object-position: 50% 0;
+  }
+  .obl .foto.grande img.arte {
+    object-fit: contain;
+    padding: 8px;
+  }
   .obl .persona .foto img {
     object-fit: contain;
     padding: 6px;

@@ -2,7 +2,8 @@
 import { useEffect, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react';
 import { alcanceDe, distancia, LUGARES } from './cena';
 import ICONES from './icones';
-import { arteDoPapel, figura } from './imagens';
+import { CAIDO, corpoDe, divideFileira, parteNossa, tamanhoDe } from './fileira';
+import { arteCaida, arteDe, arteNoPalco, figura, olhaParaAEsquerda } from './imagens';
 import { PAPEIS } from './papeis';
 import { MAZELAS } from './textos';
 import type { CenaNoPalco, Figurante, Lado, Lance, Medida } from './tipos';
@@ -29,6 +30,11 @@ export const cenario = (fundo: string) => {
   const desenho = CENARIOS.find(([chave]) => chave === fundo)?.[2];
   return desenho ? figura(desenho) : '';
 };
+
+/** Em centésimos do palco: as duas fileiras, a beira e o espaço entre elas. */
+const PALCO = 96;
+const BEIRA = 1;
+const MEIO = 2;
 
 /** Uma ação esperando em quem vai cair. */
 export interface Mira {
@@ -67,7 +73,14 @@ function Silhueta({ ic }: { ic: string }) {
   );
 }
 
-export function Imagem({ um }: { um: Figurante }) {
+export function Imagem({
+  um,
+  aoMedir,
+}: {
+  um: Figurante;
+  /** A largura da imagem que alguém pôs, em alturas dela. */
+  aoMedir?: (largura: number) => void;
+}) {
   if (um.corpo) {
     return (
       <img
@@ -75,10 +88,15 @@ export function Imagem({ um }: { um: Figurante }) {
         src={um.corpo}
         alt=""
         draggable={false}
+        onLoad={({ currentTarget: { naturalWidth, naturalHeight } }) =>
+          naturalHeight && aoMedir?.(naturalWidth / naturalHeight)
+        }
       />
     );
   }
-  const arte = arteDoPapel(um.ic);
+  const caida = um.caiu && aoMedir && arteCaida(um.ic);
+  if (caida) return <img className="caida" src={caida} alt="" draggable={false} />;
+  const arte = arteNoPalco(um.ic);
   if (arte) return <img className="corpo arte" src={arte} alt="" draggable={false} />;
   return um.foto ? (
     <img className="moldura" src={um.foto} alt="" draggable={false} />
@@ -87,9 +105,27 @@ export function Imagem({ um }: { um: Figurante }) {
   );
 }
 
-/** A figura do Papel olha para o outro lado, se for do lado de lá. */
-const olhaParaTras = (um: Figurante) =>
-  !!um.vira !== (um.lado === 1 && !um.corpo && !!arteDoPapel(um.ic));
+/** Vira a arte que não olha para o outro lado do palco. A imagem de alguém fica como veio. */
+const olhaParaTras = (um: Figurante, deitado = false) =>
+  !!um.vira !==
+  (!um.corpo &&
+    !!arteDe(um.ic) &&
+    // Quem caiu tem a cabeça à esquerda: caiu para trás.
+    (deitado ? um.lado === 1 : olhaParaAEsquerda(um.ic) === (um.lado === 0)));
+
+/** A imagem que alguém pôs fica do tamanho de uma pessoa. */
+const tamanho = (um: Figurante) => (um.corpo ? 1 : tamanhoDe(um.ic));
+const temCaida = (um: Figurante) => um.caiu && !um.corpo && !!arteCaida(um.ic);
+
+/** A largura e o meio do corpo de cada um. `medidas` são as das imagens que alguém pôs. */
+const corpoNoPalco = (um: Figurante, medidas: Readonly<Record<string, number>>) => {
+  if (um.corpo) return [Math.min(1.1, medidas[um.id] ?? 0.6), 0.5] as const;
+  if (arteDe(um.ic)) {
+    const [largura, meio] = corpoDe(um.ic);
+    return [um.caiu ? CAIDO : largura, meio] as const;
+  }
+  return um.foto || um.ic === 'pessoa' ? ([0.55, 0.5] as const) : ([0.75, 0.5] as const);
+};
 
 /** O golpe de perto: quem bate e quem leva crescem na frente de tudo, e o resto escurece. */
 function Duelo({ de, para, lance }: { de: Figurante; para: Figurante; lance: Lance }) {
@@ -223,6 +259,7 @@ export function Palco({
 }) {
   const [cheio, setCheio] = useState(false);
   const [levado, setLevado] = useState('');
+  const [medidas, setMedidas] = useState<Record<string, number>>({});
   const { quem, lance } = cena;
   // O golpe que já estava ali quando o palco abriu não se repete.
   const [visto] = useState(lance?.n ?? 0);
@@ -243,6 +280,33 @@ export function Palco({
   const noLugar = quem.filter(({ lugar }) => lugar > 0);
   const naReserva = quem.filter(({ lugar }) => !lugar);
   const fundo = cenario(cena.fundo);
+  const larguras = ([0, 1] as const).map((lado) =>
+    Array.from({ length: LUGARES }, (_, i) => {
+      const um = noLugar.find((cada) => cada.lado === lado && cada.lugar === i + 1);
+      return um ? corpoNoPalco(um, medidas)[0] * tamanho(um) : 0;
+    }),
+  );
+  const nossa = parteNossa(larguras[0]!, larguras[1]!) * PALCO;
+  const filas = larguras.map(divideFileira);
+  /** O pedaço do palco de um lugar: lado a lado, e com uma fileira em cima da outra. */
+  const pedaco = (lado: Lado, lugar: number) => {
+    const { x, w } = filas[lado]!.vagas[lugar - 1]!;
+    const parte = lado ? PALCO - nossa : nossa;
+    return {
+      '--x': lado
+        ? BEIRA + nossa + MEIO + (x * parte) / 100
+        : BEIRA + ((100 - x - w) * parte) / 100,
+      '--w': (w * parte) / 100,
+      '--xe': x,
+      '--we': w,
+    } as CSSProperties;
+  };
+  const alturas = {
+    '--cabe0': (filas[0]!.cabe * nossa) / 100,
+    '--cabe1': (filas[1]!.cabe * (PALCO - nossa)) / 100,
+    '--cabee0': filas[0]!.cabe,
+    '--cabee1': filas[1]!.cabe,
+  } as CSSProperties;
   const escolhe = (um: Figurante) => {
     if (!atacante || !aoMirar || um.id === atacante.id) return aoEscolher(um.id);
     aoMirar(um, !!um.lugar && !!atacante.lugar && distancia(atacante, um) <= alcance);
@@ -306,7 +370,7 @@ export function Palco({
         </span>
       </header>
       <div className="vao">
-        <div className="chao">
+        <div className="chao" style={alturas}>
           {fundo && (
             <img
               className={`cenario${cena.fundo === 'masmorra' ? ' claro' : ''}`}
@@ -323,6 +387,7 @@ export function Palco({
                     key={`${lado}${lugar}`}
                     className={`marca vaga l${lado} p${lugar}`}
                     aria-label={`Pôr alguém no lugar ${lugar} ${lado ? 'do outro lado' : 'do nosso lado'}`}
+                    style={pedaco(lado, lugar)}
                     onClick={() => aoPor(lugar, lado)}
                     {...solta(lugar, lado)}
                   >
@@ -335,6 +400,7 @@ export function Palco({
                 <span
                   key={`${lado}${lugar}`}
                   className={`marca l${lado} p${lugar}`}
+                  style={pedaco(lado, lugar)}
                   aria-hidden="true"
                   {...solta(lugar, lado)}
                 >
@@ -359,21 +425,33 @@ export function Palco({
                   um.id === sel && 'sel',
                   um.id === cena.vez && 'vez',
                   um.caiu && 'caiu',
+                  temCaida(um) && 'deitado',
                   atacante && um.id !== atacante.id && (perto ? 'alvo' : 'longe'),
                   !duelo && novo?.de === um.id && novo.t !== 'cura' && `ataca${novo.n % 2}`,
                   novo?.para === um.id && novo.t === 'dano' && `treme${novo.n % 2}`,
                 ]
                   .filter(Boolean)
                   .join(' ')}
-                style={{ '--gc': um.cor } as CSSProperties}
+                style={
+                  {
+                    ...pedaco(um.lado, um.lugar),
+                    '--gc': um.cor,
+                    '--tam': tamanho(um),
+                    '--meio': 0.5 - corpoNoPalco(um, medidas)[1],
+                    zIndex: LUGARES + 1 - um.lugar,
+                  } as CSSProperties
+                }
                 aria-label={`${um.n}, lugar ${um.lugar}${um.caiu ? ', caiu' : ''}`}
                 aria-pressed={um.id === sel}
                 onClick={() => escolhe(um)}
                 {...pega(um)}
                 {...solta(um.lugar, um.lado)}
               >
-                <span className={`imagem${olhaParaTras(um) ? ' vira' : ''}`}>
-                  <Imagem um={um} />
+                <span className={`imagem${olhaParaTras(um, temCaida(um)) ? ' vira' : ''}`}>
+                  <Imagem
+                    um={um}
+                    aoMedir={(largura) => setMedidas((antes) => ({ ...antes, [um.id]: largura }))}
+                  />
                 </span>
                 {novo?.para === um.id && !duelo && (
                   <span key={novo.n} className={`sobe ${novo.t}`}>
@@ -415,6 +493,7 @@ export function Palco({
 
 const Miniatura = ({ ic }: { ic: string }) => {
   const papel = PAPEIS.find(({ k }) => k === ic);
+  if (!papel && arteDe(ic)) return <img src={arteDe(ic)} alt="" />;
   return papel ? <Desenho n={papel.img} /> : <Figura n={ICONES[ic] ? ic : 'pessoa'} s={26} />;
 };
 

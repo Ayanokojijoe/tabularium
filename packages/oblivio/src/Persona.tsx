@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { leRetrato, porque } from './arquivos';
 import { MOTIVACOES, PAPEIS } from './papeis';
-import { arteDoPapel } from './imagens';
+import { arteDe } from './imagens';
 import { caido } from './regras';
 import { desenhoDoTema, temaDe } from './temas';
 import { Campo, Cartao, Desenho, Texto, useFicha, usePalco } from './ui';
@@ -28,7 +28,7 @@ export function Persona() {
             style={s.portrait ? { backgroundImage: `url("${s.portrait}")` } : undefined}
             onClick={() => arquivo.current?.click()}
           >
-            {!s.portrait && <img className="arteDoRetrato" src={arteDoPapel(s.papel)} alt="" />}
+            {!s.portrait && <img className="arteDoRetrato" src={arteDe(s.papel)} alt="" />}
           </button>
           {desenho && tema.img?.startsWith('sym_') && (
             <img className="i-themecrest" src={desenho} alt="" />

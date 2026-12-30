@@ -14,7 +14,7 @@ import {
   somaDoDano,
   travaDaArma,
 } from './regras';
-import { arteDoPapel } from './imagens';
+import { arteDe } from './imagens';
 import { useRolagem } from './Rolagem';
 import { MAZELAS } from './textos';
 import type { AcaoDaAmeaca, Ameaca, Destino, Ficha, Parte, Zona } from './tipos';
@@ -358,8 +358,8 @@ interface DaImagem {
   tem?: string | undefined;
   /** O retrato, que pode virar token. */
   retrato?: string | undefined;
-  /** O Papel, se for uma Persona. */
-  papel?: string | undefined;
+  /** O nome da arte de quem não pôs imagem, se tiver. */
+  arte?: string | undefined;
   /** A cor da borda do token. */
   cor?: string | undefined;
   on: (corpo: string | undefined) => void;
@@ -368,7 +368,7 @@ interface DaImagem {
 function EscolheImagem({
   tem,
   retrato,
-  papel,
+  arte = '',
   cor = '#8d8577',
   on,
   fim,
@@ -389,8 +389,9 @@ function EscolheImagem({
       const foto = await escolheArquivo('image/*');
       return foto && le(foto);
     });
-  const rosto = retrato || (papel && arteDoPapel(papel));
-  const mostra = tem || (papel && arteDoPapel(papel)) || retrato;
+  const pronta = arteDe(arte);
+  const rosto = retrato || pronta;
+  const mostra = tem || pronta || retrato;
   return (
     <div className="fichaDoItem">
       {mostra && <img className="previaDoPalco" src={mostra} alt="A imagem de agora" />}
@@ -406,7 +407,7 @@ function EscolheImagem({
         {rosto && (
           <button className="alvo" onClick={() => poe(() => leToken(rosto, cor))}>
             <b>Virar token</b>
-            <span>{retrato ? 'O retrato' : 'A figura do Papel'}, em círculo.</span>
+            <span>{retrato ? 'O retrato' : 'A arte pronta'}, em círculo.</span>
           </button>
         )}
         {tem && (
@@ -417,8 +418,8 @@ function EscolheImagem({
               fim();
             }}
           >
-            <b>{papel ? 'Voltar à figura do Papel' : 'Tirar'}</b>
-            <span>{papel ? 'A arte de quem não pôs imagem.' : 'Fica a silhueta, ou a foto.'}</span>
+            <b>{pronta ? 'Voltar à arte pronta' : 'Tirar'}</b>
+            <span>{pronta ? 'A arte de quem não pôs imagem.' : 'Fica a silhueta, ou a foto.'}</span>
           </button>
         )}
       </div>

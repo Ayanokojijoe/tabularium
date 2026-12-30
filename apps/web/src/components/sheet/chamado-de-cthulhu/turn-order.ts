@@ -1,4 +1,10 @@
-import type { DaMesa, Mesa } from '@tabula/chamado-de-cthulhu';
+import {
+  nivelNaCena,
+  NOMES_DO_NIVEL,
+  ordemDaMesa,
+  type DaMesa,
+  type Mesa,
+} from '@tabula/chamado-de-cthulhu';
 import { CREATURE_HP_MAX, type Combatant, type Tracker } from '@tabula/domain';
 
 interface Seat {
@@ -6,24 +12,32 @@ interface Seat {
   userId: string;
 }
 
-/** A cena do Guardião como a ordem de turno que os jogadores veem: age antes quem tem mais DES. */
+/**
+ * A cena do Guardião como a ordem de turno que os jogadores veem. Na ordem por teste, o número é o
+ * lugar na fila, e o nível de sucesso vai no nome.
+ */
 export function trackerOf(
   table: Mesa,
   sheets: readonly DaMesa[],
   seats: readonly Seat[],
 ): Tracker | null {
   if (!table.vis || table.ps.length === 0) return null;
-  const present = table.ps
-    .map((one) => ({ one, sheet: sheets.find(({ id }) => id === one.ficha)?.f }))
-    .sort((a, b) => b.one.des - a.one.des);
-  const combatants = present.map(({ one, sheet }): Combatant => {
+  const rolled = table.ini === 'teste';
+  const present = ordemDaMesa(table).map((one) => ({
+    one,
+    sheet: sheets.find(({ id }) => id === one.ficha)?.f,
+  }));
+  const combatants = present.map(({ one, sheet }, place): Combatant => {
     const seat = seats.find(({ sheetId }) => sheetId === one.ficha);
     const hp = Math.max(0, Math.min(CREATURE_HP_MAX, Math.trunc(sheet?.pv ?? one.pv)));
     const most = one.b ? Math.floor((one.b.a.con + one.b.a.tam) / 10) : hp;
+    const name = (sheet?.nome || one.n).trim() || 'Sem nome';
+    const level = rolled ? nivelNaCena(one) : null;
+    const suffix = level === null ? '' : ` (${NOMES_DO_NIVEL[level]?.toLowerCase()})`;
     return {
       id: seat?.sheetId ?? one.id,
-      name: (sheet?.nome || one.n).trim().slice(0, 80) || 'Sem nome',
-      initiative: Math.min(999, Math.trunc(one.des)),
+      name: `${name.slice(0, 60)}${suffix}`,
+      initiative: rolled ? present.length - place : Math.min(999, Math.trunc(one.des)),
       hidden: false,
       ...(seat
         ? { kind: 'jogador', userId: seat.userId }

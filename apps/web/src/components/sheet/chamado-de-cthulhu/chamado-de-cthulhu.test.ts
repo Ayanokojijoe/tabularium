@@ -114,6 +114,20 @@ describe('a ordem que os jogadores veem', () => {
     });
   });
 
+  it('por teste de DES, a ordem segue o nível de sucesso', () => {
+    const rolled: Mesa = {
+      ...table,
+      ini: 'teste',
+      ps: table.ps.map((one) => ({ ...one, tirou: one.ficha ? 1 : 100 })),
+    };
+    const tracker = trackerOf(rolled, sheets, seats);
+    expect(TrackerSchema.safeParse(tracker).success).toBe(true);
+    expect(tracker?.combatants.map(({ name, initiative }) => [name, initiative])).toEqual([
+      ['Rute (extremo)', 2],
+      [expect.stringContaining('(falha crítica)'), 1],
+    ]);
+  });
+
   it('nada aparece sem o Guardião mostrar', () => {
     expect(trackerOf({ ...table, vis: false }, sheets, seats)).toBeNull();
   });

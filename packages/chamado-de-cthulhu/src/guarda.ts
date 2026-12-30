@@ -124,6 +124,7 @@ export function leMesa(valor: unknown): Mesa {
     vez: numero(lido.vez, 999),
     qd: leQuadro(lido.qd),
     vis: lido.vis === true,
+    ini: lido.ini === 'teste' ? 'teste' : 'des',
     ps: soltos(lido.ps)
       .filter((item) => texto(item.n))
       .map((item): NaCena => ({
@@ -133,6 +134,7 @@ export function leMesa(valor: unknown): Mesa {
         pv: numero(item.pv, 9999),
         pm: numero(item.pm, 9999),
         des: numero(item.des, 9999),
+        tirou: numero(item.tirou, 100) || undefined,
         san: typeof item.san == 'number' ? numero(item.san, 999) : undefined,
         ob: texto(item.ob),
         ficha: texto(item.ficha) || undefined,

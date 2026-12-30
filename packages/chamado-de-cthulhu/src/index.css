@@ -2156,3 +2156,11 @@
     top: 3.5rem;
   }
 }
+.cdc .cen .nv0,
+.cdc .cen .nv1 {
+  color: #f0948c;
+}
+.cdc .cen .nv3,
+.cdc .cen .nv4 {
+  color: var(--ac);
+}

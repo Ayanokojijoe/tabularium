@@ -5,8 +5,9 @@ import { Bestiario, FichaDaCriatura } from './Bestiario';
 import { Codice } from './Codice';
 import { confirma } from './Confirmacao';
 import { Quadro } from './Quadro';
+import { entraNaCena, mudaCena, nivelNaCena, ordemDaMesa, passaVez, rolaIniciativa } from './cena';
 import { vidaDaCriatura } from './criaturas';
-import { rolaD100 } from './dados';
+import { NOMES_DO_NIVEL, rolaD100 } from './dados';
 import ICONES from './icones';
 import { deriva, novoId } from './regras';
 import { estilo, BotaoIcone, Campo, Figura, Numero, Texto, useFicha } from './ui';
@@ -37,21 +38,15 @@ export function MesaDoGuardiao({
   const poeNaCena = (nova: Criatura) =>
     set((antes) => {
       const iguais = antes.ps.filter((pessoa) => pessoa.b?.n === nova.n).length;
-      return {
-        ...antes,
-        ps: [
-          ...antes.ps,
-          {
-            id: novoId(),
-            n: iguais ? `${nova.n} ${iguais + 1}` : nova.n,
-            b: { ...nova, img: undefined },
-            pv: vidaDaCriatura(nova),
-            pm: Math.floor(nova.a.pod / 5),
-            des: nova.a.des,
-            ob: '',
-          },
-        ],
-      };
+      return entraNaCena(antes, {
+        id: novoId(),
+        n: iguais ? `${nova.n} ${iguais + 1}` : nova.n,
+        b: { ...nova, img: undefined },
+        pv: vidaDaCriatura(nova),
+        pm: Math.floor(nova.a.pod / 5),
+        des: nova.a.des,
+        ob: '',
+      });
     });
   return (
     <div className="grid gap-4">
@@ -122,34 +117,14 @@ function Cena({
       ? { ...pessoa, n: dona.nome || pessoa.n, pv: dona.pv, pm: dona.pm, san: dona.san }
       : pessoa;
   };
-  const emOrdem = (lista: NaCena[]) => lista.map(agora).sort((a, b) => b.des - a.des);
-  const ordem = emOrdem(m.ps);
+  const porTeste = m.ini === 'teste';
+  const ordem = ordemDaMesa(m).map(agora);
   const muda = (id: string, parte: Partial<NaCena>) =>
-    set((antes) => ({
-      ...antes,
-      ps: antes.ps.map((pessoa) => (pessoa.id === id ? { ...pessoa, ...parte } : pessoa)),
-    }));
+    set((antes) =>
+      mudaCena(antes, (ps) => ps.map((um) => (um.id === id ? { ...um, ...parte } : um))),
+    );
   const dePe = (alguem: NaCena) => alguem.pv > 0;
-  const proximo = () =>
-    set((antes) => {
-      const ordem = emOrdem(antes.ps);
-      if (!ordem.some(dePe)) {
-        return antes;
-      }
-      if (!antes.rod) {
-        return { ...antes, rod: 1, vez: ordem.findIndex(dePe) };
-      }
-      let vez = antes.vez;
-      let rodada = antes.rod;
-      do {
-        vez++;
-        if (vez >= ordem.length) {
-          vez = 0;
-          rodada++;
-        }
-      } while (!dePe(ordem[vez]));
-      return { ...antes, vez: vez, rod: rodada };
-    });
+  const proximo = () => set((antes) => passaVez(antes, (pessoa) => dePe(agora(pessoa))));
   const [secretos, setSecretos] = useState<string[]>([]);
   const testaTodos = (nome: string) =>
     setSecretos(
@@ -196,6 +171,35 @@ function Cena({
             </button>
           )}
         </div>
+        {m.ps.length > 0 && (
+          <div
+            className="flex flex-wrap items-center gap-1.5 mb-3"
+            role="group"
+            aria-label="Iniciativa"
+          >
+            <span className="dim2">Iniciativa:</span>
+            {(
+              [
+                ['des', 'Maior DES'],
+                ['teste', 'Teste de DES'],
+              ] as const
+            ).map(([chave, nome]) => (
+              <button
+                key={chave}
+                className={`b s${(m.ini ?? 'des') === chave ? ' sel' : ''}`}
+                aria-pressed={(m.ini ?? 'des') === chave}
+                onClick={() => set((antes) => mudaCena(antes, (ps) => ps, chave))}
+              >
+                {nome}
+              </button>
+            ))}
+            {porTeste && (
+              <button className="b s" onClick={() => set((antes) => rolaIniciativa(antes, true))}>
+                {m.ps.some(({ tirou }) => tirou) ? 'Rolar de novo' : 'Rolar para todos'}
+              </button>
+            )}
+          </div>
+        )}
         {!m.ps.length && (
           <div className="pan">
             <p className="mb-3">
@@ -209,6 +213,7 @@ function Cena({
         {ordem.map((pessoa, i) => {
           const dona = fichas.find(({ id }) => id === pessoa.ficha)?.f;
           const { b } = pessoa;
+          const nivel = nivelNaCena(pessoa);
           const maximo = pessoa.b
             ? vidaDaCriatura(pessoa.b)
             : Math.max(pessoa.pv, dona ? deriva(dona, hb).pvM : 1);
@@ -217,14 +222,26 @@ function Cena({
               key={pessoa.id}
               className={`cen${m.rod && i === m.vez ? ' vez' : ''}${dePe(pessoa) ? '' : ' fora'}`}
             >
-              <Campo l="DES">
-                <Numero
-                  className="!px-1 text-center"
-                  aria-label={`DES de ${pessoa.n}`}
-                  v={pessoa.des}
-                  on={(valor) => muda(pessoa.id, { des: valor })}
-                />
-              </Campo>
+              <div className="grid gap-1">
+                <Campo l="DES">
+                  <Numero
+                    className="!px-1 text-center"
+                    aria-label={`DES de ${pessoa.n}`}
+                    v={pessoa.des}
+                    on={(valor) => muda(pessoa.id, { des: valor })}
+                  />
+                </Campo>
+                {porTeste && (
+                  <Campo l="Tirou">
+                    <Numero
+                      className="!px-1 text-center"
+                      aria-label={`Iniciativa que ${pessoa.n} tirou`}
+                      v={pessoa.tirou ?? 0}
+                      on={(valor) => muda(pessoa.id, { tirou: Math.min(100, valor) || undefined })}
+                    />
+                  </Campo>
+                )}
+              </div>
               <div className="min-w-0 grid gap-1.5">
                 <div className="flex items-center gap-2">
                   <Figura
@@ -232,6 +249,9 @@ function Cena({
                     s={26}
                   />
                   <b className="flex-1 min-w-0 leading-tight">{pessoa.n}</b>
+                  {porTeste && nivel !== null && (
+                    <span className={`tg nv${nivel}`}>{NOMES_DO_NIVEL[nivel]}</span>
+                  )}
                   {pessoa.san !== undefined && (
                     <span className="tg">
                       {'San '}
@@ -258,21 +278,9 @@ function Cena({
                     n="x"
                     t={`Tirar ${pessoa.n}`}
                     on={() =>
-                      set((antes) => {
-                        const ordem = emOrdem(antes.ps);
-                        const onde = ordem.findIndex((item) => item.id === pessoa.id);
-                        return {
-                          ...antes,
-                          ps: antes.ps.filter((pessoa2) => pessoa2.id !== pessoa.id),
-                          vez: Math.max(
-                            0,
-                            Math.min(
-                              onde < antes.vez ? antes.vez - 1 : antes.vez,
-                              ordem.length - 2,
-                            ),
-                          ),
-                        };
-                      })
+                      set((antes) =>
+                        mudaCena(antes, (ps) => ps.filter(({ id }) => id !== pessoa.id)),
+                      )
                     }
                   />
                 </div>
@@ -312,22 +320,18 @@ function Cena({
                     className={`b s${presente ? ' sel' : ''}`}
                     disabled={presente}
                     onClick={() =>
-                      set((antes) => ({
-                        ...antes,
-                        ps: [
-                          ...antes.ps,
-                          {
-                            id: novoId(),
-                            ficha: id,
-                            n: dona.nome || 'Sem nome',
-                            pv: dona.pv,
-                            pm: dona.pm,
-                            des: dona.a.des,
-                            san: dona.san,
-                            ob: '',
-                          },
-                        ],
-                      }))
+                      set((antes) =>
+                        entraNaCena(antes, {
+                          id: novoId(),
+                          ficha: id,
+                          n: dona.nome || 'Sem nome',
+                          pv: dona.pv,
+                          pm: dona.pm,
+                          des: dona.a.des,
+                          san: dona.san,
+                          ob: '',
+                        }),
+                      )
                     }
                   >
                     {presente ? '' : '+ '}
@@ -352,13 +356,16 @@ function Cena({
               className="b"
               disabled={!nome.trim()}
               onClick={() => {
-                set((antes) => ({
-                  ...antes,
-                  ps: [
-                    ...antes.ps,
-                    { id: novoId(), n: nome.trim(), pv: 10, pm: 0, des: des, ob: '' },
-                  ],
-                }));
+                set((antes) =>
+                  entraNaCena(antes, {
+                    id: novoId(),
+                    n: nome.trim(),
+                    pv: 10,
+                    pm: 0,
+                    des,
+                    ob: '',
+                  }),
+                );
                 setNome('');
               }}
             >

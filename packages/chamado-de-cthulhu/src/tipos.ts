@@ -273,6 +273,8 @@ export interface NaCena {
   pv: number;
   pm: number;
   des: number;
+  /** O 1d100 da iniciativa, quando a ordem é por teste. */
+  tirou?: number | undefined;
   san?: number | undefined;
   ob: string;
   /** A ficha de quem joga: a Vida e a Sanidade são as dela. */
@@ -284,6 +286,8 @@ export interface Mesa {
   vez: number;
   rod: number;
   qd: Cartao[];
+  /** Como sai a ordem: quem tem mais DES (o comum), ou um teste de DES. */
+  ini?: 'des' | 'teste' | undefined;
   /** Os jogadores veem a ordem da cena. */
   vis?: boolean;
 }

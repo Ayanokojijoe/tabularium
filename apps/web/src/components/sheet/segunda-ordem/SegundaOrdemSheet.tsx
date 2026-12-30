@@ -23,6 +23,7 @@ import { convertCharacter } from './convert';
 import type { Kit } from './kit';
 import { SheetMemory } from './memory';
 import { Opening } from './Opening';
+import { pictureOf } from './picture';
 import { useKit, useTableRolls } from './use-kit';
 
 interface Props {
@@ -103,7 +104,8 @@ function Sheet({
       if (memory.changePicture(sheet.img.u)) {
         void (async () => {
           if (!sheet.img.u) return sheets.removePortrait(sheetId);
-          const file = await (await fetch(sheet.img.u)).blob();
+          const file = pictureOf(sheet.img.u);
+          if (!file) return;
           const result = await sheets.setPortrait(sheetId, file, PORTRAIT_LARGE_SIDE);
           if (!result.ok) {
             toast.error('Não foi possível guardar a imagem', { description: result.error.message });

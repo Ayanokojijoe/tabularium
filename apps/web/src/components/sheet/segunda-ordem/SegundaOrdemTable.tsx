@@ -18,6 +18,7 @@ import { convertCharacter, convertCreature } from './convert';
 import { saveArt } from './kit';
 import { SheetMemory } from './memory';
 import { Opening } from './Opening';
+import { pictureOf } from './picture';
 import { useKit, useTableRolls } from './use-kit';
 
 /** A mesa do Mestre de Segunda Ordem: cena em três fases, pistas, missões, criaturas e o criador. */
@@ -75,7 +76,7 @@ export function SegundaOrdemTable({
     }
     const created: Combatant[] = [];
     for (const one of creatures) {
-      const image = one.img.u ? await (await fetch(one.img.u)).blob() : undefined;
+      const image = pictureOf(one.img.u) ?? undefined;
       const saved = await campaigns.saveCreature(campaign.id, convertCreature(one), image);
       if (!saved.ok) {
         toast.error('Não foi possível guardar a criatura', { description: saved.error.message });

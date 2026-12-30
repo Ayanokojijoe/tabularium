@@ -2,6 +2,7 @@ import type { DeviceRepository, SheetValues } from '@tabula/domain';
 import { splitSheet, SHEET_MAX } from './character';
 import { convertCharacter, readSegundaOrdem } from './convert';
 import { flushKit, openKit } from './kit';
+import { pictureOf } from './picture';
 
 export interface ReadCharacter {
   name: string;
@@ -26,7 +27,7 @@ export async function readCharacters(
     characters.push({
       name,
       values: saved.length <= SHEET_MAX ? { ...values, ...splitSheet(saved) } : values,
-      image: sheet?.img.u ? await (await fetch(sheet.img.u)).blob() : null,
+      image: sheet && pictureOf(sheet.img.u),
     });
   }
   await flushKit(device);

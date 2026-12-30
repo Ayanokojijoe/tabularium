@@ -1349,7 +1349,7 @@ export function lerMesa(x: unknown): Mesa {
         cr: l.cr ? lerC(l.cr) : null,
         ok: !!l.ok,
         con: tx(l.con, 120),
-        fid: tx(l.fid, 20),
+        fid: tx(l.fid, 80),
         ag: ag?.t === 'a' ? ag : null,
         ...(l.al ? { al: N(l.al, 0, 3, 0) } : {}),
         ...(l.lev ? { lev: tx(l.lev, 40) } : {}),

@@ -357,12 +357,13 @@ const FX = [
   'Todos os tiros e arremessos, ao mesmo tempo.',
   'Todos os golpes de perto, ao mesmo tempo. Quem não agiu até aqui perde a rodada.',
 ];
-function Turno({ p, fase }: { p: Pt; fase: number }) {
+function Turno({ p, fase, curta }: { p: Pt; fase: number; curta?: boolean }) {
   const { setMesa, open } = useApp(),
     { f } = usePt(p),
     foto = useFoto(p, f),
     c = p.cr,
-    na = f ? naoAge(f) : [],
+    caiu = (f?.pv ?? p.pv) === 0,
+    na = caiu ? ['Fora de combate'] : f ? naoAge(f) : [],
     ac = c
       ? (f as C).ac.filter(
           (q) => faseDe(q) === fase && !(fase > 0 && armas(f!).some((z) => z.k === q.id)),
@@ -387,8 +388,16 @@ function Turno({ p, fase }: { p: Pt; fase: number }) {
       <Rosto i={foto} s={44} />
       <div>
         <b>{p.n}</b>
+        {curta && (
+          <button className="trv" disabled={!f} onClick={() => open(<VerP id={p.id} />)}>
+            <i style={{ width: `${((f?.pv ?? p.pv) / (f?.pvM ?? p.pvM)) * 100}%` }} />
+            <span>
+              PV {f?.pv ?? p.pv} de {f?.pvM ?? p.pvM}
+            </span>
+          </button>
+        )}
         {na.length > 0 ? (
-          <small className="ca">{na.join(' e ')}: não age</small>
+          <small className="ca">{caiu ? na[0] : `${na.join(' e ')}: não age`}</small>
         ) : c && pl ? (
           <small>
             <Ric t={pl} />
@@ -425,14 +434,25 @@ function Turno({ p, fase }: { p: Pt; fase: number }) {
           </div>
         )}
       </div>
+      {curta && (
+        <IB
+          n="x"
+          t={`Tirar ${p.n}`}
+          s={16}
+          on={() => setMesa((m) => ({ ...m, pt: m.pt.filter((q) => q.id !== p.id) }))}
+        />
+      )}
     </div>
   );
 }
-function Cena({ clima }: { clima: () => void }) {
+export function Cena({ clima, curta }: { clima?: () => void; curta?: boolean }) {
   const app = useApp(),
     { mesa: m, setMesa, open, toast } = app,
     [av, setAv] = useState<string[]>([]),
-    vivos = m.pt.filter((p) => p.pv > 0),
+    // Os PV de quem joga são os da ficha, que a pessoa também muda.
+    vivos = m.pt.filter((p) => (acha(app, p).f?.pv ?? p.pv) > 0),
+    // Na coluna, sem os cartões embaixo, quem caiu também precisa aparecer.
+    fila = curta ? m.pt : vivos,
     fal = vivos.filter((p) => !p.ok).length,
     avi = AVISO[misDa(m)?.n ?? '']?.[m.ato]?.[m.rod],
     solta = () => {
@@ -490,14 +510,16 @@ function Cena({ clima }: { clima: () => void }) {
         end={
           <>
             <span>{fal ? `Faltam ${fal}` : m.pt.length ? 'Todos agiram' : ''}</span>
-            <button className="b s p" onClick={vira}>
-              Próxima rodada
-            </button>
+            {!curta && (
+              <button className="b s p" onClick={vira}>
+                Próxima rodada
+              </button>
+            )}
           </>
         }
       >
         <div className="grid gap-4">
-          <ClimaC ir={clima} />
+          {clima && <ClimaC ir={clima} />}
           {avi && (
             <p className="cta avi">
               <Ln n="info" s={20} />
@@ -521,10 +543,10 @@ function Cena({ clima }: { clima: () => void }) {
             ))}
           </div>
           <p className="di">{FX[m.fase]}</p>
-          {vivos.length > 0 && (
+          {fila.length > 0 && (
             <div className="trs">
-              {vivos.map((p) => (
-                <Turno key={p.id} p={p} fase={m.fase} />
+              {fila.map((p) => (
+                <Turno key={p.id} p={p} fase={m.fase} curta={curta} />
               ))}
             </div>
           )}
@@ -573,6 +595,7 @@ function Cena({ clima }: { clima: () => void }) {
                 Atacar
               </button>
             )}
+            <PoeTodos />
             <button className="b p" onClick={() => open(<PoeC />)}>
               Pôr criatura
             </button>
@@ -598,7 +621,7 @@ function Cena({ clima }: { clima: () => void }) {
           <Diario />
         </div>
       </Pn>
-      {m.pt.length ? (
+      {curta ? null : m.pt.length ? (
         <div className="gts">
           {m.pt.map((p) => (
             <Gente key={p.id} p={p} />
@@ -607,9 +630,45 @@ function Cena({ clima }: { clima: () => void }) {
       ) : (
         <p className="vaz">A cena está vazia. Ponha os agentes e uma criatura.</p>
       )}
-      <Relogios />
+      {!curta && <Relogios />}
     </>
   );
+}
+/** Põe na cena, de uma vez, quem está na mesa e ainda não entrou. */
+function PoeTodos() {
+  const { lista, mesa, setMesa } = useApp(),
+    l = lista().filter(
+      (q) => q.id.startsWith('mesa:') && q.f.t === 'a' && !mesa.pt.some((p) => p.fid === q.id),
+    );
+  return l.length ? (
+    <button
+      className="b p"
+      onClick={() =>
+        setMesa((m) => ({
+          ...m,
+          pt: [
+            ...m.pt,
+            ...l.map(({ id, f }) => ({
+              id: uid(),
+              n: f.nome || 'Agente',
+              pv: f.pv,
+              pvM: f.pvM,
+              pd: f.pd,
+              pdM: f.pdM,
+              c: corU(f),
+              cr: null,
+              ok: false,
+              con: '',
+              fid: id,
+              ag: null,
+            })),
+          ],
+        }))
+      }
+    >
+      {l.length > 1 ? `Pôr os ${l.length} jogadores` : `Pôr ${l[0].f.nome || 'o jogador'}`}
+    </button>
+  ) : null;
 }
 function PoeA() {
   const { lista, setMesa, close, toast } = useApp(),
@@ -681,7 +740,7 @@ function PoeA() {
   );
 }
 function PoeC() {
-  const { lista, setMesa, toast, nova } = useApp(),
+  const { lista, setMesa, toast, nova, curta } = useApp(),
     veo = useVeo(),
     L0 = lista().filter((z) => z.f.t === 'c'),
     [un, setUn] = useState<'' | 'o' | 'm'>(''),
@@ -702,9 +761,11 @@ function PoeC() {
       t="Pôr criatura"
       w={860}
       foot={
-        <button className="b p gr" onClick={() => nova(vaziaC())}>
-          Criar criatura
-        </button>
+        curta ? undefined : (
+          <button className="b p gr" onClick={() => nova(vaziaC())}>
+            Criar criatura
+          </button>
+        )
       }
     >
       <div className="grid gap-4">
@@ -809,7 +870,7 @@ export function VerP({ id }: { id: string }) {
   );
 }
 function VerP1({ id }: { id: string }) {
-  const { mesa, f, abre, close, nova } = useApp(),
+  const { mesa, f, abre, close, nova, curta } = useApp(),
     p = mesa.pt.find((q) => q.id === id),
     { id: fid } = usePt(p);
   if (!f || !p) return null;
@@ -819,14 +880,16 @@ function VerP1({ id }: { id: string }) {
       w={1080}
       foot={
         <>
-          <button
-            className="b"
-            onClick={() =>
-              fid ? abre(fid) : nova({ ...f, pv: f.pvM, pd: f.pdM } as F, false, null)
-            }
-          >
-            {fid ? 'Abrir para editar' : 'Copiar para suas fichas'}
-          </button>
+          {!curta && (
+            <button
+              className="b"
+              onClick={() =>
+                fid ? abre(fid) : nova({ ...f, pv: f.pvM, pd: f.pdM } as F, false, null)
+              }
+            >
+              {fid ? 'Abrir para editar' : 'Copiar para suas fichas'}
+            </button>
+          )}
           <button className="b p" onClick={close}>
             Voltar à cena
           </button>

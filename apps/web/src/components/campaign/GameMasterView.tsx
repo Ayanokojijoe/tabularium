@@ -346,9 +346,7 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
                 active={reference}
                 onChange={(part) => navigate(campaignPath(campaign.id, 'consulta', part))}
               />
-              {creatures && (
-                <SegundaOrdemTable campaign={campaign} template={template} open="criaturas" />
-              )}
+              {creatures && <SegundaOrdemTable campaign={campaign} open="criaturas" />}
               {reference === 'bestiario' && !isSegundaOrdem && (
                 <CampaignBestiary campaign={campaign} template={template} />
               )}
@@ -400,8 +398,13 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
               checkDice={template?.checkDice ?? '1d20'}
             />
           </div>
-          <div className={cn(tab === 'rolagens' && 'max-lg:hidden')}>
-            {active ? (
+          <div className={cn('space-y-4', tab === 'rolagens' && 'max-lg:hidden')}>
+            {/* Sem iniciativa: a rodada anda por fases. Uma mesa só: `wide` já a mostra inteira. */}
+            {active && isSegundaOrdem && !wide && (
+              <SegundaOrdemTable campaign={campaign} open="rodada" />
+            )}
+            {/* Um combate por ordem que já estava aberto continua à mão, para encerrar. */}
+            {active && (!isSegundaOrdem || inCombat) ? (
               <GameMasterInitiative
                 campaignId={campaign.id}
                 checkDice={template?.checkDice}

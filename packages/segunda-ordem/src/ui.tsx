@@ -40,6 +40,8 @@ export interface App {
   /** Mostra a folha inteira de uma ficha que não é da pessoa, sem copiar. */
   ver: (f: F) => void;
   troca: (id: string, f: F) => void;
+  /** Só a rodada está na tela: não há onde abrir outra ficha para editar. */
+  curta?: boolean;
 }
 export const Ctx = createContext<App>(null as unknown as App),
   useApp = () => useContext(Ctx),

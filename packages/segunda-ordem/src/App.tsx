@@ -70,7 +70,7 @@ import { EscolheTema, Fundo, useTema } from './Tema';
 import { Cartao, bonusDe, usaBar } from './Cartao';
 import { Carta } from './Carta';
 import { Escondidas, semOc, useVeo } from './Ocultas';
-import { Mestre, Regras, VerC } from './Mestre';
+import { Cena as Rodada, Mestre, Regras, VerC } from './Mestre';
 import { DialogHost, askConfirm } from './askDialog';
 import { download, pick, slug } from './arq';
 import { devolveCriados, devolveFundos, extras } from './copia';
@@ -605,6 +605,8 @@ export function SegundaOrdem({ ponte }: { ponte: Ponte }) {
     if (f && !id) setMsg('Esta é só para ver. Copie para mudar.');
     else setAba(a);
   };
+  const curta = !so && !!ponte.curta,
+    naMestre = () => setMsg('Para editar, abra a parte Mestre da campanha.');
   const ctx: Ap = {
     f,
     up,
@@ -626,15 +628,20 @@ export function SegundaOrdem({ ponte }: { ponte: Ponte }) {
       setArr(k);
     },
     setLado,
-    nova,
+    nova: curta ? naMestre : nova,
     ir,
     lista,
     troca,
     abre: (i) => {
+      if (curta) {
+        naMestre();
+        return;
+      }
       grava();
       abre(i);
     },
     ver: verF,
+    ...(curta ? { curta } : {}),
   };
   /* tocar na folha */ const toca = (a: string) => {
     const [k, v, w] = a.split(':'),
@@ -770,12 +777,6 @@ export function SegundaOrdem({ ponte }: { ponte: Ponte }) {
             </Mod>,
           ),
         )}
-        {!s &&
-          ponte.aoLutar &&
-          B('Levar ao combate do app', () => {
-            close();
-            ponte.aoLutar?.([f as C]);
-          })}
         {!s && B('Pôr na cena do mestre', () => setModal(<VerC c={f as C} />))}
         {B('Salvar PNG', pedePng)}
         {B('Salvar JSON', () => {
@@ -811,8 +812,15 @@ export function SegundaOrdem({ ponte }: { ponte: Ponte }) {
   return (
     <Ctx.Provider value={ctx}>
       <div className={`app${f ? ` l${f.vis.l}` : ''}`} style={cvar(cor)}>
-        {!ap && <Fundo f={f} />}
-        {f && ap && fo ? (
+        {!ap && !curta && <Fundo f={f} />}
+        {curta ? (
+          <main className="pag">
+            {cheio && (
+              <p className="che">A memória do navegador encheu. Salve suas fichas em JSON.</p>
+            )}
+            <Rodada curta />
+          </main>
+        ) : f && ap && fo ? (
           <div className="apres" onClick={() => setAp(false)}>
             <FolhaV f={fo} t={f.nome} />
             {

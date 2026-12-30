@@ -34,7 +34,8 @@ export interface Ponte {
   aoMudar?: (ficha: Ficha) => void;
   mesa?: { id: string; f: Ficha }[];
   aoMudarMesa?: (id: string, ficha: Ficha) => void;
-  aoLutar?: (criaturas: Ficha[]) => void;
+  /** Só a rodada, para uma coluna estreita ao lado de outra tela. */
+  curta?: boolean;
 }
 
 export function SegundaOrdem(props: { ponte: Ponte }): ReactNode;

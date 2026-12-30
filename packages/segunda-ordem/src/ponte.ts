@@ -1,6 +1,6 @@
 /* O que o app entrega à ficha: a barra dele, a ficha da pessoa e as fichas da mesa. */
 import type { ReactNode } from 'react';
-import type { C, F } from './tipos';
+import type { F } from './tipos';
 export interface DaMesa {
   id: string;
   f: F;
@@ -21,6 +21,6 @@ export interface Ponte {
   /** Fichas de quem está na campanha. */
   mesa?: DaMesa[];
   aoMudarMesa?: (id: string, f: F) => void;
-  /** Leva criaturas para o combate do app. */
-  aoLutar?: (l: C[]) => void;
+  /** Só a rodada, para uma coluna estreita ao lado de outra tela. */
+  curta?: boolean;
 }

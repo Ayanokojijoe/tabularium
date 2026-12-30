@@ -1,11 +1,4 @@
-import {
-  addCombatant,
-  startCombat,
-  type Campaign,
-  type Combatant,
-  type FieldValue,
-  type SystemTemplate,
-} from '@tabula/domain';
+import type { Campaign, FieldValue } from '@tabula/domain';
 import type { Ficha } from '@tabula/segunda-ordem';
 import { ImagesIcon } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
@@ -14,11 +7,10 @@ import { useServices } from '@/app/services-context';
 import { useLiveSession } from '@/components/live/use-live-session';
 import { Button } from '@/components/ui/button';
 import { changesFrom, savedSheet, splitSheet, type Changes } from './character';
-import { convertCharacter, convertCreature } from './convert';
+import { convertCharacter } from './convert';
 import { saveArt } from './kit';
 import { SheetMemory } from './memory';
 import { Opening } from './Opening';
-import { pictureOf } from './picture';
 import { useKit, useTableRolls } from './use-kit';
 
 /** A mesa do Mestre de Segunda Ordem: cena em três fases, pistas, missões, criaturas e o criador. */
@@ -27,11 +19,10 @@ export function SegundaOrdemTable({
   open,
 }: {
   campaign: Campaign;
-  template: SystemTemplate | undefined;
-  /** Por onde começar. Sem isto, onde a pessoa parou. */
-  open?: 'criaturas';
+  /** `criaturas` começa por elas; `rodada` é só a cena, na coluna do combate. */
+  open?: 'criaturas' | 'rodada';
 }) {
-  const { campaigns, session, device } = useServices();
+  const { session, device } = useServices();
   const live = useLiveSession();
   const kit = useKit(campaign.id);
   useTableRolls(kit, { campaignId: campaign.id, secret: true });
@@ -76,50 +67,6 @@ export function SegundaOrdemTable({
     })();
   };
 
-  /** Guarda as criaturas no bestiário da campanha e as põe na ordem do combate. */
-  const fight = async (creatures: Ficha[]) => {
-    if (!active) {
-      toast.error('Abra a sessão da campanha para começar o combate.');
-      return;
-    }
-    const created: Combatant[] = [];
-    for (const one of creatures) {
-      const image = pictureOf(one.img.u) ?? undefined;
-      const saved = await campaigns.saveCreature(campaign.id, convertCreature(one), image);
-      if (!saved.ok) {
-        toast.error('Não foi possível guardar a criatura', { description: saved.error.message });
-        return;
-      }
-      created.push({
-        id: crypto.randomUUID(),
-        name: saved.value.name,
-        initiative: 0,
-        kind: 'npc',
-        hidden: false,
-        hp: { value: Math.min(one.pv || one.pvM, one.pvM), max: one.pvM },
-        creature: { origin: 'campanha', id: saved.value.id },
-      });
-    }
-    const result = session.updateInitiative(campaign.id, (current) =>
-      created.reduce(
-        addCombatant,
-        current ??
-          startCombat(
-            (players ?? []).map((player) => ({
-              id: player.sheetId,
-              name: player.sheet?.name ?? player.displayName,
-              userId: player.userId,
-            })),
-          ),
-      ),
-    );
-    if (result.ok) {
-      toast.success('No combate', { description: created.map(({ name }) => name).join(', ') });
-    } else {
-      toast.error('Não foi possível alterar o combate', { description: result.error.message });
-    }
-  };
-
   const loadArt = async (chosen: File) => {
     const count = await saveArt(device, await chosen.text());
     if (count === null) {
@@ -133,13 +80,13 @@ export function SegundaOrdemTable({
   };
 
   return (
-    <div className="so2 mestre-segunda-ordem">
+    <div className={`so2 ${open === 'rodada' ? 'rodada-segunda-ordem' : 'mestre-segunda-ordem'}`}>
       <kit.SegundaOrdem
         ponte={{
           modo: 'mestre',
           mesa: seated,
           aoMudarMesa: changePlayer,
-          aoLutar: (creatures) => void fight(creatures),
+          curta: open === 'rodada',
           ferramentas: (
             <>
               <Button

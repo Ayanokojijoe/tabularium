@@ -4319,6 +4319,26 @@
 .so2 .trn.ok {
   opacity: 0.55;
 }
+/* PV na coluna estreita: a barra abre a ficha inteira, com dano e cura. */
+.so2 .trv {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 0.6rem;
+  border: 1.5px solid var(--ln2);
+  background: #000;
+  text-align: left;
+  font-weight: 800;
+}
+.so2 .trv i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #8f1d16;
+}
+.so2 .trv span {
+  position: relative;
+}
 .so2 .trk {
   flex: none;
   width: 42px;
@@ -7286,4 +7306,24 @@
   border-color: #fff;
   outline: 2px solid #000;
   outline-offset: -5px;
+}
+
+/* A rodada na coluna do combate, ao lado das outras telas da campanha. */
+.so2.rodada-segunda-ordem {
+  border: 1.5px solid var(--ln);
+}
+.so2.rodada-segunda-ordem .app {
+  min-height: 0;
+  background: #0c0b0b;
+}
+.so2.rodada-segunda-ordem .pag {
+  padding: 1rem 0.9rem 1.1rem;
+}
+.so2.rodada-segunda-ordem .fas {
+  grid-template-columns: minmax(0, 1fr);
+}
+.so2.rodada-segunda-ordem .fas button {
+  flex-direction: row;
+  align-items: center;
+  min-height: 46px;
 }

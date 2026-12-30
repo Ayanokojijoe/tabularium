@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
-import { act, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { createElement } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SegundaOrdem } from './App';
 import { arte, lePacote, nomeDaArte, poePacote } from './arte';
 import { sorteia } from './dados-mesa';
 import { cheio, doTexto, emTexto, leveza } from './guarda';
 import { capaDe } from './capa';
 import { poeR, useR } from './Rascunho';
-import { vazia } from './tipos';
+import { lerMesa, vazia, type F } from './tipos';
 import { abreLoja, loja } from './loja';
 import { OFI } from './oficiais';
 import { duas } from './teste';
@@ -168,5 +170,58 @@ describe('a capa na lista de fichas', () => {
     for (const ruim of ['{', 'null', '{"vis":{"l":99,"cen":"toString","fn":"constructor"}}'])
       expect(capaDe(ruim)).toEqual(comum);
     expect(capa({ l: 1, cor: 'red;}', bg: 'https://fora.example/x.png' })).toEqual(comum);
+  });
+});
+
+describe('a rodada na coluna do combate', () => {
+  const FICHA = '7f0b7d0e-3c1b-4f59-9a50-0d8f3b1c2a44';
+  const abre = (f: F) =>
+    createElement(SegundaOrdem, {
+      ponte: { modo: 'mestre', curta: true, mesa: [{ id: FICHA, f }] },
+    });
+  const guardada = () => lerMesa(JSON.parse(loja.getItem('op2:mesa') ?? 'null'));
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    vi.stubGlobal('scrollTo', () => {});
+    Object.defineProperty(document, 'fonts', {
+      configurable: true,
+      value: { load: () => Promise.resolve([]), ready: Promise.resolve() },
+    });
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it('põe a mesa na cena, passa de fase e zera quem agiu na rodada seguinte', () => {
+    abreLoja([], () => {});
+    render(abre(PRONTAS[0]));
+    fireEvent.click(screen.getByRole('button', { name: `Pôr ${PRONTAS[0].nome}` }));
+    expect(screen.queryByRole('button', { name: `Pôr ${PRONTAS[0].nome}` })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /falta agir/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Passar para: à distância/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Passar para: corpo a corpo/ }));
+    expect(guardada()).toMatchObject({ rod: 1, fase: 2, pt: [{ ok: true }] });
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar a rodada' }));
+    // A ligação com a ficha da mesa continua inteira depois de guardar.
+    expect(guardada()).toMatchObject({
+      rod: 2,
+      fase: 0,
+      pt: [{ ok: false, fid: `mesa:${FICHA}` }],
+    });
+  });
+
+  it('segue os PV da ficha, e quem caiu continua na lista', () => {
+    abreLoja([], () => {});
+    const { rerender } = render(abre(PRONTAS[0]));
+    fireEvent.click(screen.getByRole('button', { name: `Pôr ${PRONTAS[0].nome}` }));
+    rerender(abre({ ...PRONTAS[0], pv: 0 }));
+    expect(screen.getByText('Fora de combate')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: `Tirar ${PRONTAS[0].nome}` }));
+    expect(guardada().pt).toEqual([]);
   });
 });

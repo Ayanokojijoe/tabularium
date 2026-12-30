@@ -2463,6 +2463,7 @@
       "name": "Hemóforo",
       "kind": "Criatura de Hemogeia, nível 1",
       "hp": 20,
+      "initiative": "0",
       "stats": [
         {
           "label": "Físico",

@@ -393,6 +393,8 @@ export function convertCreature(input: unknown): Creature {
       .join(', ')
       .slice(0, 60),
     hp: integer(raw.pvM, 1, 999, 30),
+    // O jogo não tem iniciativa, mas o combate do app pede um número.
+    initiative: '0',
     stats: stats.slice(0, CREATURE_STAT_LIMIT),
     attacks,
     text: sections.join('\n\n').slice(0, CREATURE_TEXT_LIMIT),

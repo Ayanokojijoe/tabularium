@@ -44,6 +44,7 @@ describe('criatura', () => {
       id: 'hemoforo',
       kind: 'Criatura de Hemogeia, nível 1',
       hp: 20,
+      initiative: '0',
     });
     expect(creature.attacks).toEqual([
       {

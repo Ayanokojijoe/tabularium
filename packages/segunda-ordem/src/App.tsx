@@ -842,7 +842,7 @@ export function SegundaOrdem({ ponte }: { ponte: Ponte }) {
                 o={
                   [
                     ['folha', 'Folha'],
-                    ['cartao', 'Painel'],
+                    ['cartao', 'Celular'],
                   ] as const
                 }
                 v={ver}

@@ -3387,34 +3387,6 @@
     animation-timing-function: steps(1, end);
   }
 }
-/* O painel: uma coluna no celular; no computador, quem é a pessoa fica parado ao lado. */
-.so2 .ctw {
-  container-type: inline-size;
-}
-.so2 .painel-quem,
-.so2 .painel-resto {
-  display: grid;
-  gap: 1.3rem;
-  align-content: start;
-  min-width: 0;
-}
-@container (min-width: 1000px) {
-  .so2 .ctw > .cts {
-    max-width: 1500px;
-    grid-template-columns: minmax(330px, 27rem) minmax(0, 1fr);
-    gap: 2rem;
-    align-items: start;
-  }
-  .so2 .painel-resto {
-    display: block;
-    columns: 2;
-    column-gap: 2rem;
-  }
-  .so2 .painel-resto > * {
-    break-inside: avoid;
-    margin-bottom: 1.6rem;
-  }
-}
 .so2 .opl.um {
   grid-template-columns: minmax(0, 1fr);
 }

@@ -140,3 +140,11 @@ it('outro arquivo não é da ficha avulsa', () => {
   expect(readSegundaOrdem('{"kind":"tabula/sheet"}')).toBeNull();
   expect(readSegundaOrdem('"app":"segunda-ordem"')).toBeNull();
 });
+
+it('um grupo sem o nome da página é reconhecido pelos atributos e pelas perícias', () => {
+  const person = { t: 'a', nome: 'Rin', at: { f: 6, m: 6, e: 6 }, per: {} };
+  expect(readSegundaOrdem(JSON.stringify({ fichas: [person] }))?.characters).toHaveLength(1);
+  expect(readSegundaOrdem(JSON.stringify({ fichas: [HEMOFORO] }))?.creatures).toHaveLength(1);
+  expect(readSegundaOrdem('{"fichas":[]}')).toBeNull();
+  expect(readSegundaOrdem('{"fichas":[{"nome":"Outra coisa"}]}')).toBeNull();
+});

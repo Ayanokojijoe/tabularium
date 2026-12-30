@@ -125,12 +125,17 @@ export class FileService {
    * que já precisa estar instalado. `null` se o arquivo for outra coisa.
    */
   private async importSegundaOrdem(text: string): Promise<ImportResult | null> {
-    if (text.length > MAX_IMPORT_BYTES || !text.includes('segunda-ordem')) return null;
+    if (text.length > MAX_IMPORT_BYTES || !/segunda-ordem|"fichas"/.test(text)) return null;
     const { readCharacters } = await import('@/components/sheet/segunda-ordem/read-file');
     const file = await readCharacters(this.device, text);
     if (!file) return null;
     if (file.characters.length === 0) {
-      return failure('sem-personagens', 'Este arquivo não traz nenhum personagem.');
+      return failure(
+        'sem-personagens',
+        file.creatures > 0
+          ? 'Este arquivo só traz criaturas. Abra-o na campanha, em Mestre › Carregar JSON.'
+          : 'Este arquivo não traz nenhum personagem.',
+      );
     }
     const template = await this.catalog.get(SEGUNDA_ORDEM_TEMPLATE_ID);
     if (!template) {

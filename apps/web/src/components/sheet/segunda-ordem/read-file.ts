@@ -15,7 +15,7 @@ export interface ReadCharacter {
 export async function readCharacters(
   device: DeviceRepository,
   text: string,
-): Promise<{ characters: ReadCharacter[] } | null> {
+): Promise<{ characters: ReadCharacter[]; creatures: number } | null> {
   const file = readSegundaOrdem(text);
   if (!file) return null;
   const kit = await openKit(device, 'arquivo');
@@ -31,5 +31,5 @@ export async function readCharacters(
     });
   }
   await flushKit(device);
-  return { characters };
+  return { characters, creatures: file.creatures.length };
 }

@@ -401,7 +401,7 @@ export interface ConvertedFile {
 /** O arquivo da ficha original, ou `null` se for outra coisa. */
 export function readSegundaOrdem(source: string): ConvertedFile | null {
   // Conferência barata, para não ler duas vezes um arquivo comum do app.
-  if (!/"app"\s*:\s*"segunda-ordem"/.test(source)) return null;
+  if (!/"app"\s*:\s*"segunda-ordem"|"fichas"\s*:/.test(source)) return null;
   let json: unknown;
   try {
     json = JSON.parse(source);
@@ -409,8 +409,10 @@ export function readSegundaOrdem(source: string): ConvertedFile | null {
     return null;
   }
   const file = object(json);
-  if (file.app !== 'segunda-ordem') return null;
   const sheets = list(file.fichas, 200).filter((sheet) => typeof sheet.nome === 'string');
+  // Um grupo pode vir sem o nome da página: aí quem diz o que é são os atributos e as perícias.
+  const known = sheets.length > 0 && sheets.every((sheet) => sheet.at && sheet.per);
+  if (file.app !== 'segunda-ordem' && !known) return null;
   return {
     characters: sheets.filter((sheet) => sheet.t !== 'c'),
     creatures: sheets.filter((sheet) => sheet.t === 'c'),

@@ -1,8 +1,8 @@
 import type { Valores } from './tipos';
 import { useState } from 'react';
 import { Talentos } from './Historia';
-import { EscolhaDeOcupacao, ResumoDaOcupacao } from './Ocupacoes';
-import { Pericias } from './Pericias';
+import { EscolhaDeOcupacao, ResumoDaOcupacao } from './TelaDeOcupacoes';
+import { Pericias } from './TelaDePericias';
 import { dado, rolaFormula } from './dados';
 import { CARACTERISTICAS } from './pericias';
 import { FAIXAS_DE_IDADE, aplicaIdade, encheRecursos, sorteiaCaracteristicas } from './regras';

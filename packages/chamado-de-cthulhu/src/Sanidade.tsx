@@ -524,7 +524,7 @@ function ResultadoDaSanidade({ p, n, ind, g }: { p: number; n: number; ind: bool
             </b>{' '}
             {s.col.x}
             {' Dura '}
-            {s.col.q} {s.col.u}. Está na faixa do alto da ficha.
+            {s.col.q} {s.col.q === 1 ? s.col.u.replace(/s$/, '') : s.col.u}. Está na faixa do alto da ficha.
           </p>
         )}
       </div>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Bestiario } from './Bestiario';
 import { Criacoes } from './Criacoes';
-import { ResumoDaOcupacao } from './Ocupacoes';
+import { ResumoDaOcupacao } from './TelaDeOcupacoes';
 import { EPOCAS } from './epocas';
 import { ARMAS } from './equipamento';
 import { OCUPACOES } from './ocupacoes';

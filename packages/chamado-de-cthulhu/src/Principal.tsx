@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from 'react';
 import { Barra, Descansar, SofrerDano } from './Barras';
 import { Cabecalho } from './Cabecalho';
 import { Caracteristicas } from './Caracteristicas';
-import { Pericias } from './Pericias';
+import { Pericias } from './TelaDePericias';
 import { useRolagem } from './Rolagem';
 import { TesteDeSanidade } from './Sanidade';
 import { partesVisiveis } from './temas';

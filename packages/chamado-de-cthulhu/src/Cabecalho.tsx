@@ -1,5 +1,5 @@
-import { EscolhaDeEpoca } from './Epocas';
-import { EscolhaDeOcupacao } from './Ocupacoes';
+import { EscolhaDeEpoca } from './TelaDeEpocas';
+import { EscolhaDeOcupacao } from './TelaDeOcupacoes';
 import { porque, escolheArquivo, leRetrato } from './arquivos';
 import { Campo, Figura, Numero, Texto, useFicha } from './ui';
 

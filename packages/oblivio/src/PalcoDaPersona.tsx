@@ -18,7 +18,7 @@ export function PalcoDaPersona({ palco }: { palco: PalcoDaFicha }) {
   const { cena, eu, joga, passa } = palco;
   const { s, up } = useFicha();
   const { toast } = usePalco();
-  const { combate, solta } = useRolagem();
+  const { combate, solta, fechaDados } = useRolagem();
   const [sel, setSel] = useState('');
   const [golpe, setGolpe] = useState<Golpe | null>(null);
   /** O dano que espera a Proteção do alvo cair. */
@@ -102,7 +102,15 @@ export function PalcoDaPersona({ palco }: { palco: PalcoDaFicha }) {
         <p className="texto fraco">Sua Persona ainda não está na cena.</p>
       ) : (
         <div className="ficante">
-          <ArmasDaPersona id={meu.id} f={s} golpe={golpe} arma={setGolpe} />
+          <ArmasDaPersona
+            id={meu.id}
+            f={s}
+            golpe={golpe}
+            arma={(novo) => {
+              setGolpe(novo);
+              if (novo) fechaDados?.();
+            }}
+          />
           <div>
             <div className="sub">
               Andar ({PA_DE_MOVER} PA) · você tem {s.pa.c} de {s.pa.m} PA

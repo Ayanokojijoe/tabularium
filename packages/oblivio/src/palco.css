@@ -616,6 +616,130 @@
     box-shadow: 0 0 14px #ff4a3899;
   }
 
+  .obl .vv .mx {
+    width: 1.7em;
+    min-width: 28px;
+    height: 24px;
+    padding: 0;
+    font-size: 19px;
+    line-height: 24px;
+    color: var(--bone);
+  }
+  .obl .vv .fixo {
+    min-width: 28px;
+    text-align: center;
+  }
+  .obl:is([data-theme='diario'], [data-theme='dossie']) .phsel:not(.on) .nm {
+    color: var(--bone) !important;
+  }
+  .obl .usos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 6px 0 2px;
+    font-size: 14px;
+  }
+  .obl .companhia {
+    display: grid;
+    gap: 6px;
+    margin-top: 7px;
+  }
+  .obl .companhia .linha {
+    margin: 0;
+  }
+  .obl .qual {
+    width: 100%;
+    margin-top: 5px;
+  }
+  .obl .qual.falta {
+    border-color: var(--moth);
+  }
+  .obl .habcard .qual {
+    width: 100%;
+    margin-top: 5px;
+  }
+  .obl .evolucoes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 9px;
+    margin: 8px 0;
+  }
+  .obl .evolucoes .nome {
+    margin: 0;
+  }
+  .obl .evolucoes .tbtn {
+    flex: 1;
+  }
+  .obl .evos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+    gap: 9px;
+    margin: 9px 0;
+  }
+  .obl .evo {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 10px 12px;
+    font-size: 15px;
+    background: var(--ink);
+    border: 1px solid var(--line);
+  }
+  .obl .evo.on {
+    border-left: 3px solid var(--moth);
+  }
+  .obl .evo b {
+    font-weight: 400;
+    font-size: 18px;
+    line-height: 1.1;
+  }
+  .obl .evo p {
+    margin: 0;
+    color: var(--dim);
+  }
+  .obl .evo .linha {
+    margin: auto 0 0;
+    justify-content: flex-end;
+  }
+  .obl .evo select {
+    min-width: 0;
+  }
+  .obl .invmbox .fload {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .obl .amparo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0;
+    padding: 7px 9px;
+    background: var(--ink);
+    border: 1px solid var(--line);
+  }
+  .obl .amparo select {
+    flex: 1 1 170px;
+    min-width: 0;
+  }
+  .obl .attr > .linha {
+    flex: none;
+    margin: 0;
+  }
+  .obl .attr:has(> .linha) {
+    flex-wrap: wrap;
+  }
+  .obl .attr:has(> .linha) .nm {
+    flex: 1 1 110px;
+  }
+  .obl .evoluir > .cresce {
+    flex: 1 1 260px;
+  }
+
   .obl .abreCatalogo {
     width: 100%;
     margin-top: 10px;

@@ -192,13 +192,13 @@ export function FolhaDeOblivio({ ponte }: { ponte: PonteDaFicha }) {
           className="obl obl-tela"
           {...aparencia(aparece, papelDe(aparece.papel).cor)}
         >
-          <Rolagem avisa={ponte.aoRolar}>
+          <Rolagem avisa={ponte.aoRolar} fechaDados={ponte.fechaDados}>
             <header className="topobar">
               {ponte.voltar}
               <b>{s?.nome || ponte.nome}</b>
               {s && (
                 <span className="resumo">
-                  Estresse {c.pe}/{c.limite} · Coragem {c.coragem} · PA {s.pa.c}/{s.pa.m}
+                  Estresse {c.pe}/{c.total} · Coragem {c.coragem} · PA {s.pa.c}/{s.pa.m}
                 </span>
               )}
               {s && ponte.ferramentas}
@@ -380,7 +380,7 @@ export function MesaDeOblivio({ ponte }: { ponte: PonteDaMesa }) {
           persona ? papelDe(persona.f.papel).cor : tema.cor,
         )}
       >
-        <Rolagem avisa={ponte.aoRolar}>
+        <Rolagem avisa={ponte.aoRolar} fechaDados={ponte.fechaDados}>
           {persona ? (
             <PersonaGuardada
               key={persona.id}

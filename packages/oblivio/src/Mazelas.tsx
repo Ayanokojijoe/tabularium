@@ -1,32 +1,8 @@
 import { useState } from 'react';
 import { dado } from './dados';
-import { FARDOS, MAZELAS } from './textos';
+import { temHabilidade } from './regras';
+import { FARDOS, MAZELAS, MENOS_REGIOES, PROTESE } from './textos';
 import { Area, Desenho, useFicha } from './ui';
-
-const MENOS_REGIOES = [
-  [
-    'Adaptação (1PA)',
-    'reduz a dificuldade de um Teste de Combate ou Conhecimento que use seu corpo (Coesão Narrativa).',
-  ],
-  [
-    'Cálculo Defensivo (Passivo)',
-    '+1 de Proteção máxima para cada região abaixo de 5 que você não possua.',
-  ],
-  [
-    'Outra Vez (Passivo)',
-    'pode arriscar a mesma região várias vezes em Testes de Combate (máx. 5 arriscadas no total).',
-  ],
-] as const;
-const PROTESES = [
-  [
-    'Prótese (Equip. Durável)',
-    'ocupa 3 espaços; Limite de Estresse 5. Só cura por Habilidades ou Kit de Ferramentas. Destruída após 3+ Falhas Extremas (o Kit reduz as falhas). Aceita 1 Modificação.',
-  ],
-  [
-    'Amparo (Passivo)',
-    'um Equipamento Durável vira região de corpo (não ocupa inventário); destruído ao atingir o limite de Estresse.',
-  ],
-] as const;
 
 export function Mazelas() {
   const { s, up } = useFicha();
@@ -76,39 +52,42 @@ export function Mazelas() {
         ))}
       </div>
       <div className="sub">Mazelas</div>
-      {MAZELAS.map(({ k, n, x }) => (
-        <div key={k} className={`mzrow${s.maz[k] ? ' on' : ''}`}>
-          <button
-            className="mzhead"
-            role="checkbox"
-            aria-checked={!!s.maz[k]}
-            onClick={() => marca('maz', k)}
-          >
-            <Desenho n={`maz_${k}`} className="mzic" />
-            <span className="ck" />
-            <span className="nm">{n}</span>
-          </button>
-          <div className="mzdesc">{x}</div>
-        </div>
-      ))}
+      {MAZELAS.map(({ k, n, x }) => {
+        const imune = temHabilidade(s, `Cão Velho: ${n}`);
+        return (
+          <div key={k} className={`mzrow${s.maz[k] ? ' on' : ''}`}>
+            <button
+              className="mzhead"
+              role="checkbox"
+              aria-checked={!!s.maz[k]}
+              disabled={imune && !s.maz[k]}
+              onClick={() => marca('maz', k)}
+            >
+              <Desenho n={`maz_${k}`} className="mzic" />
+              <span className="ck" />
+              <span className="nm">
+                {n}
+                {imune && <span className="badge"> · imune</span>}
+              </span>
+            </button>
+            <div className="mzdesc">{x}</div>
+          </div>
+        );
+      })}
       <Area
         placeholder="outras mazelas..."
         aria-label="Outras mazelas"
         v={s.mazoutras}
         on={(mazoutras) => up('campo maz', (antes) => ({ ...antes, mazoutras }))}
       />
-      <div className="sub">Menos Regiões (escolha 1 habilidade)</div>
+      <div className="sub">Com menos regiões (escolha 1 habilidade)</div>
       {MENOS_REGIOES.map(([nome, texto]) => (
         <div key={nome} className="opt">
           <b>{nome}</b> — {texto}
         </div>
       ))}
-      <div className="sub">Próteses & Amparos</div>
-      {PROTESES.map(([nome, texto]) => (
-        <div key={nome} className="opt">
-          <b>{nome}</b> — {texto}
-        </div>
-      ))}
+      <div className="sub">Prótese</div>
+      <div className="opt">{PROTESE}</div>
       <Area
         placeholder="minha escolha..."
         aria-label="Minha escolha com menos regiões"

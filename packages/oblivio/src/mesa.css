@@ -182,6 +182,7 @@
   }
   .obl .rg.prosed .rgh::after {
     content: none;
+    display: none;
   }
   .obl .bodywrap .protese {
     filter: drop-shadow(0 0 4px #000);

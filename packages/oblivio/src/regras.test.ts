@@ -4,15 +4,22 @@ import { doTexto, emTexto, juntaCriado, leArquivo, mesaEmTexto, NADA_CRIADO } fr
 import { AMEACAS } from './ameacas';
 import { daAmeaca, MESA_VAZIA } from './cena';
 import { EQUIPAMENTOS } from './equipamento';
+import { comKit, kitDe } from './kit';
 import { PAPEIS } from './papeis';
 import { CONHECIMENTOS } from './textos';
 import {
   caido,
   comLimite,
   comPe,
+  comAmparo,
   comProtese,
   contas,
+  armasDe,
   danoDoItem,
+  devolveMembro,
+  partesDe,
+  perdeMembro,
+  semItem,
   divideLimite,
   doCatalogo,
   fichaNova,
@@ -92,9 +99,79 @@ describe('o corpo', () => {
     const sem = persona();
     sem.estresse = { ...sem.estresse, bdir: { c: 0, m: 7, stage: 1 } };
     expect(perdeu(sem, 'bdir')).toBe(true);
-    const com = comProtese(sem, 'bdir', 'Gancho');
+    const com = comProtese(sem, 'bdir', itemNovo({ n: 'Gancho' }));
     expect(perdeu(com, 'bdir')).toBe(false);
     expect(comLimite(com, 'bdir', 9).estresse.bdir.m).toBe(5);
+  });
+});
+
+describe('sem um membro', () => {
+  const inteira = divideLimite(persona());
+  const { limite } = contas(inteira);
+  const doBraco = inteira.estresse.bdir.m;
+
+  it('o limite e o PE do membro vão para o resto do corpo', () => {
+    const ferida = comPe(comPe(inteira, 'bdir', 2), 'torso', 1);
+    const sem = perdeMembro(ferida, 'bdir');
+    expect(sem.estresse.bdir).toEqual({ c: 0, m: 0, stage: 1 });
+    expect(contas(sem)).toMatchObject({ distribuido: limite, pe: 3, total: limite });
+    const escolhido = perdeMembro(ferida, 'bdir', { pesq: doBraco });
+    expect(escolhido.estresse.pesq.m).toBe(inteira.estresse.pesq.m + doBraco);
+    expect(escolhido.estresse.torso.m).toBe(inteira.estresse.torso.m);
+    const volta = devolveMembro(sem, 'bdir');
+    expect(perdeu(volta, 'bdir')).toBe(false);
+    expect(volta.estresse.bdir.m).toBeGreaterThan(0);
+    expect(contas(volta)).toMatchObject({ distribuido: limite, pe: 3 });
+  });
+
+  it('a prótese tem 5 a mais, e pode ser uma arma, que fica à mão', () => {
+    const lamina = itemNovo({ n: 'Lâmina', t: 2, ef: '1d4 PE', dm: 3, dc: 3 });
+    const com = comProtese({ ...inteira, inv: [lamina] }, 'besq', lamina);
+    expect(contas(com)).toMatchObject({
+      distribuido: limite,
+      extra: 5,
+      total: limite + 5,
+      usados: 0,
+    });
+    expect(armasDe(com).map(({ n }) => n)).toEqual(['Lâmina']);
+    expect(divideLimite(com).estresse.besq.m).toBe(5);
+    expect(doTexto(emTexto(com), '')).toEqual(com);
+    // O 5 é fixo, também numa ficha guardada com outro número.
+    const torta = { ...com, estresse: { ...com.estresse, besq: { c: 0, m: 0, stage: 0 } } };
+    expect(doTexto(emTexto(torta), '')?.estresse.besq.m).toBe(5);
+    expect(comLimite(com, 'besq', 2).estresse.besq.m).toBe(5);
+    // Perdida, o limite era dela: nada vai para o corpo, e a arma volta para a mochila.
+    const sem = perdeMembro(com, 'besq');
+    expect(contas(sem)).toMatchObject({ distribuido: limite, extra: 0, usados: 2 });
+    expect(sem.inv).toEqual([lamina]);
+    expect(perdeu(semItem(com, 0), 'besq')).toBe(true);
+  });
+
+  it('o Amparo é uma região, e quebra no limite dele', () => {
+    const inv = [itemNovo({ n: 'Escudo', t: 2, dm: 4, dc: 4 })];
+    const com = comAmparo({ ...inteira, inv }, 0);
+    expect(contas(com)).toMatchObject({ usados: 0, extra: 4, total: limite + 4 });
+    expect(partesDe(com).at(-1)).toMatchObject({ k: 'amparo', c: 0, m: 4 });
+    const ferido = comPe(com, 'amparo', 9);
+    expect(contas(ferido).pe).toBe(4);
+    expect(quebrado(ferido.inv[0])).toBe(true);
+    expect(doTexto(emTexto(ferido), '')).toEqual(ferido);
+    expect(partesDe(comAmparo(com))).toHaveLength(5);
+  });
+
+  it('Cálculo Defensivo protege por região que falta', () => {
+    const habil = [{ n: 'Cálculo Defensivo (Passivo)', e: '' }];
+    const sem = perdeMembro({ ...inteira, habil }, 'pdir');
+    expect(contas(sem).protecao).toBe(contas(inteira).protecao + 1);
+  });
+
+  it('o kit de cada Papel existe no catálogo e cabe na mochila', () => {
+    for (const { k } of PAPEIS) {
+      const com = comKit({ ...fichaNova(), papel: k });
+      expect(com.inv.map(({ n }) => n)).toEqual(kitDe(k));
+      expect(contas(com).usados).toBeLessThanOrEqual(5);
+      expect(comKit(com).inv).toHaveLength(com.inv.length);
+    }
   });
 });
 

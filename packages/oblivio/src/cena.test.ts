@@ -19,7 +19,7 @@ import {
   vaiPara,
 } from './cena';
 import { leMesa } from './guarda';
-import { comProtese, contas, divideLimite, fichaNova, perdeu, semProtese } from './regras';
+import { contas, divideLimite, fichaNova } from './regras';
 import type { Mesa, NaCena } from './tipos';
 
 const um = (id: string, pront: number, pe = 0): NaCena => ({
@@ -170,12 +170,4 @@ describe('o palco', () => {
     expect(lugares(lida)).toEqual(lugares(m));
     expect(lida).toMatchObject({ ini: 'vel', fundo: 'tunel' });
   });
-});
-
-it('tirar a prótese deixa o membro perdido', () => {
-  const com = comProtese(fichaNova(), 'bdir', 'Gancho');
-  expect(perdeu(com, 'bdir')).toBe(false);
-  const sem = semProtese(com, 'bdir');
-  expect(perdeu(sem, 'bdir')).toBe(true);
-  expect(sem.pros.bdir).toBeUndefined();
 });

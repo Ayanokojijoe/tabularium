@@ -2,7 +2,7 @@ import { useRef, useState, type CSSProperties } from 'react';
 import { leRetrato, porque } from './arquivos';
 import { JanelaDoCatalogo } from './Catalogo';
 import { figuraDoItem } from './imagens';
-import { itemNovo, quebrado } from './regras';
+import { itemNovo, NOME_DA_REGIAO, quebrado, semItem } from './regras';
 import type { Item } from './tipos';
 import { Area, Janela, Numero, Texto, useFicha, usePalco } from './ui';
 
@@ -18,8 +18,7 @@ function useItens() {
         ...antes,
         inv: antes.inv.map((item, j) => (j === i ? { ...item, ...parte } : item)),
       })),
-    tira: (i: number) =>
-      up('item', (antes) => ({ ...antes, inv: antes.inv.filter((_, j) => j !== i) })),
+    tira: (i: number) => up('item', (antes) => semItem(antes, i)),
     poe: (item: Item) => up('item', (antes) => ({ ...antes, inv: [...antes.inv, item] })),
   };
 }
@@ -207,8 +206,17 @@ export function Mochila() {
                   v={item.t}
                   on={(t) => muda(i, { t })}
                 />
-                {item.pros && (
-                  <span className="invprosb" title="Prótese: ocupa uma Região, Estr 5">
+                {(item.pros || item.em || item.amparo) && (
+                  <span
+                    className="invprosb"
+                    title={
+                      item.em
+                        ? `No lugar: ${NOME_DA_REGIAO[item.em]}`
+                        : item.amparo
+                          ? 'É o Amparo: uma região do corpo'
+                          : 'Prótese: ocupa o lugar de uma região'
+                    }
+                  >
                     ⚙
                   </span>
                 )}

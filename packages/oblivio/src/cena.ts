@@ -1,7 +1,7 @@
 /* A cena: quem está nela, em que ordem, e de quem é a vez. */
 import { COR_DO_GRAU } from './ameacas';
 import { dado } from './dados';
-import { comPe, contas, perdeu, REGIOES } from './regras';
+import { comPe, contas, partesDe } from './regras';
 import { MAZELAS } from './textos';
 import type {
   Ameaca,
@@ -102,7 +102,7 @@ export const daFicha = (ficha: string, f: Ficha, id: string): NaCena => {
     n: f.nome || 'Sem nome',
     ficha,
     pe: c.pe,
-    lim: Math.max(1, c.limite),
+    lim: Math.max(1, c.total),
     prot: c.protecao,
     protM: c.protecao,
     pa: f.pa.c,
@@ -122,7 +122,7 @@ export function comFicha(um: NaCena, f: Ficha | undefined): NaCena {
     ...um,
     n: f.nome || um.n,
     pe: c.pe,
-    lim: Math.max(1, c.distribuido || c.limite),
+    lim: Math.max(1, c.distribuido + c.extra || c.total),
     protM: c.protecao,
     pa: f.pa.c,
     paM: f.pa.m,
@@ -235,9 +235,8 @@ export function feridaDoNpc(
   const alvo = mesa.ps.find(({ id }) => id === jogada.para);
   const npc = alvo && !alvo.prot ? npcs.find(({ id }) => id === alvo.ficha) : undefined;
   if (!npc) return undefined;
-  const inteiras = REGIOES.filter(([regiao]) => !perdeu(npc.f, regiao));
-  const [regiao] = inteiras[dado(inteiras.length) - 1] ?? REGIOES[0];
-  return { ...npc, f: comPe(npc.f, regiao, jogada.pe) };
+  const partes = partesDe(npc.f);
+  return { ...npc, f: comPe(npc.f, partes[dado(partes.length) - 1].k, jogada.pe) };
 }
 
 /** A cena no palco, com os números. */

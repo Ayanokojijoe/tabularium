@@ -50,7 +50,7 @@ export function OblivioSheet({
   menu,
   campaignId,
 }: Props) {
-  const { sheets, session } = useServices();
+  const { sheets, session, diceTable } = useServices();
   const live = useLiveSession();
   const [memory] = useState(() => new SheetMemory());
   const latest = useRef(values);
@@ -102,6 +102,7 @@ export function OblivioSheet({
         ficha: read,
         aoMudar: save,
         aoRolar: roll,
+        fechaDados: () => diceTable.close(),
         voltar: back,
         ferramentas: tools,
         menu,

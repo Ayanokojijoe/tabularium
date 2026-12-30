@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from 'react';
 import { BASE_DO_GRAU, COR_DO_GRAU } from './ameacas';
 import { dado, faixas, NIVEIS, ZONAS } from './dados';
+import { DIFICULDADES } from './evolucao';
 import { nomeDeGente, TABELAS } from './gerador';
 import { figura } from './imagens';
 import { REGIOES } from './regras';
@@ -198,14 +199,30 @@ export function Escudo({ gera }: { gera: ReactNode }) {
                 </tbody>
               </table>
             </Bloco>
+            <Bloco t="Evoluções da Missão">
+              <p>Ao concluir a Missão, cada um recebe 1, mais a dificuldade dela:</p>
+              <table className="ztab">
+                <tbody>
+                  {DIFICULDADES.map(([nome, quantas]) => (
+                    <tr key={nome}>
+                      <td>{nome}</td>
+                      <td>{quantas}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p>Cada uma vira uma Habilidade, Geral ou Única do Papel.</p>
+            </Bloco>
             <Bloco t="Membro perdido e prótese">
               <p>
                 A Guilhotina tira um braço ou uma perna, no 1d4: braço esquerdo, braço direito,
                 perna esquerda, perna direita.
               </p>
+              <p>O limite do membro perdido, e o PE que estava nele, vão para o resto do corpo.</p>
               <p>
-                A prótese ocupa o lugar e aguenta 5 PE. Só Kit de Ferramentas ou uma habilidade a
-                conserta. Falha Extrema num ataque que passe da metade da Carne a destrói.
+                A prótese, um membro novo ou uma arma, aguenta 5 PE além do limite. Só Kit de
+                Ferramentas ou uma habilidade a conserta. Falha Extrema num ataque que passe da
+                metade da Carne a destrói.
               </p>
             </Bloco>
             <Bloco t="Números por Grau" largo>

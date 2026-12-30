@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { escolheArquivo, leCorpo, porque } from './arquivos';
 import { temDado } from './dados';
 import type { Mira } from './Palco';
-import { alcanceDoItem, armasDe, contas, danoDoItem, perdeu, REGIOES } from './regras';
+import { alcanceDoItem, armasDe, danoDoItem, partesDe, somaDoDano } from './regras';
 import { useRolagem } from './Rolagem';
 import { MAZELAS } from './textos';
-import type { AcaoDaAmeaca, Ameaca, Ficha, Regiao } from './tipos';
+import type { AcaoDaAmeaca, Ameaca, Ficha, Parte } from './tipos';
 import { Numero, usePalco } from './ui';
 import { useArriscar } from './ZonaDeAcerto';
 
@@ -21,7 +21,7 @@ export interface Golpe extends Mira {
   /** Os dados do dano. */
   d: string;
   /** Com o que a Persona arrisca. */
-  risco?: { regioes: Regiao[]; esp: boolean };
+  risco?: { regioes: Parte[]; esp: boolean };
   acao?: AcaoDaAmeaca;
 }
 
@@ -38,13 +38,12 @@ export function ArmasDaPersona({
   arma: (golpe: Golpe | null) => void;
 }) {
   const { arriscadas, esp, botoes } = useArriscar(f);
-  const { dor } = contas(f);
   const semPa = faltaPa(f.pa.c, PA_DO_ATAQUE);
   const armas = [
-    { n: 'Sem arma', d: String(dor), al: '1' },
+    { n: 'Sem arma', d: String(somaDoDano(f)), al: '1' },
     ...armasDe(f).map((item) => ({
       n: item.n,
-      d: `${danoDoItem(item)}+${dor}`,
+      d: `${danoDoItem(item)}+${somaDoDano(f, item)}`,
       al: alcanceDoItem(item),
     })),
   ];
@@ -135,7 +134,7 @@ export function AcoesDaAmeaca({
 /** O que o alvo sofre, e em que região. */
 export interface Sofrido {
   pe: number;
-  regiao: Regiao;
+  regiao: Parte;
   mazelas: string[];
 }
 
@@ -159,9 +158,9 @@ export function Recebe({
 }) {
   const { solta } = useRolagem();
   const [pe, setPe] = useState(comeca);
-  const inteiras = f ? REGIOES.filter(([k]) => !perdeu(f, k)) : [];
-  const [regiao, setRegiao] = useState<Regiao>(
-    () => inteiras[Math.floor(Math.random() * inteiras.length)]?.[0] ?? 'torso',
+  const partes = f ? partesDe(f) : [];
+  const [regiao, setRegiao] = useState<Parte>(
+    () => partes[Math.floor(Math.random() * partes.length)]?.k ?? 'torso',
   );
   const [mazelas, setMazelas] = useState<string[]>([]);
   const { acao } = golpe;
@@ -193,11 +192,11 @@ export function Recebe({
             className="curto"
             aria-label="Onde acerta"
             value={regiao}
-            onChange={(evento) => setRegiao(evento.target.value as Regiao)}
+            onChange={(evento) => setRegiao(evento.target.value as Parte)}
           >
-            {inteiras.map(([k, , curto]) => (
+            {partes.map(({ k, curto, c, m }) => (
               <option key={k} value={k}>
-                {curto} {f.estresse[k].c}/{f.estresse[k].m}
+                {curto} {c}/{m}
               </option>
             ))}
           </select>

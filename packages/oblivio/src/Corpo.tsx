@@ -1,18 +1,30 @@
+import { useState } from 'react';
+import { EQUIPAMENTOS } from './equipamento';
+import { figuraDoItem } from './imagens';
 import {
+  comAmparo,
   comLimite,
   comPe,
+  companhiaDe,
   comProtese,
+  danoDoItem,
+  deCarne,
+  devolveMembro,
   divideLimite,
-  itemNovo,
+  doCatalogo,
   MEMBROS,
   NOME_DA_REGIAO,
+  partesDe,
+  partilhaIgual,
+  perdeMembro,
   perdeu,
+  podeUsar,
+  quebrado,
   REGIOES,
-  semProtese,
+  temHabilidade,
 } from './regras';
-import { figuraDoItem } from './imagens';
-import type { Membro, Regiao } from './tipos';
-import { Cartao, Desenho, Janela, Numero, useFicha, usePalco } from './ui';
+import type { Equipamento, Item, Membro, Regiao } from './tipos';
+import { Cartao, Conta, Desenho, Janela, Numero, useFicha, usePalco } from './ui';
 
 const SEM_MEMBRO: Record<Membro, string> = {
   bdir: 'corpo_bdir_s2',
@@ -35,6 +47,11 @@ const FORA_DE_ACAO = [
 export function Corpo() {
   const { s, c, up } = useFicha();
   const { open } = usePalco();
+  const extras = [
+    Object.keys(s.pros).length > 0 && 'prótese',
+    s.inv.some((item) => item.amparo) && 'Amparo',
+    companhiaDe(s) && 'Companhia',
+  ].filter(Boolean);
   return (
     <Cartao t="Estresse">
       <div className="z foa">
@@ -57,21 +74,22 @@ export function Corpo() {
       </div>
       <div className="z limite">
         <div
-          className={`total${c.pe * 4 >= c.limite * 3 ? ' perto' : ''}`}
+          className={`total${c.pe * 4 >= c.total * 3 ? ' perto' : ''}`}
           role="meter"
           aria-label="Estresse total"
           aria-valuenow={c.pe}
           aria-valuemin={0}
-          aria-valuemax={c.limite}
+          aria-valuemax={c.total}
         >
-          <i style={{ width: `${Math.min(100, (c.pe / Math.max(1, c.limite)) * 100)}%` }} />
+          <i style={{ width: `${Math.min(100, (c.pe / Math.max(1, c.total)) * 100)}%` }} />
           <span>
-            <b>{c.pe}</b> de <b className="i-limite">{c.limite}</b>
+            <b>{c.pe}</b> de <b className="i-limite">{c.total}</b>
           </span>
         </div>
         <div className="linha">
           <span className="cresce">
-            Limite {c.limite}: {c.papel.lim} de {c.papel.n} + {c.limite - c.papel.lim}
+            Limite {c.total}: {c.papel.lim} de {c.papel.n} + {c.limite - c.papel.lim}
+            {c.extra > 0 && ` + ${c.extra} de ${extras.join(' e ')}`}
           </span>
           {c.distribuido !== c.limite && (
             <>
@@ -108,8 +126,11 @@ export function Corpo() {
           <RegiaoDoCorpo key={k} k={k} nome={nome} curto={curto} abre={open} />
         ))}
       </div>
+      <Amparo />
+      <PeDaCompanhia />
       <div className="hint z">
-        Clique no membro pra perdê-lo (Guilhotina). No lugar dele dá para pôr uma prótese, no ⚙.
+        Clique no membro pra perdê-lo (Guilhotina): o limite dele vai para o resto do corpo. No
+        lugar dá para pôr uma prótese, no ⚙.
       </div>
     </Cartao>
   );
@@ -150,15 +171,11 @@ function RegiaoDoCorpo({
               className={`limbtog${sem ? ' gone' : ''}`}
               aria-label={sem ? `Devolver: ${nome}` : `Perder: ${nome}`}
               aria-pressed={sem}
-              onClick={() =>
-                up('membro', (antes) => ({
-                  ...antes,
-                  estresse: {
-                    ...antes.estresse,
-                    [k]: { ...antes.estresse[k], stage: perdeu(antes, k) ? 0 : 1 },
-                  },
-                }))
-              }
+              onClick={() => {
+                if (sem) up('membro', (antes) => devolveMembro(antes, k));
+                else if (!protese && m > 0) abre(<Perde k={k} />);
+                else up('membro', (antes) => perdeMembro(antes, k));
+              }}
             >
               <Desenho n={protese ? `it_pros_${k}` : `it_${k}`} />
               <i />
@@ -187,12 +204,18 @@ function RegiaoDoCorpo({
         </button>
         <span className="vv">
           <span className="cur">{c}</span>/
-          <Numero
-            className="mx"
-            aria-label={`${nome}: limite`}
-            v={m}
-            on={(valor) => up(`campo limite ${k}`, (antes) => comLimite(antes, k, valor))}
-          />
+          {protese ? (
+            <span className="fixo" title="A prótese aguenta sempre 5">
+              {m}
+            </span>
+          ) : (
+            <Numero
+              className="mx"
+              aria-label={`${nome}: limite`}
+              v={m}
+              on={(valor) => up(`campo limite ${k}`, (antes) => comLimite(antes, k, valor))}
+            />
+          )}
         </span>
         <button
           aria-label={`${nome}: mais 1 de Estresse`}
@@ -206,34 +229,158 @@ function RegiaoDoCorpo({
   );
 }
 
-function Protese({ k }: { k: Membro }) {
+/** Perdeu o membro: para onde vai o limite dele. */
+function Perde({ k }: { k: Membro }) {
   const { s, up } = useFicha();
   const { close } = usePalco();
+  const { c, m } = s.estresse[k];
+  const [partilha, setPartilha] = useState(() => partilhaIgual(s, k, m));
+  const resta = m - Object.values(partilha).reduce((soma, valor) => soma + valor, 0);
+  return (
+    <Janela
+      t={`Perder: ${NOME_DA_REGIAO[k]}`}
+      pe={
+        <>
+          <button className="tbtn" onClick={close}>
+            Cancelar
+          </button>
+          <button
+            className="tbtn forte"
+            disabled={resta !== 0}
+            onClick={() => {
+              up('membro', (antes) => perdeMembro(antes, k, partilha));
+              close();
+            }}
+          >
+            Perder o membro
+          </button>
+        </>
+      }
+    >
+      <p className="texto">
+        O limite <b className="badge">{m}</b> dele vai para o resto do corpo. Falta distribuir:{' '}
+        <b className={resta ? 'warn' : ''}>{resta}</b>.
+        {c > 0 && ` Os ${c} PE que estão nele vão juntos, para onde houver mais folga.`}
+      </p>
+      <div className="grid">
+        {REGIOES.filter(([cada]) => cada !== k && deCarne(s, cada)).map(([cada, nome]) => {
+          const vai = partilha[cada] ?? 0;
+          return (
+            <div key={cada} className="attr">
+              <Desenho n={`it_${cada}`} className="aicon" />
+              <span className="nm">{nome}</span>
+              <span className="fraco">
+                {s.estresse[cada].m} → {s.estresse[cada].m + vai}
+              </span>
+              <Conta
+                l={`${nome} recebe`}
+                v={vai}
+                max={vai + resta}
+                on={(valor) => setPartilha({ ...partilha, [cada]: valor })}
+              />
+            </div>
+          );
+        })}
+      </div>
+    </Janela>
+  );
+}
+
+/** O Estresse da Companhia, a região a mais de Quem Comanda. */
+function PeDaCompanhia() {
+  const { s, up } = useFicha();
+  const parte = partesDe(s).find(({ k }) => k === 'companhia');
+  if (!parte) return null;
+  return (
+    <div className="z amparo" role="group" aria-label="Estresse da Companhia">
+      <span className="rnm cresce">{parte.nome}</span>
+      <Conta
+        l="Estresse da Companhia"
+        v={parte.c}
+        max={parte.m}
+        on={(valor) => up('pe', (antes) => comPe(antes, 'companhia', valor - parte.c))}
+      >
+        {parte.c}/{parte.m}
+      </Conta>
+    </div>
+  );
+}
+
+/** O equipamento que virou uma região do corpo. Só para quem tem a habilidade. */
+export function Amparo() {
+  const { s, up } = useFicha();
+  const qual = s.inv.findIndex((item) => item.amparo);
+  const item = s.inv.at(qual);
+  if (!temHabilidade(s, 'Amparo') && qual < 0) return null;
+  const pode = s.inv
+    .map((cada, i) => ({ cada, i }))
+    .filter(({ cada }) => cada.dm > 0 && !cada.em && (cada.amparo || !quebrado(cada)));
+  return (
+    <div className="z amparo" role="group" aria-label="Amparo">
+      <span className="rnm">Amparo</span>
+      <select
+        className="cresce"
+        aria-label="Equipamento que é o Amparo"
+        value={qual}
+        onChange={(evento) => {
+          const i = Number(evento.target.value);
+          up('amparo', (antes) => comAmparo(antes, i < 0 ? undefined : i));
+        }}
+      >
+        <option value={-1}>
+          {pode.length
+            ? 'escolha um equipamento'
+            : 'nenhum equipamento com durabilidade na mochila'}
+        </option>
+        {pode.map(({ cada, i }) => (
+          <option key={i} value={i}>
+            {cada.n} (aguenta {cada.dm})
+          </option>
+        ))}
+      </select>
+      {qual >= 0 && item && (
+        <Conta
+          l="Estresse do Amparo"
+          v={item.dm - item.dc}
+          max={item.dm}
+          on={(valor) => up('pe', (antes) => comPe(antes, 'amparo', valor - (item.dm - item.dc)))}
+        >
+          {item.dm - item.dc}/{item.dm}
+        </Conta>
+      )}
+    </div>
+  );
+}
+
+const DO_CATALOGO = (tipo: string) => EQUIPAMENTOS.filter(([grupo]) => grupo.startsWith(tipo));
+const PROTESE = DO_CATALOGO('Utilidades')[0][1][0];
+
+/** Escolhe o que fica no lugar do membro: um membro novo, ou uma arma. */
+export function Protese({ k }: { k: Membro }) {
+  const { s, up } = useFicha();
+  const { close } = usePalco();
+  const [arma, setArma] = useState(false);
   const posta = s.pros[k];
-  const opcoes = s.inv.filter((item) => item.pros && item.n !== posta);
-  const instala = (nome: string, nova = false) => {
-    up('protese', (antes) => {
-      const ficha = comProtese(antes, k, nome);
-      return nova
-        ? {
-            ...ficha,
-            inv: [
-              ...ficha.inv,
-              itemNovo({
-                n: nome,
-                t: 3,
-                ef: 'Estr 5 · Ocupa o lugar de uma Região; pode ser arriscada normalmente.',
-                img: 'eq_protese',
-                dm: 5,
-                dc: 5,
-                pros: true,
-              }),
-            ],
-          }
-        : ficha;
-    });
+  const membro = k[0] === 'b' ? 'Braço' : 'Perna';
+  const minhas = s.inv.filter(
+    (item) =>
+      !item.em && !item.amparo && !quebrado(item) && (arma ? !!danoDoItem(item) : item.pros),
+  );
+  const novas: readonly Equipamento[] = arma
+    ? DO_CATALOGO('Armas').flatMap(([grupo, itens]) => (podeUsar(grupo, s) ? itens : []))
+    : [PROTESE];
+  const instala = (item: Item) => {
+    up('protese', (antes) => comProtese(antes, k, item));
     close();
   };
+  const linha = (item: Item, detalhe: string, chave: string) => (
+    <button key={chave} className="fload" onClick={() => instala(item)}>
+      {item.img && <img src={figuraDoItem(item.img)} alt="" />}
+      <span>
+        {item.n || 'prótese'} <span className="fraco">{detalhe}</span>
+      </span>
+    </button>
+  );
   return (
     <Janela t={`Prótese — ${NOME_DA_REGIAO[k]}`}>
       {posta && (
@@ -244,7 +391,7 @@ function Protese({ k }: { k: Membro }) {
           <button
             className="mbig"
             onClick={() => {
-              up('protese', (antes) => semProtese(antes, k));
+              up('protese', (antes) => perdeMembro(antes, k));
               close();
             }}
           >
@@ -252,22 +399,39 @@ function Protese({ k }: { k: Membro }) {
           </button>
         </>
       )}
-      <button className="mbig" onClick={() => instala('Prótese', true)}>
-        ⚙ Instalar prótese nova aqui
-      </button>
-      {opcoes.length > 0 && (
+      <div className="linha" role="group" aria-label="Tipo de prótese">
+        <button
+          className={`tbtn${arma ? '' : ' on'}`}
+          aria-pressed={!arma}
+          onClick={() => setArma(false)}
+        >
+          {membro}
+        </button>
+        <button
+          className={`tbtn${arma ? ' on' : ''}`}
+          aria-pressed={arma}
+          onClick={() => setArma(true)}
+        >
+          Arma
+        </button>
+      </div>
+      <p className="texto">
+        {arma
+          ? 'A arma fica presa ao corpo: está sempre à mão e não ocupa espaço.'
+          : `Um membro novo no lugar do que falta. Faz o que ${membro === 'Braço' ? 'o braço fazia' : 'a perna fazia'}.`}
+      </p>
+      {minhas.length > 0 && (
         <>
-          <div className="fmhint">Ou instalar uma do inventário:</div>
-          {opcoes.map((item, i) => (
-            <button key={i} className="fload" onClick={() => instala(item.n || 'Prótese')}>
-              {item.img ? <img src={figuraDoItem(item.img)} alt="" /> : '⚙ '}
-              {item.n || 'prótese'}
-            </button>
-          ))}
+          <div className="fmhint">Da mochila:</div>
+          {minhas.map((item, i) =>
+            linha(item, danoDoItem(item) && `${danoDoItem(item)} PE`, `m${i}`),
+          )}
+          <div className="fmhint">Nova:</div>
         </>
       )}
+      {novas.map((item) => linha(doCatalogo(item), item.st, item.n))}
       <div className="prosrules">
-        • Suporta no máx. <b>5</b> de Estresse.
+        • Aguenta <b>5</b> de Estresse, além do limite da Persona.
         <br />• Não cura com descanso/cura normal — só Kit de Ferramentas ou habilidade (ex.:
         “Ajudar os Necessitados”).
         <br />• Falhas Extremas em ataque acima de metade da Carne a destroem; a região não pode ser

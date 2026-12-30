@@ -1,6 +1,7 @@
 /* A ficha vazia e as contas dela. */
 import { PAPEIS } from './papeis';
-import type { Atributo, Equipamento, Ficha, Item, Membro, Regiao } from './tipos';
+import type { Atributo, Equipamento, Estresse, Ficha, Item, Membro, Parte, Regiao } from './tipos';
+import { PE_DA_COMPANHIA } from './usos';
 
 export const novoId = () => Math.random().toString(36).slice(2, 10);
 
@@ -27,9 +28,11 @@ export const REGIOES: readonly (readonly [chave: Regiao, nome: string, curto: st
   ['pdir', 'Perna Direita', 'Perna Dir.'],
   ['pesq', 'Perna Esquerda', 'Perna Esq.'],
 ];
-export const NOME_DA_REGIAO = Object.fromEntries(
-  REGIOES.map(([chave, nome]) => [chave, nome]),
-) as Record<Regiao, string>;
+export const NOME_DA_REGIAO = {
+  ...Object.fromEntries(REGIOES.map(([chave, nome]) => [chave, nome])),
+  amparo: 'Amparo',
+  companhia: 'Companhia',
+} as Record<Parte, string>;
 export const MEMBROS: readonly Membro[] = ['bdir', 'besq', 'pdir', 'pesq'];
 
 export const fichaNova = (): Ficha => ({
@@ -77,58 +80,146 @@ export const fichaNova = (): Ficha => ({
 export const papelDe = (chave: string) => PAPEIS.find(({ k }) => k === chave) ?? PAPEIS[0];
 const metade = (valor: number) => Math.floor(valor / 2);
 
+/** Quantas vezes tem a habilidade, entre as adquiridas. */
+export const vezesQueTem = ({ habil }: Ficha, nome: string) =>
+  habil.filter(({ n }) => n.trim().toLowerCase().startsWith(nome.toLowerCase())).length;
+export const temHabilidade = (s: Ficha, nome: string) => vezesQueTem(s, nome) > 0;
+
+/** Sem o membro, e sem prótese no lugar. */
+export const perdeu = (s: Ficha, k: Regiao) => k !== 'torso' && s.estresse[k].stage > 0;
+/** De carne: nem perdida, nem prótese. É por estas que o limite da Persona se divide. */
+export const deCarne = (s: Ficha, k: Regiao) => k === 'torso' || (!perdeu(s, k) && !s.pros[k]);
+
+interface NoCorpo {
+  k: Parte;
+  nome: string;
+  curto: string;
+  c: number;
+  m: number;
+}
+/** Tudo o que sofre PE: as regiões que ela tem e o Amparo. */
+export function partesDe(s: Ficha): NoCorpo[] {
+  const amparo = s.inv.find((item) => item.amparo);
+  const companhia = companhiaDe(s);
+  return [
+    ...REGIOES.filter(([k]) => !perdeu(s, k)).map(([k, nome, curto]) => ({
+      k,
+      nome,
+      curto,
+      c: s.estresse[k].c,
+      m: s.estresse[k].m,
+    })),
+    ...(amparo
+      ? [
+          {
+            k: 'amparo' as const,
+            nome: `Amparo: ${amparo.n}`,
+            curto: 'Amparo',
+            c: amparo.dm - amparo.dc,
+            m: amparo.dm,
+          },
+        ]
+      : []),
+    ...(companhia
+      ? [
+          {
+            k: 'companhia' as const,
+            nome: `Companhia: ${companhia.n || companhia.t}`,
+            curto: companhia.n || 'Companhia',
+            c: companhia.c,
+            m: PE_DA_COMPANHIA,
+          },
+        ]
+      : []),
+  ];
+}
+/** A Companhia, que é só de Quem Comanda. */
+export const companhiaDe = ({ papel, companhia }: Ficha) =>
+  papel === 'quem_comanda' ? companhia : undefined;
+/** No corpo ou à mão, não ocupa espaço. */
+const naMao = ({ eq, em, amparo }: Item) => eq || !!em || !!amparo;
+
 export function contas(s: Ficha) {
   const papel = papelDe(s.papel);
-  const coragem = metade(s.determinacao + s.mente);
-  const velocidade = metade(s.fuga + s.determinacao);
-  const regioes = REGIOES.map(([k]) => s.estresse[k]);
+  /** O que o tipo da Companhia soma. */
+  const da = (tipo: string) => (companhiaDe(s)?.t === tipo ? 1 : 0);
+  const coragem = metade(s.determinacao + s.mente) + da('Hábil');
+  const velocidade = metade(s.fuga + s.determinacao) + da('Devota');
+  const partes = partesDe(s);
+  const daCarne = partes.filter(({ k }) => k !== 'amparo' && k !== 'companhia' && deCarne(s, k));
+  const soma = (quais: NoCorpo[]) => quais.reduce((total, { m }) => total + m, 0);
+  const distribuido = soma(daCarne);
+  /** O que próteses, Amparo e Companhia aguentam, fora do limite da Persona. */
+  const extra = soma(partes) - distribuido;
+  const aprimorado = 4 * vezesQueTem(s, 'Aprimoramento de Estresse');
+  const limite = papel.lim + Math.max(s.carne, s.determinacao) + aprimorado;
+  const defensivo = temHabilidade(s, 'Cálculo Defensivo') ? Math.max(0, 5 - partes.length) : 0;
+  // O que só reforça um Conhecimento não dá especialidade nova.
+  const sabeTudo = s.habil.filter(({ n }) => /^sabe-tudo(?!.*\+1$)/i.test(n)).length;
   return {
     papel,
     folego: metade(s.carne + s.determinacao),
     dor: metade(s.forca + s.fuga),
-    protecao: metade(s.carne + s.fuga) + s.protbonus,
+    protecao: metade(s.carne + s.fuga) + s.protbonus + defensivo + da('Guardiã'),
     /** O valor da conta e o que está valendo. */
     coragemBase: coragem,
     coragem: s.corOv ?? coragem,
     velocidadeBase: velocidade,
     velocidade: s.velOv ?? velocidade,
+    pontosTotais: PONTOS_DE_ATRIBUTO + 3 * vezesQueTem(s, 'Aumento de Atributo'),
     pontos: s.carne + s.forca + s.fuga + s.determinacao + s.mente,
-    limite: papel.lim + Math.max(s.carne, s.determinacao),
-    distribuido: regioes.reduce((soma, { m }) => soma + m, 0),
-    pe: regioes.reduce((soma, { c }) => soma + c, 0),
-    especialidades: 3 + metade(s.mente) + s.espbonus,
+    limite,
+    aprimorado,
+    distribuido,
+    extra,
+    total: limite + extra,
+    pe: partes.reduce((total, { c }) => total + c, 0),
+    especialidades: 3 + metade(s.mente) + s.espbonus + sabeTudo,
     espacos: 5 + Math.max(s.carne, s.forca),
-    usados: s.inv.reduce((soma, item) => soma + (item.eq ? 0 : item.t), 0),
+    usados: s.inv.reduce((total, item) => total + (naMao(item) ? 0 : item.t), 0),
   };
 }
 export type Contas = ReturnType<typeof contas>;
 
-/** Sem o membro, e sem prótese no lugar. */
-export const perdeu = (s: Ficha, k: Regiao) => k !== 'torso' && s.estresse[k].stage > 0;
 /** Perdeu um membro, ou uma região chegou ao limite: o X no retrato. */
 export const caido = (s: Ficha) =>
   REGIOES.some(
     ([k]) => perdeu(s, k) || (s.estresse[k].m > 0 && s.estresse[k].c >= s.estresse[k].m),
   );
 
-/** Soma PE numa região (ou tira, se for negativo), sem passar do limite dela. */
-export const comPe = (s: Ficha, k: Regiao, quanto: number): Ficha => {
+const comRegiao = (s: Ficha, k: Regiao, parte: Partial<Estresse>): Ficha => ({
+  ...s,
+  estresse: { ...s.estresse, [k]: { ...s.estresse[k], ...parte } },
+});
+/** Soma PE numa parte do corpo (ou tira, se for negativo), sem passar do limite dela. */
+export const comPe = (s: Ficha, k: Parte, quanto: number): Ficha => {
+  if (k === 'amparo') {
+    return {
+      ...s,
+      inv: s.inv.map((item) =>
+        item.amparo ? { ...item, dc: Math.max(0, Math.min(item.dm, item.dc - quanto)) } : item,
+      ),
+    };
+  }
+  if (k === 'companhia') {
+    const { companhia } = s;
+    if (!companhia) return s;
+    const c = Math.max(0, Math.min(PE_DA_COMPANHIA, companhia.c + quanto));
+    return { ...s, companhia: { ...companhia, c } };
+  }
   const regiao = s.estresse[k];
   const c = Math.max(0, Math.min(regiao.m, regiao.c + quanto));
-  return c === regiao.c ? s : { ...s, estresse: { ...s.estresse, [k]: { ...regiao, c } } };
+  return c === regiao.c ? s : comRegiao(s, k, { c });
 };
 export const comLimite = (s: Ficha, k: Regiao, quanto: number): Ficha => {
-  const teto = k !== 'torso' && s.pros[k] ? PE_DA_PROTESE : 99;
-  const m = Math.max(0, Math.min(teto, quanto));
+  const fixo = k !== 'torso' && !!s.pros[k];
+  const m = fixo ? PE_DA_PROTESE : Math.max(0, Math.min(99, quanto));
   const regiao = s.estresse[k];
   return { ...s, estresse: { ...s.estresse, [k]: { ...regiao, m, c: Math.min(regiao.c, m) } } };
 };
-export const semPe = (s: Ficha): Ficha =>
-  REGIOES.reduce((ficha, [k]) => comPe(ficha, k, -ficha.estresse[k].c), s);
-
-/** Divide o limite pelas regiões que a Persona tem; o que sobra vai para o torso. */
+/** Divide o limite pelas regiões de carne; o que sobra vai para o torso. */
 export function divideLimite(s: Ficha): Ficha {
-  const tem = REGIOES.map(([k]) => k).filter((k) => !perdeu(s, k));
+  const tem = REGIOES.map(([k]) => k).filter((k) => deCarne(s, k));
   const { limite } = contas(s);
   const cada = Math.floor(limite / tem.length);
   return tem.reduce(
@@ -137,20 +228,109 @@ export function divideLimite(s: Ficha): Ficha {
   );
 }
 
-export const comProtese = (s: Ficha, k: Membro, nome: string): Ficha => ({
+/** Quanto do limite cada região recebe. */
+export type Partilha = Partial<Record<Regiao, number>>;
+/** Um para cada região de carne, até acabar, a começar pelo torso. */
+export function partilhaIgual(s: Ficha, sem: Regiao | undefined, quanto: number): Partilha {
+  const tem = REGIOES.map(([k]) => k).filter((k) => k !== sem && deCarne(s, k));
+  const cada = Math.floor(quanto / tem.length);
+  const sobra = quanto % tem.length;
+  return Object.fromEntries(tem.map((k, i) => [k, cada + (i < sobra ? 1 : 0)]));
+}
+const semInstalar = (s: Ficha, k: Membro): Ficha => ({
   ...s,
-  pros: { ...s.pros, [k]: nome },
-  estresse: {
-    ...s.estresse,
-    [k]: { c: Math.min(PE_DA_PROTESE, s.estresse[k].c), m: PE_DA_PROTESE, stage: 0 },
-  },
+  pros: Object.fromEntries(Object.entries(s.pros).filter(([onde]) => onde !== k)),
+  inv: s.inv.map((item) => {
+    if (item.em !== k) return item;
+    const { em: _, ...solto } = item;
+    return solto;
+  }),
 });
 
-/** Sem a prótese, volta a faltar o membro. */
-export const semProtese = (s: Ficha, k: Membro): Ficha => ({
+/**
+ * Perde o membro. O limite dele e o PE que estava nele vão para o resto do corpo. A prótese que se
+ * perde não leva nada: o limite era dela.
+ */
+export function perdeMembro(s: Ficha, k: Membro, partilha?: Partilha): Ficha {
+  const { c, m } = s.estresse[k];
+  const sem = comRegiao(semInstalar(s, k), k, { c: 0, m: 0, stage: 1 });
+  if (s.pros[k]) return sem;
+  const vai = partilha ?? partilhaIgual(s, k, m);
+  let ficha = REGIOES.reduce(
+    (atual, [onde]) => comLimite(atual, onde, atual.estresse[onde].m + (vai[onde] ?? 0)),
+    sem,
+  );
+  // O PE cai, um a um, onde há mais folga.
+  for (let resta = c; resta > 0; resta--) {
+    const [onde] = REGIOES.map(([cada]) => cada)
+      .filter((cada) => deCarne(ficha, cada))
+      .sort((a, b) => folga(ficha, b) - folga(ficha, a));
+    ficha = comPe(ficha, onde, 1);
+  }
+  return ficha;
+}
+const folga = ({ estresse }: Ficha, k: Regiao) => estresse[k].m - estresse[k].c;
+
+/** Tira do limite, de onde há mais folga. */
+export function tiraLimite(s: Ficha, quanto: number): Ficha {
+  let ficha = s;
+  for (let i = 0; i < quanto; i++) {
+    const [de] = REGIOES.map(([k]) => k)
+      .filter((k) => deCarne(ficha, k) && ficha.estresse[k].m > 0)
+      .sort((a, b) => folga(ficha, b) - folga(ficha, a));
+    if (!de) break;
+    ficha = comLimite(ficha, de, ficha.estresse[de].m - 1);
+  }
+  return ficha;
+}
+
+/** O membro volta, com a parte dele do limite, tirada de onde há mais. */
+export function devolveMembro(s: Ficha, k: Membro): Ficha {
+  let ficha = comRegiao(semInstalar(s, k), k, { c: 0, m: 0, stage: 0 });
+  const outras = REGIOES.map(([cada]) => cada).filter((cada) => cada !== k && deCarne(s, cada));
+  const quota = Math.floor(contas(ficha).distribuido / (outras.length + 1));
+  for (let i = 0; i < quota; i++) {
+    const [de] = [...outras].sort((a, b) => folga(ficha, b) - folga(ficha, a));
+    if (folga(ficha, de) < 1) break;
+    ficha = comLimite(comLimite(ficha, de, ficha.estresse[de].m - 1), k, i + 1);
+  }
+  return ficha;
+}
+
+/** Põe no lugar do membro uma prótese da mochila: a de sempre, ou uma arma. */
+export function comProtese(s: Ficha, k: Membro, item: Item): Ficha {
+  const { c } = s.estresse[k];
+  const base = s.pros[k] ? semInstalar(s, k) : perdeMembro(s, k);
+  const naMochila = s.inv.indexOf(item);
+  const posta: Item = { ...item, eq: false, em: k };
+  return {
+    ...comRegiao(base, k, {
+      c: s.pros[k] ? Math.min(PE_DA_PROTESE, c) : 0,
+      m: PE_DA_PROTESE,
+      stage: 0,
+    }),
+    pros: { ...base.pros, [k]: item.n || 'Prótese' },
+    inv:
+      naMochila < 0
+        ? [...base.inv, posta]
+        : base.inv.map((cada, i) => (i === naMochila ? posta : cada)),
+  };
+}
+
+/** Tira o item da mochila, e do corpo se estava nele. */
+export function semItem(s: Ficha, i: number): Ficha {
+  const em = s.inv.at(i)?.em;
+  const ficha = em ? perdeMembro(s, em) : s;
+  return { ...ficha, inv: ficha.inv.filter((_, j) => j !== i) };
+}
+
+/** Escolhe o equipamento que é o Amparo; sem número, nenhum. */
+export const comAmparo = (s: Ficha, i?: number): Ficha => ({
   ...s,
-  pros: { ...s.pros, [k]: undefined },
-  estresse: { ...s.estresse, [k]: { ...s.estresse[k], stage: 1 } },
+  inv: s.inv.map((item, j) => {
+    const { amparo: _, ...solto } = item;
+    return j === i ? { ...solto, amparo: true } : solto;
+  }),
 });
 
 export const itemNovo = (item: Partial<Item> = {}): Item => ({
@@ -177,11 +357,25 @@ export const doCatalogo = (item: Equipamento): Item => {
     pros: item.n === 'Prótese',
   });
 };
+/** A regra que o grupo do catálogo diz, entre parênteses. */
+export const podeUsar = (grupo: string, { carne, forca }: Ficha) =>
+  /Pesada/.test(grupo)
+    ? carne >= 7 && forca >= 7
+    : /Armas Médias/.test(grupo)
+      ? forca >= 6
+      : /Proteções Médias/.test(grupo)
+        ? carne >= 6
+        : true;
 export const quebrado = (item: Item) => item.dm > 0 && item.dc <= 0;
 /** Os dados de PE que o texto de uma arma diz. */
 export const danoDoItem = (item: Item) => /(\d*d\d+(?:\+\d+)?) PE/i.exec(item.ef)?.[1] ?? '';
-/** As armas à mão: carregadas e inteiras. */
+/** As armas à mão: carregadas, ou no corpo, e inteiras. */
 export const armasDe = ({ inv }: Ficha) =>
-  inv.filter((item) => item.eq && !quebrado(item) && danoDoItem(item));
+  inv.filter((item) => naMao(item) && !quebrado(item) && danoDoItem(item));
+/** O que soma ao dano: a Dor e, de perto, o Peso Pesado. Sem item, de mãos vazias. */
+export const somaDoDano = (s: Ficha, item?: Item) => {
+  const perto = !item || alcanceDoItem(item).startsWith('1');
+  return contas(s).dor + (perto && temHabilidade(s, 'Peso Pesado') ? metade(s.carne) : 0);
+};
 /** O alcance que o texto de uma arma diz. */
 export const alcanceDoItem = (item: Item) => /Alc ([\d/]+)/i.exec(item.ef)?.[1] ?? '1';

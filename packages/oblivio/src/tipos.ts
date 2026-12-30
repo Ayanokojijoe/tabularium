@@ -1,6 +1,8 @@
 /* As formas da ficha. As chaves são as do arquivo JSON da ficha avulsa. */
 export type Regiao = 'torso' | 'bdir' | 'besq' | 'pdir' | 'pesq';
 export type Membro = Exclude<Regiao, 'torso'>;
+/** Onde a Persona sofre PE: uma região, ou o equipamento que virou uma. */
+export type Parte = Regiao | 'amparo' | 'companhia';
 /** `fuga` é a Prontidão. */
 export type Atributo = 'carne' | 'forca' | 'fuga' | 'determinacao' | 'mente';
 export type Zona = 'reduzida' | 'normal' | 'aumentada';
@@ -58,6 +60,10 @@ export interface Item {
   dm: number;
   dc: number;
   pros: boolean;
+  /** A prótese, ou a arma, que está no lugar deste membro. */
+  em?: Membro;
+  /** Virou uma região do corpo. */
+  amparo?: boolean;
 }
 export interface Estresse {
   c: number;
@@ -85,6 +91,8 @@ export interface Ficha {
   papel: string;
   motivacao: string;
   evolucoes: string;
+  /** Evoluções que ainda não gastou. */
+  evol?: number;
   carne: number;
   forca: number;
   fuga: number;
@@ -102,6 +110,12 @@ export interface Ficha {
   habsel: Record<string, boolean>;
   pros: Partial<Record<Membro, string>>;
   habil: { n: string; e: string }[];
+  /** O que foi escolhido numa Habilidade marcada, pelo nome dela. */
+  quais?: Record<string, string>;
+  /** Os usos já gastos de cada Habilidade. */
+  usos?: Record<string, number>;
+  /** A criatura de Quem Comanda. */
+  companhia?: { n: string; t: string; con: string; c: number };
   inv: Item[];
   /** Quantas vezes ficou Fora de Ação. */
   foa: number;

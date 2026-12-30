@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { faixas, NIVEIS, ZONAS } from './dados';
-import { armasDe, danoDoItem, NOME_DA_REGIAO, perdeu, REGIOES } from './regras';
+import { armasDe, danoDoItem, partesDe, somaDoDano, temHabilidade } from './regras';
 import { useRolagem } from './Rolagem';
-import type { Ficha, Regiao } from './tipos';
+import type { Ficha, Parte } from './tipos';
 import { Cartao, useFicha } from './ui';
 
 export function ZonaDeAcerto() {
@@ -45,31 +45,48 @@ export function ZonaDeAcerto() {
   );
 }
 
+const MAXIMO_ARRISCADO = 5;
+
 /** As regiões que a Persona arrisca num Teste de Combate, e o +2. */
 export function useArriscar(s: Ficha) {
-  const [escolhidas, setEscolhidas] = useState<Regiao[]>(['bdir', 'besq']);
+  const [escolhidas, setEscolhidas] = useState<Parte[]>(['bdir', 'besq']);
   const [esp, setEsp] = useState(false);
-  const pode = (k: Regiao) =>
-    !perdeu(s, k) && !(s.estresse[k].m > 0 && s.estresse[k].c >= s.estresse[k].m);
-  const arriscadas = REGIOES.map(([k]) => k).filter((k) => escolhidas.includes(k) && pode(k));
+  /** Com ela, a mesma região vai mais de uma vez, até 5 no total. */
+  const outraVez = temHabilidade(s, 'Outra Vez');
+  const partes = partesDe(s);
+  const livres = partes.filter(({ c, m }) => !(m > 0 && c >= m)).map(({ k }) => k);
+  const validas = escolhidas.filter((k) => livres.includes(k));
+  const arriscadas = partes
+    .flatMap(({ k }) => validas.filter((cada) => cada === k))
+    .filter((k, i, todas) => outraVez || todas.indexOf(k) === i);
+  const toca = (k: Parte) => {
+    const tem = arriscadas.includes(k);
+    const mais = outraVez ? arriscadas.length < MAXIMO_ARRISCADO : !tem;
+    setEscolhidas(mais ? [...arriscadas, k] : arriscadas.filter((cada) => cada !== k));
+  };
   const botoes = (
     <div className="linha" role="group" aria-label="Regiões a arriscar">
-      {REGIOES.map(([k, , curto]) => (
-        <button
-          key={k}
-          className={`espb largo${arriscadas.includes(k) ? ' on' : ''}`}
-          aria-pressed={arriscadas.includes(k)}
-          aria-label={`Arriscar: ${NOME_DA_REGIAO[k]}`}
-          disabled={!pode(k)}
-          onClick={() =>
-            setEscolhidas((antes) =>
-              antes.includes(k) ? antes.filter((cada) => cada !== k) : [...antes, k],
-            )
-          }
-        >
-          {curto}
+      {partes.map(({ k, nome, curto }) => {
+        const vezes = arriscadas.filter((cada) => cada === k).length;
+        return (
+          <button
+            key={k}
+            className={`espb largo${vezes ? ' on' : ''}`}
+            aria-pressed={vezes > 0}
+            aria-label={`Arriscar: ${nome}`}
+            disabled={!livres.includes(k)}
+            onClick={() => toca(k)}
+          >
+            {curto}
+            {vezes > 1 && ` ×${vezes}`}
+          </button>
+        );
+      })}
+      {outraVez && arriscadas.length > 0 && (
+        <button className="espb largo" onClick={() => setEscolhidas([])}>
+          Limpar
         </button>
-      ))}
+      )}
       <button
         className={`espb largo${esp ? ' on' : ''}`}
         aria-pressed={esp}
@@ -86,7 +103,7 @@ export function useArriscar(s: Ficha) {
 /** Escolhe as regiões a arriscar, rola tudo de uma vez e rola o dano. */
 function TesteDeCombate() {
   const ficha = useFicha();
-  const { s, c } = ficha;
+  const { s } = ficha;
   const { combate, solta } = useRolagem();
   const { arriscadas, esp, botoes } = useArriscar(s);
   const armas = armasDe(s);
@@ -102,16 +119,16 @@ function TesteDeCombate() {
         >
           Rolar {arriscadas.length}d20
         </button>
-        <button className="tbtn" onClick={() => solta('Dano, sem arma', String(c.dor))}>
-          Dor {c.dor}
+        <button className="tbtn" onClick={() => solta('Dano, sem arma', String(somaDoDano(s)))}>
+          Dor {somaDoDano(s)}
         </button>
         {armas.map((item, i) => (
           <button
             key={i}
             className="tbtn"
-            onClick={() => solta(`Dano, ${item.n}`, `${danoDoItem(item)}+${c.dor}`)}
+            onClick={() => solta(`Dano, ${item.n}`, `${danoDoItem(item)}+${somaDoDano(s, item)}`)}
           >
-            {item.n} {danoDoItem(item)}+{c.dor}
+            {item.n} {danoDoItem(item)}+{somaDoDano(s, item)}
           </button>
         ))}
       </div>

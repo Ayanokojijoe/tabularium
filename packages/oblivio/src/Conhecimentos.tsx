@@ -30,6 +30,8 @@ export function Conhecimentos() {
       </div>
       {CONHECIMENTOS.map(({ k, n, cor, x }) => {
         const on = !!s.conh[k];
+        /** O Sabe-tudo num que já sabia. */
+        const mais = s.habil.filter((hab) => hab.n === `Sabe-tudo: ${n} +1`).length;
         return (
           <div
             key={k}
@@ -57,12 +59,12 @@ export function Conhecimentos() {
                 className="nm rola"
                 style={{ color: cor }}
                 aria-label={`Rolar ${n}`}
-                onClick={() => testa({ n, zona: s.zona, esp: on, dona: ficha })}
+                onClick={() => testa({ n, zona: s.zona, esp: on, mais, dona: ficha })}
               >
                 {n}
               </button>
               <span className="b2" style={on ? { color: cor } : undefined}>
-                +{on ? 2 : 0}
+                +{(on ? 2 : 0) + mais}
               </span>
             </div>
             <div className="condesc">{x}</div>

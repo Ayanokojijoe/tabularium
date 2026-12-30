@@ -6,7 +6,7 @@ import { BASE_DO_GRAU, TIPOS_DE_AMEACA } from './ameacas';
 import { dado } from './dados';
 import { EQUIPAMENTOS } from './equipamento';
 import { GERAIS, MOTIVACOES, PAPEIS } from './papeis';
-import { contas, divideLimite, doCatalogo, fichaNova, novoId, papelDe } from './regras';
+import { contas, divideLimite, doCatalogo, fichaNova, novoId, papelDe, podeUsar } from './regras';
 import { CONHECIMENTOS } from './textos';
 import type { AcaoDaAmeaca, Ameaca, Atributo, Ficha, Item } from './tipos';
 
@@ -71,8 +71,8 @@ const SEGREDOS = [
 
 export const NIVEIS_DE_PERSONA = [
   ['novata', 'Novata', 'Uma Persona recém-criada.'],
-  ['rodada', 'Rodada', '+3 atributos e uma Habilidade a mais.'],
-  ['veterana', 'Veterana', '+6 atributos, duas Habilidades a mais e uma marca do passado.'],
+  ['rodada', 'Rodada', 'Duas Evoluções: +3 atributos e uma Habilidade a mais.'],
+  ['veterana', 'Veterana', 'Cinco Evoluções: +6 atributos e três Habilidades a mais.'],
 ] as const;
 export type NivelDePersona = (typeof NIVEIS_DE_PERSONA)[number][0];
 
@@ -84,16 +84,6 @@ const DO_NOME: Record<string, Atributo> = {
   Mente: 'mente',
 };
 const TODOS: readonly Atributo[] = ['carne', 'forca', 'fuga', 'determinacao', 'mente'];
-
-/** A regra que o grupo do catálogo diz, entre parênteses. */
-const podeUsar = (grupo: string, f: Ficha) =>
-  /Pesada/.test(grupo)
-    ? f.carne >= 7 && f.forca >= 7
-    : /Armas Médias/.test(grupo)
-      ? f.forca >= 6
-      : /Proteções Médias/.test(grupo)
-        ? f.carne >= 6
-        : true;
 
 /** Uma Persona inteira, com ficha, para ser NPC. */
 export function geraPersona(
@@ -141,6 +131,7 @@ export function geraPersona(
     2 + degrau,
     sorte,
   );
+  const marca = um(['Peso Pesado', 'Aprimoramento de Estresse'], sorte);
   const { espacos } = contas(f);
   const leva = resto.map(doCatalogo).reduce<Item[]>((cabe, item) => {
     const usados = cabe.reduce((soma, { t }) => soma + t, 0);
@@ -152,7 +143,13 @@ export function geraPersona(
       CONHECIMENTOS.filter(({ n }) => sabe.includes(n)).map(({ k }) => [k, true]),
     ),
     habsel: Object.fromEntries(habilidades.map(([nome]) => [nome, true])),
-    habil: degrau > 1 ? alguns(GERAIS, 1, sorte).map(([n, e]) => ({ n, e })) : [],
+    habil: GERAIS.flatMap(([n, e]) =>
+      n.startsWith('Aumento de Atributo')
+        ? Array.from({ length: degrau }, () => ({ n, e }))
+        : degrau > 1 && n.startsWith(marca)
+          ? [{ n, e }]
+          : [],
+    ),
     protbonus: Number(/Prot \+(\d)/.exec(veste.st)?.[1] ?? 0),
     inv: [{ ...doCatalogo(arma), eq: true }, { ...doCatalogo(veste), eq: true }, ...leva],
     descricao: `Tem ${um(APARENCIAS, sorte)}. Mania: ${um(MANIAS, sorte)}. Segredo: ${um(SEGREDOS, sorte)}.`,

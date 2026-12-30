@@ -3,7 +3,8 @@ import { ACHA_AMEACA } from './ameacas';
 import { acomoda, LUGARES } from './cena';
 import { ZONAS } from './dados';
 import { PAPEIS } from './papeis';
-import { fichaNova, itemNovo, MEMBROS, novoId, REGIOES } from './regras';
+import { fichaNova, itemNovo, MEMBROS, novoId, REGIOES, PE_DA_PROTESE } from './regras';
+import { PE_DA_COMPANHIA } from './usos';
 import { LETRAS, temaDe } from './temas';
 import type {
   Ajuste,
@@ -70,6 +71,27 @@ const leAjuste = (valor: unknown): Ajuste => {
   return ajuste;
 };
 
+function leEscolhas(lido: Record<string, unknown>): Pick<Ficha, 'quais' | 'usos' | 'companhia'> {
+  const pares = (valor: unknown) => Object.entries(solto(valor)).slice(0, 40);
+  const quais = pares(lido.quais).map(([k, v]) => [k.slice(0, 80), texto(v, 120)]);
+  const usos = pares(lido.usos).map(([k, v]) => [k.slice(0, 80), numero(v, 99)]);
+  const companhia = solto(lido.companhia);
+  return {
+    ...(quais.length ? { quais: Object.fromEntries(quais) } : {}),
+    ...(usos.length ? { usos: Object.fromEntries(usos) } : {}),
+    ...(texto(companhia.t)
+      ? {
+          companhia: {
+            n: texto(companhia.n, 80),
+            t: texto(companhia.t, 40),
+            con: texto(companhia.con, 40),
+            c: numero(companhia.c, PE_DA_COMPANHIA),
+          },
+        }
+      : {}),
+  };
+}
+
 /** Lê uma ficha. `null` se não for uma. */
 export function leFicha(valor: unknown): Ficha | null {
   const lido = solto(valor);
@@ -87,6 +109,7 @@ export function leFicha(valor: unknown): Ficha | null {
     papel: PAPEIS.some(({ k }) => k === lido.papel) ? texto(lido.papel) : nova.papel,
     motivacao: texto(lido.motivacao),
     evolucoes: texto(lido.evolucoes),
+    ...(numero(lido.evol, 99) ? { evol: numero(lido.evol, 99) } : {}),
     carne: atributo('carne'),
     forca: atributo('forca'),
     fuga: atributo('fuga'),
@@ -100,9 +123,10 @@ export function leFicha(valor: unknown): Ficha | null {
     estresse: Object.fromEntries(
       REGIOES.map(([k]) => {
         const regiao = solto(estresse[k]);
-        const m = numero(regiao.m, 99);
         // A página mostrava dois estágios antes; hoje, qualquer um é o membro perdido.
         const stage = k !== 'torso' && numero(regiao.stage, 9) > 0 ? 1 : 0;
+        const protese = k !== 'torso' && !stage && texto(pros[k]);
+        const m = protese ? PE_DA_PROTESE : numero(regiao.m, 99);
         return [k, { m, c: numero(regiao.c, m), stage }];
       }),
     ) as Record<Regiao, Estresse>,
@@ -114,8 +138,10 @@ export function leFicha(valor: unknown): Ficha | null {
       MEMBROS.filter((k) => texto(pros[k])).map((k) => [k, texto(pros[k], 120)]),
     ),
     habil: soltos(lido.habil).map((item) => ({ n: texto(item.n, 120), e: texto(item.e, 2000) })),
+    ...leEscolhas(lido),
     inv: soltos(lido.inv).map((item) => {
       const dm = numero(item.dm, 99);
+      const em = MEMBROS.find((k) => k === item.em);
       return itemNovo({
         n: texto(item.n, 120),
         t: numero(item.t, 99),
@@ -125,6 +151,8 @@ export function leFicha(valor: unknown): Ficha | null {
         dm,
         dc: item.dc === null || item.dc === undefined ? dm : numero(item.dc, dm),
         pros: item.pros === true,
+        ...(em && texto(pros[em]) ? { em } : {}),
+        ...(item.amparo === true && dm > 0 ? { amparo: true } : {}),
       });
     }),
     foa: numero(lido.foa, 3),

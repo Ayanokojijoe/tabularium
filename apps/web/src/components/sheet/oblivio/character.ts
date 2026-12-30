@@ -21,7 +21,7 @@ export function commonValues(sheet: Ficha): Changes {
     protecao: clamp(sums.protecao),
     coragem: clamp(sums.coragem),
     velocidade: clamp(sums.velocidade),
-    estresse: { current: clamp(sums.pe, 999), max: clamp(sums.limite, 999) },
+    estresse: { current: clamp(sums.pe, 999), max: clamp(sums.total, 999) },
     pa: { current: clamp(sheet.pa.c), max: clamp(sheet.pa.m) },
   };
 }

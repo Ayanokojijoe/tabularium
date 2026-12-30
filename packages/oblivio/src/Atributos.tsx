@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ATRIBUTOS, PONTOS_DE_ATRIBUTO } from './regras';
+import { ATRIBUTOS } from './regras';
 import { Cartao, Desenho, Numero, useFicha } from './ui';
 
 const Aspecto = ({
@@ -99,8 +99,8 @@ export function AtributosEAspectos() {
       </div>
       <div className="hint z">
         Distribuídos:{' '}
-        <span className={c.pontos === PONTOS_DE_ATRIBUTO ? 'badge' : 'warn'}>{c.pontos}</span> /{' '}
-        {PONTOS_DE_ATRIBUTO}
+        <span className={c.pontos === c.pontosTotais ? 'badge' : 'warn'}>{c.pontos}</span> /{' '}
+        {c.pontosTotais}
       </div>
     </Cartao>
   );

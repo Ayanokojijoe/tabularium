@@ -1,5 +1,5 @@
 /* As regras que a folha mostra: conhecimentos, ações, fardos e mazelas. */
-import type { Conhecimento, Marca } from './tipos';
+import type { Conhecimento, Habilidade, Marca } from './tipos';
 
 export const CONHECIMENTOS: readonly Conhecimento[] = [
   {
@@ -208,3 +208,25 @@ export const MAZELAS: readonly Marca[] = [
     x: 'Proteção zerada; não gasta PA no próximo turno e falha testes que faria. Remove: ao fim do próximo turno.',
   },
 ];
+
+/** A Persona que não tem o corpo todo escolhe uma destas. */
+export const MENOS_REGIOES: readonly Habilidade[] = [
+  [
+    'Adaptação (1PA)',
+    'reduz a dificuldade de um Teste de Combate ou Conhecimento que use seu corpo (Coesão Narrativa).',
+  ],
+  [
+    'Cálculo Defensivo (Passivo)',
+    '+1 de Proteção máxima para cada região abaixo de 5 que você não possua.',
+  ],
+  [
+    'Outra Vez (Passivo)',
+    'pode arriscar a mesma região várias vezes em Testes de Combate (máx. 5 arriscadas no total).',
+  ],
+  [
+    'Amparo (Passivo)',
+    'um dos seus equipamentos vira uma região do corpo: não ocupa espaço, pode ser arriscado e sofre Estresse até o limite dele, quando é destruído.',
+  ],
+];
+export const PROTESE =
+  'Aguenta 5 de Estresse, e ele só sai com Kit de Ferramentas ou habilidade. É destruída após 3 Falhas Extremas (o Kit reduz as falhas). Aceita 1 Modificação.';

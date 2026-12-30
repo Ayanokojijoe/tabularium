@@ -29,7 +29,7 @@ export function OblivioTable({
   campaign: Campaign;
   open?: 'am' | 'ce';
 }) {
-  const { session } = useServices();
+  const { session, diceTable } = useServices();
   const live = useLiveSession();
   const [made, saveMade] = useMade();
   const [table, saveTable] = useGameMasterTable(campaign.id);
@@ -151,6 +151,7 @@ export function OblivioTable({
         criado: made,
         aoCriar: saveMade,
         aoRolar: roll,
+        fechaDados: () => diceTable.close(),
         mostravel: active,
         inicio: open,
       }}

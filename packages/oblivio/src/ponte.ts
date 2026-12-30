@@ -13,6 +13,8 @@ export interface PalcoDaFicha {
 }
 export interface PonteDaFicha {
   aoRolar?: ((rolagem: Rolagem) => void) | undefined;
+  /** Fecha a mesa de dados do app, que cobriria os alvos no palco. */
+  fechaDados?: (() => void) | undefined;
   voltar?: ReactNode;
   ferramentas?: ReactNode;
   menu?: ReactNode;
@@ -28,6 +30,8 @@ export interface PonteDaFicha {
 
 export interface PonteDaMesa {
   aoRolar?: ((rolagem: Rolagem) => void) | undefined;
+  /** Fecha a mesa de dados do app, que cobriria os alvos no palco. */
+  fechaDados?: (() => void) | undefined;
   criado: Criado;
   aoCriar: (criado: Criado) => void;
   mesa: Mesa;

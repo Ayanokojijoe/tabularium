@@ -1,9 +1,9 @@
 /* As rolagens: o teste, o combate e o dano, com forçar e comprar sucesso. */
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { dado, NIVEIS, nivelDoTeste, rolaFormula, type Rolada } from './dados';
-import { comPe, contas, NOME_DA_REGIAO, perdeu, REGIOES } from './regras';
+import { comPe, contas, NOME_DA_REGIAO, partesDe } from './regras';
 import type { DaFicha } from './ui';
-import type { Regiao, Rolagem as DaMesa, Zona } from './tipos';
+import type { Parte, Rolagem as DaMesa, Zona } from './tipos';
 
 /** De quem é a rolagem: a ficha que sofre o preço de forçar e que gasta Coragem. */
 type Dona = Pick<DaFicha, 's' | 'up'>;
@@ -13,7 +13,7 @@ interface UmDado {
   f?: number;
   /** Virou Sucesso Regular com Coragem. */
   pago?: boolean;
-  regiao?: Regiao;
+  regiao?: Parte;
 }
 /** Em quem o Teste de Combate acerta. */
 interface Alvo {
@@ -26,6 +26,8 @@ interface Teste {
   n: string;
   zona: Zona;
   esp: boolean;
+  /** Soma além da especialidade. */
+  mais?: number;
   /** Teste de Combate: um dado para cada região arriscada. */
   combate?: boolean;
   ds: UmDado[];
@@ -42,8 +44,9 @@ interface Solto {
   rolada: Rolada;
 }
 interface DaRolagem {
-  testa: (teste: Pick<Teste, 'n' | 'zona' | 'esp' | 'dona'>) => void;
-  combate: (regioes: Regiao[], esp: boolean, dona: Dona, alvo?: Alvo) => void;
+  fechaDados?: (() => void) | undefined;
+  testa: (teste: Pick<Teste, 'n' | 'zona' | 'esp' | 'mais' | 'dona'>) => void;
+  combate: (regioes: Parte[], esp: boolean, dona: Dona, alvo?: Alvo) => void;
   /** Rola uma fórmula e devolve o total. */
   solta: (nome: string, formula: string) => number;
 }
@@ -56,8 +59,9 @@ export const useRolagem = () => {
 };
 
 let contador = 0;
-const somaDe = ({ esp }: Pick<Teste, 'esp'>, { f = 0 }: UmDado) => (esp ? 2 : 0) + f;
-const nivelDe = (teste: Pick<Teste, 'esp' | 'zona'>, um: UmDado) =>
+const somaDe = ({ esp, mais = 0 }: Pick<Teste, 'esp' | 'mais'>, { f = 0 }: UmDado) =>
+  (esp ? 2 : 0) + mais + f;
+const nivelDe = (teste: Pick<Teste, 'esp' | 'mais' | 'zona'>, um: UmDado) =>
   um.pago ? 2 : nivelDoTeste(um.r, somaDe(teste, um), teste.zona);
 /** Quanto o Teste de Combate tira de Proteção, e o PE de cada região que falhou. */
 const saldo = (teste: Teste) => {
@@ -72,8 +76,10 @@ const saldo = (teste: Teste) => {
 export function Rolagem({
   children,
   avisa,
+  fechaDados,
 }: {
   children: ReactNode;
+  fechaDados?: (() => void) | undefined;
   avisa?: ((rolagem: DaMesa) => void) | undefined;
 }) {
   const [teste, setTeste] = useState<Teste | null>(null);
@@ -98,7 +104,7 @@ export function Rolagem({
     avisa?.({
       titulo: `${novo.n}${sufixo}: ${NIVEIS[nivelDe(novo, um)].toLowerCase()}`,
       dados: [{ faces: 20, valor: um.r }, ...(um.f ? [{ faces: 4, valor: um.f }] : [])],
-      soma: novo.esp ? 2 : 0,
+      soma: (novo.esp ? 2 : 0) + (novo.mais ?? 0),
     });
   };
   const testa: DaRolagem['testa'] = (pedido) => {
@@ -146,7 +152,7 @@ export function Rolagem({
     }));
 
   return (
-    <Contexto.Provider value={{ testa, combate, solta }}>
+    <Contexto.Provider value={{ testa, combate, solta, fechaDados }}>
       {children}
       {solto && (
         <div key={solto.id} className="saida" role="status">
@@ -217,20 +223,18 @@ export function Rolagem({
             {teste.preco && teste.dona && (
               <div className="linha">
                 <span>Forçar custou {teste.preco} PE. Onde?</span>
-                {REGIOES.filter(([k]) => teste.dona && !perdeu(teste.dona.s, k)).map(
-                  ([k, , curto]) => (
-                    <button
-                      key={k}
-                      className="espb largo"
-                      onClick={() => {
-                        teste.dona?.up('forcar', (antes) => comPe(antes, k, teste.preco ?? 0));
-                        setTeste({ ...teste, preco: 0 });
-                      }}
-                    >
-                      {curto}
-                    </button>
-                  ),
-                )}
+                {partesDe(teste.dona.s).map(({ k, curto }) => (
+                  <button
+                    key={k}
+                    className="espb largo"
+                    onClick={() => {
+                      teste.dona?.up('forcar', (antes) => comPe(antes, k, teste.preco ?? 0));
+                      setTeste({ ...teste, preco: 0 });
+                    }}
+                  >
+                    {curto}
+                  </button>
+                ))}
               </div>
             )}
             {teste.combate && (

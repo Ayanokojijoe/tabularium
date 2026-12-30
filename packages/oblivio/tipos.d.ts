@@ -27,9 +27,9 @@ export interface Contas {
   protecao: number;
   coragem: number;
   velocidade: number;
-  /** Os Pontos de Estresse sofridos e o limite. */
+  /** Os Pontos de Estresse sofridos, e quanto o corpo todo aguenta. */
   pe: number;
-  limite: number;
+  total: number;
 }
 export declare const NADA_CRIADO: Criado;
 export declare function fichaNova(): Ficha;

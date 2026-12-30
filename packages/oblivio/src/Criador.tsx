@@ -1,19 +1,26 @@
 /* O guia: monta a Persona passo a passo, já mudando a ficha. */
 import { useState } from 'react';
 import { MOTIVACOES, PAPEIS } from './papeis';
+import { Companhia } from './Acoes';
+import { Amparo, Protese } from './Corpo';
+import { comKit, kitDe } from './kit';
 import {
   ATRIBUTOS,
   comLimite,
+  deCarne,
+  devolveMembro,
   divideLimite,
+  MEMBROS,
   NOME_DA_REGIAO,
+  perdeMembro,
   perdeu,
-  PONTOS_DE_ATRIBUTO,
   REGIOES,
+  semItem,
 } from './regras';
 import { Catalogo } from './Catalogo';
 import { CartaoDoPapel, SobreOPapel } from './TelaDePapeis';
-import { CONHECIMENTOS } from './textos';
-import { Campo, Cartao, Conta, Desenho, Texto, useFicha } from './ui';
+import { CONHECIMENTOS, MENOS_REGIOES } from './textos';
+import { Campo, Cartao, Conta, Desenho, Texto, useFicha, usePalco } from './ui';
 
 const PASSOS = [
   'Papel',
@@ -27,6 +34,9 @@ const PASSOS = [
 
 export function Criador({ fim }: { fim: () => void }) {
   const { s, c, up } = useFicha();
+  const { open } = usePalco();
+  const unicas = c.papel.un.filter(([nome]) => s.habsel[nome]).length;
+  const incompleta = MEMBROS.some((k) => !deCarne(s, k));
   const [passo, setPasso] = useState(0);
   const doPapel = c.papel.esp;
   const marcados = CONHECIMENTOS.filter(({ k }) => s.conh[k]).length;
@@ -34,11 +44,11 @@ export function Criador({ fim }: { fim: () => void }) {
   const falta = [
     '',
     s.nome.trim() ? '' : 'Falta o nome.',
-    c.pontos === PONTOS_DE_ATRIBUTO
+    c.pontos === c.pontosTotais
       ? ''
-      : c.pontos < PONTOS_DE_ATRIBUTO
-        ? `Faltam ${PONTOS_DE_ATRIBUTO - c.pontos} pontos.`
-        : `Passou ${c.pontos - PONTOS_DE_ATRIBUTO} pontos.`,
+      : c.pontos < c.pontosTotais
+        ? `Faltam ${c.pontosTotais - c.pontos} pontos.`
+        : `Passou ${c.pontos - c.pontosTotais} pontos.`,
     marcados === c.especialidades
       ? ''
       : marcados < c.especialidades
@@ -125,9 +135,9 @@ export function Criador({ fim }: { fim: () => void }) {
           {passo === 2 && (
             <>
               <p className="texto">
-                {PONTOS_DE_ATRIBUTO} pontos para dividir. Restam{' '}
-                <b className={c.pontos > PONTOS_DE_ATRIBUTO ? 'warn' : 'badge'}>
-                  {PONTOS_DE_ATRIBUTO - c.pontos}
+                {c.pontosTotais} pontos para dividir. Restam{' '}
+                <b className={c.pontos > c.pontosTotais ? 'warn' : 'badge'}>
+                  {c.pontosTotais - c.pontos}
                 </b>
                 .
               </p>
@@ -142,7 +152,7 @@ export function Criador({ fim }: { fim: () => void }) {
                       <Conta
                         l={nome}
                         v={s[chave]}
-                        max={s[chave] + Math.max(0, PONTOS_DE_ATRIBUTO - c.pontos)}
+                        max={s[chave] + Math.max(0, c.pontosTotais - c.pontos)}
                         on={(valor) =>
                           up(`campo ${chave}`, (antes) => ({ ...antes, [chave]: valor }))
                         }
@@ -210,7 +220,8 @@ export function Criador({ fim }: { fim: () => void }) {
           {passo === 4 && (
             <>
               <p className="texto">
-                Você já tem <b>{c.papel.ini[0]}</b>. Marque com que Habilidade Única começa.
+                Você já tem <b>{c.papel.ini[0]}</b>. Escolha <b>uma</b> Habilidade Única para
+                começar. As outras vêm com as Evoluções das Missões, no botão Evoluir da folha.
               </p>
               <div className="duas">
                 {c.papel.un.map(([nome, texto]) => (
@@ -221,7 +232,11 @@ export function Criador({ fim }: { fim: () => void }) {
                     onClick={() =>
                       up('hab', (antes) => ({
                         ...antes,
-                        habsel: { ...antes.habsel, [nome]: !antes.habsel[nome] },
+                        // Uma troca a outra. Quem já evoluiu e tem várias marca à vontade.
+                        habsel:
+                          unicas > 1
+                            ? { ...antes.habsel, [nome]: !antes.habsel[nome] }
+                            : { [nome]: !antes.habsel[nome] },
                       }))
                     }
                   >
@@ -230,16 +245,23 @@ export function Criador({ fim }: { fim: () => void }) {
                   </button>
                 ))}
               </div>
+              {s.papel === 'quem_comanda' && (
+                <>
+                  <div className="sub">Como é a sua Companhia?</div>
+                  <Companhia />
+                </>
+              )}
             </>
           )}
           {passo === 5 && (
             <>
               <p className="texto">
                 O limite é <b className="badge">{c.limite}</b> ({c.papel.lim} do Papel + Carne ou
-                Determinação). Divida pelas regiões do corpo. Distribuídos: {c.distribuido}.
+                Determinação{c.aprimorado > 0 && ` + ${c.aprimorado} de Aprimoramento`}). Divida
+                pelas regiões do corpo. Distribuídos: {c.distribuido}.
               </p>
               <div className="grid estreito">
-                {REGIOES.filter(([k]) => !perdeu(s, k)).map(([k]) => (
+                {REGIOES.filter(([k]) => deCarne(s, k)).map(([k]) => (
                   <div key={k} className="attr">
                     <Desenho n={`it_${k}`} className="aicon" />
                     <span className="nm">{NOME_DA_REGIAO[k]}</span>
@@ -254,6 +276,81 @@ export function Criador({ fim }: { fim: () => void }) {
                   Dividir por igual
                 </button>
               </div>
+              <div className="sub">Começa sem algum membro?</div>
+              <p className="texto fraco">
+                O limite do membro que falta vai para o resto do corpo. A prótese tem o dela, de 5.
+              </p>
+              <div className="grid estreito">
+                {MEMBROS.map((k) => {
+                  const falta = perdeu(s, k);
+                  const protese = s.pros[k];
+                  return (
+                    <div key={k} className="attr" role="group" aria-label={NOME_DA_REGIAO[k]}>
+                      <Desenho n={protese ? `it_pros_${k}` : `it_${k}`} className="aicon" />
+                      <span className="nm">
+                        {NOME_DA_REGIAO[k]}
+                        {protese && <span className="fraco"> {protese}</span>}
+                      </span>
+                      <span className="linha">
+                        <button
+                          className={`espb largo${!falta && !protese ? ' on' : ''}`}
+                          aria-pressed={!falta && !protese}
+                          onClick={() =>
+                            deCarne(s, k) || up('membro', (antes) => devolveMembro(antes, k))
+                          }
+                        >
+                          Tem
+                        </button>
+                        <button
+                          className={`espb largo${falta ? ' on' : ''}`}
+                          aria-pressed={falta}
+                          onClick={() => falta || up('membro', (antes) => perdeMembro(antes, k))}
+                        >
+                          Perdeu
+                        </button>
+                        <button
+                          className={`espb largo${protese ? ' on' : ''}`}
+                          aria-pressed={!!protese}
+                          onClick={() => open(<Protese k={k} />)}
+                        >
+                          Prótese
+                        </button>
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              {incompleta && (
+                <>
+                  <div className="sub">Com menos regiões, escolha uma habilidade</div>
+                  <div className="duas">
+                    {MENOS_REGIOES.map(([nome, texto]) => {
+                      const tem = s.habil.some(({ n }) => n === nome);
+                      return (
+                        <button
+                          key={nome}
+                          className={`escolha${tem ? ' on' : ''}`}
+                          aria-pressed={tem}
+                          onClick={() =>
+                            up('hab', (antes) => ({
+                              ...antes,
+                              habil: [
+                                ...antes.habil.filter(
+                                  ({ n }) => !MENOS_REGIOES.some(([cada]) => cada === n),
+                                ),
+                                ...(tem ? [] : [{ n: nome, e: texto }]),
+                              ],
+                            }))
+                          }
+                        >
+                          <b>{nome}</b>
+                          <span>{texto}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
             </>
           )}
           {passo === 6 && (
@@ -262,6 +359,19 @@ export function Criador({ fim }: { fim: () => void }) {
                 O “+” põe na mochila. Espaços: {c.usados} de {c.espacos}. Combine com Quem Narra o
                 que a Persona leva.
               </p>
+              <div className="linha">
+                <button
+                  className="tbtn forte"
+                  disabled={kitDe(s.papel).every((nome) => s.inv.some(({ n }) => n === nome))}
+                  onClick={() => up('item', comKit)}
+                >
+                  Pegar o kit de {c.papel.n}
+                </button>
+                <span className="fraco">
+                  Sugestão da ficha, não do livro: {kitDe(s.papel).join(', ')}.
+                </span>
+              </div>
+              <Amparo />
               {s.inv.length > 0 && (
                 <div className="linha">
                   {s.inv.map((item, i) => (
@@ -269,12 +379,7 @@ export function Criador({ fim }: { fim: () => void }) {
                       key={i}
                       className="espb largo"
                       aria-label={`Tirar da mochila: ${item.n}`}
-                      onClick={() =>
-                        up('item', (antes) => ({
-                          ...antes,
-                          inv: antes.inv.filter((_, j) => j !== i),
-                        }))
-                      }
+                      onClick={() => up('item', (antes) => semItem(antes, i))}
                     >
                       {item.n} ✕
                     </button>

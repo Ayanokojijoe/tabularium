@@ -29,10 +29,10 @@ import {
 } from './Golpes';
 import type { MudaFicha, MudaMesa } from './Mestre';
 import { CENARIOS, Palco, Passos } from './Palco';
-import { comPe, novoId, perdeu, REGIOES } from './regras';
+import { comPe, novoId, partesDe } from './regras';
 import { useRolagem } from './Rolagem';
 import { MAZELAS } from './textos';
-import type { DaMesa, Ficha, Figurante, Mesa, NaCena, Regiao } from './tipos';
+import type { DaMesa, Ficha, Figurante, Mesa, NaCena, Parte } from './tipos';
 import { Dobra, Numero, Texto, usePalco } from './ui';
 
 const ORDENS = [
@@ -62,10 +62,14 @@ export function Cena({
   poe: (id: string, f: Ficha) => void;
 }) {
   const { open, hb, setHb, toast } = usePalco();
-  const { combate, solta } = useRolagem();
+  const { combate, solta, fechaDados } = useRolagem();
   const [nome, setNome] = useState('');
   const [sel, setSel] = useState('');
   const [golpe, setGolpe] = useState<Golpe | null>(null);
+  const arma = (novo: Golpe | null) => {
+    setGolpe(novo);
+    if (novo) fechaDados?.();
+  };
   /** Em quem o golpe caiu, e o PE já rolado. */
   const [caiu, setCaiu] = useState<{ golpe: Golpe; para: string; pe?: number } | null>(null);
   const todas = [...fichas, ...hb.fi];
@@ -281,7 +285,7 @@ export function Cena({
                   id={escolhido.id}
                   f={donaDe(escolhido)!}
                   golpe={golpe}
-                  arma={setGolpe}
+                  arma={arma}
                 />
               ) : escolhido.b ? (
                 <AcoesDaAmeaca
@@ -289,7 +293,7 @@ export function Cena({
                   b={escolhido.b}
                   golpe={golpe}
                   arma={(novo) => {
-                    setGolpe(novo);
+                    arma(novo);
                     // Sem alvo no palco: só rola.
                     if (novo && !figurante.lugar) toast('Está na reserva: ponha no palco antes.');
                   }}
@@ -586,7 +590,7 @@ function Medidor({
   mudaFicha: (ficha: Ficha) => void;
 }) {
   const [quanto, setQuanto] = useState(0);
-  const [regiao, setRegiao] = useState<Regiao>('torso');
+  const [regiao, setRegiao] = useState<Parte>('torso');
   const aplica = (pe: number) => {
     if (f) mudaFicha(comPe(f, regiao, pe));
     else muda({ pe: Math.max(0, Math.min(p.lim, p.pe + pe)) });
@@ -638,11 +642,11 @@ function Medidor({
             className="curto"
             aria-label={`Região de ${p.n}`}
             value={regiao}
-            onChange={(evento) => setRegiao(evento.target.value as Regiao)}
+            onChange={(evento) => setRegiao(evento.target.value as Parte)}
           >
-            {REGIOES.filter(([k]) => !perdeu(f, k)).map(([k, , curto]) => (
+            {partesDe(f).map(({ k, curto, c, m }) => (
               <option key={k} value={k}>
-                {curto} {f.estresse[k].c}/{f.estresse[k].m}
+                {curto} {c}/{m}
               </option>
             ))}
           </select>

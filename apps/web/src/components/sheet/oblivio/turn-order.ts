@@ -23,7 +23,7 @@ export function trackerOf(
   const combatants = present.map(({ one, sheet }, place): Combatant => {
     const seat = seats.find(({ sheetId }) => sheetId === one.ficha);
     const sums = sheet && contas(sheet);
-    const max = Math.max(1, Math.min(CREATURE_HP_MAX, sums?.limite ?? one.lim));
+    const max = Math.max(1, Math.min(CREATURE_HP_MAX, sums?.total ?? one.lim));
     const left = Math.max(0, max - (sums?.pe ?? one.pe));
     return {
       id: seat?.sheetId ?? one.id,

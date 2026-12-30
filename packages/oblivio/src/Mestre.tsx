@@ -6,6 +6,7 @@ import { Cena } from './MesaDaCena';
 import { daAmeaca, daFicha, mudaCena } from './cena';
 import { confirma } from './Confirmacao';
 import { Escudo } from './Escudo';
+import { MissaoConcluida } from './Evoluir';
 import { GeradorDeAmeaca, GeradorDePersona } from './Geradores';
 import { emTexto, leArquivo } from './guarda';
 import { contas, novoId } from './regras';
@@ -85,6 +86,14 @@ export function MesaDeQuemNarra({
                 onClick={() => open(<GeradorDePersona abre={abre} poe={poeFicha} />)}
               >
                 Gerar NPC
+              </button>
+              <button
+                className="tbtn forte"
+                onClick={() =>
+                  open(<MissaoConcluida fichas={fichas} aoMudarFicha={aoMudarFicha} />)
+                }
+              >
+                Missão concluída
               </button>
             </>
           }
@@ -166,7 +175,7 @@ function Personas({
                 <b>{nome}</b>
                 <small className="grau">{c.papel.n}</small>
                 <small>
-                  Estresse {c.pe}/{c.limite} · Proteção {c.protecao}
+                  Estresse {c.pe}/{c.total} · Proteção {c.protecao}
                 </small>
                 <span className="linha">
                   <button className="espb largo forte" onClick={() => abre(id)}>

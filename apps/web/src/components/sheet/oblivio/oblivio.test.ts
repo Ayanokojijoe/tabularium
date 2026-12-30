@@ -2,6 +2,7 @@ import { emTexto, fichaNova, leMesa, type Ficha, type Mesa } from '@tabula/obliv
 import {
   compileTemplate,
   createSheet,
+  StageSchema,
   TrackerSchema,
   type SheetValues,
   type SystemTemplate,
@@ -11,6 +12,7 @@ import template from '../../../../../../packages/templates/community/oblivio.jso
 import { SHEET_FIELDS } from '../saved-sheet';
 import { SheetMemory } from './memory';
 import { changesOf } from './saving';
+import { playOf, sceneOf, stageOf } from './stage';
 import { followTracker, trackerOf } from './turn-order';
 
 const compiled = (() => {
@@ -106,5 +108,47 @@ describe('a ordem que os jogadores veem', () => {
     expect(
       followTracker(table, { ...tracker, activeId: 'sheet-1', round: 2 }, sheets, seats),
     ).toMatchObject({ vez: 1, rod: 2 });
+  });
+});
+
+describe('o palco que vai para a mesa', () => {
+  const picture = 'data:image/webp;base64,UklGRg';
+  const table: Mesa = {
+    ...leMesa({
+      ps: [
+        { id: 'p', n: 'Ísis', ficha: 's', pe: 0, lim: 8, prot: 2, protM: 2, pa: 3, paM: 5 },
+        { id: 'r', n: 'Rato', b: 'x-rato-cego', pe: 3, lim: 4, prot: 7, protM: 7, pa: 5, paM: 5 },
+      ],
+      rod: 2,
+      vez: 1,
+      fundo: 'tunel',
+    }),
+    vis: true,
+  };
+  const sheets = [{ id: 's', f: { ...isis, corpo: picture } }];
+  const shown = stageOf(table, sheets, [], [{ sheetId: 's' }]);
+
+  it('leva os números das Personas e só o estado das Ameaças', () => {
+    expect(StageSchema.safeParse(shown?.stage).success).toBe(true);
+    const [player, rat] = shown?.stage.figures ?? [];
+    expect(player).toMatchObject({ side: 0, place: 1, sheetId: 's', stress: { value: 2, max: 8 } });
+    expect(rat).toMatchObject({ side: 1, place: 1, condition: 'muito-ferida', open: false });
+    expect(JSON.stringify(rat)).not.toMatch(/stress|armor|points|\b7\b/);
+    expect([...(shown?.pictures ?? [])]).toEqual([['p', picture]]);
+    expect(stageOf({ ...table, vis: false }, sheets, [], [])).toBeNull();
+  });
+
+  it('na folha de quem joga, volta a ser a cena', () => {
+    if (!shown) throw new Error('sem palco');
+    const scene = sceneOf(shown.stage, shown.pictures);
+    expect(scene).toMatchObject({ rod: 2, vez: 'r', fundo: 'tunel' });
+    expect(scene.quem[0]).toMatchObject({ n: 'Ísis', ficha: 's', corpo: picture, lugar: 1 });
+    expect(scene.quem[1]?.estado?.x).toBe('Muito ferida');
+    expect(playOf({ kind: 'ferir', to: 'r', armor: 1, damage: 4 })).toEqual({
+      t: 'ferir',
+      para: 'r',
+      prot: 1,
+      pe: 4,
+    });
   });
 });

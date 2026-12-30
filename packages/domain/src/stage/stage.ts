@@ -1,0 +1,89 @@
+import { z } from 'zod';
+import { WOUND_CONDITIONS } from '../bestiary/schema';
+import { COMBATANT_LIMIT } from '../initiative/tracker';
+import { embeddedImageSchema } from '../image/embedded';
+import { IdSchema, LabelSchema } from '../schema/primitives';
+
+/*
+ * O palco: o combate visto de lado, em sistemas que lutam em duas fileiras, com lugares fixos. Quem
+ * o arruma é o Mestre. Os jogadores recebem os números dos personagens e, das criaturas, só o
+ * estado aproximado.
+ */
+
+/** Lugares de cada lado. O 1 é o da frente. */
+export const STAGE_PLACES = 4;
+
+const PlaceSchema = z.number().int().min(1).max(STAGE_PLACES);
+const AmountSchema = z.number().int().min(0).max(999);
+const MeterSchema = z.object({ value: AmountSchema, max: AmountSchema });
+
+const StageFigureSchema = z.object({
+  id: IdSchema,
+  name: LabelSchema,
+  /** 0: o lado dos personagens. */
+  side: z.union([z.literal(0), z.literal(1)]),
+  /** Ausente: está na reserva, fora dos lugares. */
+  place: PlaceSchema.optional(),
+  /** A silhueta, pelo nome que o sistema dá a ela, e a cor. */
+  icon: z.string().max(40),
+  color: z.string().regex(/^#[0-9a-f]{6}$/i),
+  /** A imagem olha para o outro lado. */
+  flipped: z.boolean().optional(),
+  /** Do jogador: assim ele reconhece o personagem dele. */
+  sheetId: IdSchema.optional(),
+  /** Só dos personagens. */
+  stress: MeterSchema.optional(),
+  armor: MeterSchema.optional(),
+  points: MeterSchema.optional(),
+  /** Das criaturas, no lugar do número. */
+  condition: z.enum(WOUND_CONDITIONS).optional(),
+  /** Sem proteção: o próximo golpe fere. */
+  open: z.boolean().optional(),
+  down: z.boolean().optional(),
+  /** As condições de cada um, à vista da mesa. */
+  marks: z.array(z.string().max(40)).max(20),
+});
+export type StageFigure = z.infer<typeof StageFigureSchema>;
+
+export const StageSchema = z.object({
+  /** 0: ainda não começou. */
+  round: z.number().int().min(0).max(9999),
+  activeId: IdSchema.nullable(),
+  /** O cenário, pelo nome que o sistema dá a ele. */
+  backdrop: z.string().max(40),
+  /** Na ordem em que agem. */
+  figures: z.array(StageFigureSchema).max(COMBATANT_LIMIT),
+  /** O que acabou de acontecer. O número muda a cada golpe. */
+  beat: z
+    .object({
+      n: z.number().int().min(0),
+      from: IdSchema.optional(),
+      to: IdSchema.optional(),
+      text: z.string().max(60),
+      kind: z.enum(['dano', 'protecao', 'cura', 'nada']),
+    })
+    .optional(),
+});
+export type Stage = z.infer<typeof StageSchema>;
+
+/** A imagem do cenário. As das figuras vão pelo `id` de cada uma. */
+export const BACKDROP_PICTURE = 'cenario';
+/** As imagens do palco vão uma a uma, e só quando mudam. */
+export const StagePictureSchema = z.object({
+  id: IdSchema,
+  src: embeddedImageSchema({ maxChars: 300_000, maxSide: 4096 }).shape.src.nullable(),
+});
+export type StagePicture = z.infer<typeof StagePictureSchema>;
+
+/** O que um jogador faz com o personagem dele no palco. */
+export const StageActionSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('mover'), place: PlaceSchema }),
+  z.object({
+    kind: z.literal('ferir'),
+    to: IdSchema,
+    /** Quanto tira da proteção e quanto causa de dano. */
+    armor: AmountSchema,
+    damage: AmountSchema,
+  }),
+]);
+export type StageAction = z.infer<typeof StageActionSchema>;

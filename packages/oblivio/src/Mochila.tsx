@@ -1,10 +1,10 @@
 import { useRef, useState, type CSSProperties } from 'react';
 import { leRetrato, porque } from './arquivos';
-import { EQUIPAMENTOS, MODIFICACOES } from './equipamento';
+import { JanelaDoCatalogo } from './Catalogo';
 import { figuraDoItem } from './imagens';
-import { doCatalogo, itemNovo, quebrado } from './regras';
+import { itemNovo, quebrado } from './regras';
 import type { Item } from './tipos';
-import { Area, Desenho, Dobra, Janela, Numero, Texto, useFicha, usePalco } from './ui';
+import { Area, Janela, Numero, Texto, useFicha, usePalco } from './ui';
 
 const fundo = ({ img }: Item): CSSProperties | undefined =>
   img ? { backgroundImage: `url("${figuraDoItem(img)}")` } : undefined;
@@ -247,56 +247,9 @@ export function Mochila() {
           </button>
         </>
       )}
-      <Dobra t="Catálogo de Equipamentos" className="solta">
-        <Catalogo />
-      </Dobra>
-    </>
-  );
-}
-
-export function Catalogo() {
-  const { poe } = useItens();
-  const { toast } = usePalco();
-  return (
-    <>
-      {EQUIPAMENTOS.map(([grupo, itens]) => (
-        <div key={grupo}>
-          <div className="eqgrp">{grupo}</div>
-          {itens.map((item) => (
-            <div key={item.n} className="eqrow">
-              <Desenho n={item.img} className="eqic" />
-              <button
-                className="eqadd"
-                aria-label={`Pôr na mochila: ${item.n}`}
-                onClick={() => {
-                  poe(doCatalogo(item));
-                  toast(`${item.n} na mochila`);
-                }}
-              >
-                +
-              </button>
-              <div className="eqinfo">
-                <div className="eqn">
-                  {item.n} <span className="eqsp">({item.esp} esp)</span>
-                </div>
-                <div className="eqst">{item.st}</div>
-                <div className="eqef">{item.ef}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-      ))}
-      <div className="eqgrp">
-        Modificações · +1 esp cada (limite: Consum. 1 · Leves 2 · Médios 3 · Pesados 4)
-      </div>
-      {MODIFICACOES.map(({ n, em, ef, img }) => (
-        <div key={n} className="eqmodrow">
-          <Desenho n={img} className="eqic" />
-          <div className="eqmod">
-            <b>{n}</b> <span className="fraco">({em})</span> — {ef}
-          </div>
-        </div>
-      ))}
+      <button className="tbtn abreCatalogo" onClick={() => open(<JanelaDoCatalogo />)}>
+        Abrir o catálogo de equipamentos
+      </button>
     </>
   );
 }

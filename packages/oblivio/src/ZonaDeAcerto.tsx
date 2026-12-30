@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { faixas, NIVEIS, ZONAS } from './dados';
-import { contas, danoDoItem, NOME_DA_REGIAO, perdeu, quebrado, REGIOES } from './regras';
+import { armasDe, danoDoItem, NOME_DA_REGIAO, perdeu, REGIOES } from './regras';
 import { useRolagem } from './Rolagem';
-import type { Regiao } from './tipos';
+import type { Ficha, Regiao } from './tipos';
 import { Cartao, useFicha } from './ui';
 
 export function ZonaDeAcerto() {
@@ -45,46 +45,55 @@ export function ZonaDeAcerto() {
   );
 }
 
-/** Escolhe as regiões a arriscar, rola tudo de uma vez e rola o dano. */
-function TesteDeCombate() {
-  const ficha = useFicha();
-  const { s, c } = ficha;
-  const { combate, solta } = useRolagem();
+/** As regiões que a Persona arrisca num Teste de Combate, e o +2. */
+export function useArriscar(s: Ficha) {
   const [escolhidas, setEscolhidas] = useState<Regiao[]>(['bdir', 'besq']);
   const [esp, setEsp] = useState(false);
   const pode = (k: Regiao) =>
     !perdeu(s, k) && !(s.estresse[k].m > 0 && s.estresse[k].c >= s.estresse[k].m);
   const arriscadas = REGIOES.map(([k]) => k).filter((k) => escolhidas.includes(k) && pode(k));
-  const armas = s.inv.filter((item) => item.eq && !quebrado(item) && danoDoItem(item));
+  const botoes = (
+    <div className="linha" role="group" aria-label="Regiões a arriscar">
+      {REGIOES.map(([k, , curto]) => (
+        <button
+          key={k}
+          className={`espb largo${arriscadas.includes(k) ? ' on' : ''}`}
+          aria-pressed={arriscadas.includes(k)}
+          aria-label={`Arriscar: ${NOME_DA_REGIAO[k]}`}
+          disabled={!pode(k)}
+          onClick={() =>
+            setEscolhidas((antes) =>
+              antes.includes(k) ? antes.filter((cada) => cada !== k) : [...antes, k],
+            )
+          }
+        >
+          {curto}
+        </button>
+      ))}
+      <button
+        className={`espb largo${esp ? ' on' : ''}`}
+        aria-pressed={esp}
+        title="Soma 2 em cada dado"
+        onClick={() => setEsp(!esp)}
+      >
+        +2
+      </button>
+    </div>
+  );
+  return { arriscadas, esp, botoes };
+}
+
+/** Escolhe as regiões a arriscar, rola tudo de uma vez e rola o dano. */
+function TesteDeCombate() {
+  const ficha = useFicha();
+  const { s, c } = ficha;
+  const { combate, solta } = useRolagem();
+  const { arriscadas, esp, botoes } = useArriscar(s);
+  const armas = armasDe(s);
   return (
     <div className="z combate">
       <div className="sub">Teste de Combate</div>
-      <div className="linha">
-        {REGIOES.map(([k, , curto]) => (
-          <button
-            key={k}
-            className={`espb largo${arriscadas.includes(k) ? ' on' : ''}`}
-            aria-pressed={arriscadas.includes(k)}
-            aria-label={`Arriscar: ${NOME_DA_REGIAO[k]}`}
-            disabled={!pode(k)}
-            onClick={() =>
-              setEscolhidas((antes) =>
-                antes.includes(k) ? antes.filter((cada) => cada !== k) : [...antes, k],
-              )
-            }
-          >
-            {curto}
-          </button>
-        ))}
-        <button
-          className={`espb largo${esp ? ' on' : ''}`}
-          aria-pressed={esp}
-          title="Soma 2 em cada dado"
-          onClick={() => setEsp(!esp)}
-        >
-          +2
-        </button>
-      </div>
+      {botoes}
       <div className="linha">
         <button
           className="tbtn forte"
@@ -94,7 +103,7 @@ function TesteDeCombate() {
           Rolar {arriscadas.length}d20
         </button>
         <button className="tbtn" onClick={() => solta('Dano, sem arma', String(c.dor))}>
-          Dor {contas(s).dor}
+          Dor {c.dor}
         </button>
         {armas.map((item, i) => (
           <button

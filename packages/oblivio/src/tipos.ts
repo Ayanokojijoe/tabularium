@@ -112,6 +112,8 @@ export interface Ficha {
   velOv: number | null;
   espbonus: number;
   portrait: string;
+  /** A imagem de corpo inteiro, no palco. */
+  corpo?: string;
   tema: string;
   acc: string;
   aj: Ajuste;
@@ -138,6 +140,8 @@ export interface Ameaca {
   x: string;
   ic: string;
   img?: string;
+  /** A imagem de corpo inteiro, no palco. */
+  corpo?: string;
   a: Record<Atributo, number>;
   /** Limite de Estresse. */
   lim: number;
@@ -174,20 +178,83 @@ export interface NaCena {
   pa: number;
   paM: number;
   pront: number;
+  vel?: number;
   maz: string[];
   ob: string;
+  /** No palco: 0 é o lado das Personas. */
+  lado?: Lado;
+  /** De 1, na frente, a 4. 0: na reserva. */
+  lugar?: number;
+  /** A imagem olha para o outro lado. */
+  vira?: boolean;
+  /** A imagem de corpo inteiro só desta cena. */
+  corpo?: string;
+}
+export type Lado = 0 | 1;
+/** O que acabou de acontecer no palco. */
+export interface Lance {
+  n: number;
+  de?: string | undefined;
+  para?: string | undefined;
+  x: string;
+  t: 'dano' | 'protecao' | 'cura' | 'nada';
 }
 export interface Mesa {
   ps: NaCena[];
   vez: number;
   rod: number;
-  /** A ordem: a da fila, arrumada à mão, ou por Prontidão. */
-  ini?: 'fila' | 'pront';
-  /** Quem joga vê a ordem. */
+  /** A ordem: a da fila, arrumada à mão, ou por Prontidão, ou por Velocidade. */
+  ini?: 'fila' | 'pront' | 'vel';
+  /** O cenário do palco: o nome de um, ou uma foto. */
+  fundo?: string;
+  lance?: Lance | undefined;
+  /** Quem joga vê o palco e a ordem. */
   vis?: boolean;
   tema?: string;
 }
 export type DaMesa = Guardada;
+
+export interface Medida {
+  v: number;
+  m: number;
+}
+/** Alguém no palco, como quem olha o vê. */
+export interface Figurante {
+  id: string;
+  n: string;
+  lado: Lado;
+  lugar: number;
+  /** A silhueta: a de uma Ameaça, ou a do Papel. */
+  ic: string;
+  cor: string;
+  /** De corpo inteiro. */
+  corpo?: string | undefined;
+  /** O retrato, que vai numa moldura. */
+  foto?: string | undefined;
+  vira?: boolean | undefined;
+  /** De quem joga. */
+  ficha?: string | undefined;
+  /** Sem os números, vale o estado. */
+  pe?: Medida | undefined;
+  prot?: Medida | undefined;
+  pa?: Medida | undefined;
+  estado?: { x: string; parte: number } | undefined;
+  /** Sem Proteção: o próximo golpe causa PE. */
+  aberto: boolean;
+  caiu: boolean;
+  maz: string[];
+}
+export interface CenaNoPalco {
+  rod: number;
+  vez: string | null;
+  fundo: string;
+  /** Na ordem em que agem. */
+  quem: Figurante[];
+  lance?: Lance | undefined;
+}
+/** O que quem joga faz com a Persona dele. */
+export type Jogada =
+  { t: 'mover'; lugar: number } | { t: 'ferir'; para: string; prot: number; pe: number };
 export interface Saida {
   faces: number;
   valor: number;

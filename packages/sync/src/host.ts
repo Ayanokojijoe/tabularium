@@ -31,6 +31,8 @@ import {
   type PublicTracker,
   type DuelAction,
   type LiveDuel,
+  type Stage,
+  type StageAction,
   type TurnAction,
   type RollEntry,
   type RollRequest,
@@ -59,6 +61,8 @@ import {
   encodeReject,
   encodeTemplate,
   encodeDuel,
+  encodeStage,
+  encodeStagePicture,
   encodeTurn,
   encodeBye,
   encodeChat,
@@ -197,6 +201,10 @@ export class SessionHost {
   private readonly acting = new RateLimiter(MURAL_LIMIT.max, MURAL_LIMIT.windowMs);
   private duel: LiveDuel | null = null;
   private readonly duelListeners = new Set<(sheetId: string, action: DuelAction) => void>();
+  private stage: Stage | null = null;
+  /** As imagens do palco, pelo que mostram. */
+  private stagePictures: ReadonlyMap<string, string> = new Map();
+  private readonly stageListeners = new Set<(sheetId: string, action: StageAction) => void>();
   private readonly actionListeners = new Set<(sheetId: string, action: TurnAction) => void>();
   private readonly rollListeners = new Set<(entry: RollEntry) => void>();
   private readonly chatListeners = new Set<(message: ChatMessage) => void>();
@@ -620,6 +628,32 @@ export class SessionHost {
     return () => this.duelListeners.delete(listener);
   }
 
+  /** O palco do combate (`null`: nenhum) e as imagens dele. Só vai a imagem que mudou. */
+  setStage(stage: Stage | null, pictures: ReadonlyMap<string, string> = new Map()): void {
+    if (this.stopped) return;
+    const before = this.stagePictures;
+    this.stage = stage;
+    this.stagePictures = pictures;
+    const messages = [
+      ...[...before.keys()]
+        .filter((id) => !pictures.has(id))
+        .map((id) => encodeStagePicture({ id, src: null })),
+      ...[...pictures]
+        .filter(([id, src]) => before.get(id) !== src)
+        .map(([id, src]) => encodeStagePicture({ id, src })),
+      encodeStage(stage),
+    ];
+    for (const peerId of this.sheetOfPeer.keys()) {
+      for (const message of messages) this.send(peerId, message);
+    }
+  }
+
+  /** O que os jogadores fazem no palco, com a ficha de quem mandou. */
+  onStage(listener: (sheetId: string, action: StageAction) => void): () => void {
+    this.stageListeners.add(listener);
+    return () => this.stageListeners.delete(listener);
+  }
+
   /** O que os jogadores fazem no turno deles, com a ficha de quem mandou. */
   onAction(listener: (sheetId: string, action: TurnAction) => void): () => void {
     this.actionListeners.add(listener);
@@ -992,6 +1026,10 @@ export class SessionHost {
       const sheetId = this.sheetOfPeer.get(peerId);
       if (sheetId === undefined || !this.acting.allow(peerId)) return;
       for (const listener of this.duelListeners) listener(sheetId, message.action);
+    } else if (message.type === 'stage-action') {
+      const sheetId = this.sheetOfPeer.get(peerId);
+      if (sheetId === undefined || !this.acting.allow(peerId)) return;
+      for (const listener of this.stageListeners) listener(sheetId, message.action);
     } else if (message.type === 'replies') {
       this.receiveReplies(peerId, message.replies);
     } else if (message.type === 'image-request') {
@@ -1108,6 +1146,10 @@ export class SessionHost {
     // Sempre, mesmo nenhum: o duelo pode ter acabado enquanto ele esteve fora.
     if (firstHello) {
       this.send(peerId, encodeDuel(this.duel && duelView(this.duel, hello.sheetId)));
+      for (const [id, src] of this.stagePictures) {
+        this.send(peerId, encodeStagePicture({ id, src }));
+      }
+      this.send(peerId, encodeStage(this.stage));
     }
     if (firstHello && this.cutscene) this.send(peerId, encodeCutscene(this.cutscene.info));
     if (firstHello && this.music) this.send(peerId, encodeMusic(this.music.state));

@@ -15,6 +15,12 @@ interface UmDado {
   pago?: boolean;
   regiao?: Regiao;
 }
+/** Em quem o Teste de Combate acerta. */
+interface Alvo {
+  n: string;
+  /** Recebe quanto de Proteção o teste tira. */
+  acerta: (protecao: number) => void;
+}
 interface Teste {
   id: number;
   n: string;
@@ -28,6 +34,7 @@ interface Teste {
   preco?: number;
   /** O PE das falhas já foi para as regiões. */
   sofreu?: boolean;
+  alvo?: Alvo | undefined;
 }
 interface Solto {
   id: number;
@@ -36,7 +43,7 @@ interface Solto {
 }
 interface DaRolagem {
   testa: (teste: Pick<Teste, 'n' | 'zona' | 'esp' | 'dona'>) => void;
-  combate: (regioes: Regiao[], esp: boolean, dona: Dona) => void;
+  combate: (regioes: Regiao[], esp: boolean, dona: Dona, alvo?: Alvo) => void;
   /** Rola uma fórmula e devolve o total. */
   solta: (nome: string, formula: string) => number;
 }
@@ -99,10 +106,11 @@ export function Rolagem({
     conta(novo);
     mostra(novo);
   };
-  const combate: DaRolagem['combate'] = (regioes, esp, dona) => {
+  const combate: DaRolagem['combate'] = (regioes, esp, dona, alvo) => {
     const novo: Teste = {
       id: ++contador,
-      n: 'Teste de Combate',
+      n: alvo ? `Atacar ${alvo.n}` : 'Teste de Combate',
+      alvo,
       zona: dona.s.zona,
       esp,
       combate: true,
@@ -226,7 +234,11 @@ export function Rolagem({
               </div>
             )}
             {teste.combate && (
-              <FimDoCombate teste={teste} aoSofrer={() => setTeste({ ...teste, sofreu: true })} />
+              <FimDoCombate
+                teste={teste}
+                aoSofrer={() => setTeste({ ...teste, sofreu: true })}
+                aoAcertar={() => setTeste(null)}
+              />
             )}
           </div>
           <button className="x" aria-label="Fechar resultado" onClick={() => setTeste(null)}>
@@ -238,9 +250,44 @@ export function Rolagem({
   );
 }
 
-function FimDoCombate({ teste, aoSofrer }: { teste: Teste; aoSofrer: () => void }) {
+function FimDoCombate({
+  teste,
+  aoSofrer,
+  aoAcertar,
+}: {
+  teste: Teste;
+  aoSofrer: () => void;
+  aoAcertar: () => void;
+}) {
   const { protecao, pe } = saldo(teste);
   const total = pe.reduce((soma, cada) => soma + cada, 0);
+  const { alvo } = teste;
+  const sofre = () =>
+    teste.dona?.up('combate', (antes) =>
+      teste.ds.reduce(
+        (ficha, { regiao }, i) => (regiao ? comPe(ficha, regiao, pe[i]) : ficha),
+        antes,
+      ),
+    );
+  if (alvo) {
+    return (
+      <div className="linha">
+        <span>
+          Tira <b>{protecao}</b> de Proteção{total ? ` e você sofre ${total} PE` : ''}.
+        </span>
+        <button
+          className="espb largo forte"
+          onClick={() => {
+            if (total) sofre();
+            aoAcertar();
+            alvo.acerta(protecao);
+          }}
+        >
+          {protecao ? `Acertar ${alvo.n}` : 'Aceitar a falha'}
+        </button>
+      </div>
+    );
+  }
   return (
     <div className="linha">
       <span>
@@ -250,12 +297,7 @@ function FimDoCombate({ teste, aoSofrer }: { teste: Teste; aoSofrer: () => void 
         <button
           className="espb largo forte"
           onClick={() => {
-            teste.dona?.up('combate', (antes) =>
-              teste.ds.reduce(
-                (ficha, { regiao }, i) => (regiao ? comPe(ficha, regiao, pe[i]) : ficha),
-                antes,
-              ),
-            );
+            sofre();
             aoSofrer();
           }}
         >

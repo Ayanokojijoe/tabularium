@@ -1,5 +1,6 @@
 /* O texto da ficha: o mesmo formato do arquivo JSON da página dela. */
 import { ACHA_AMEACA } from './ameacas';
+import { acomoda, LUGARES } from './cena';
 import { ZONAS } from './dados';
 import { PAPEIS } from './papeis';
 import { fichaNova, itemNovo, MEMBROS, novoId, REGIOES } from './regras';
@@ -133,6 +134,7 @@ export function leFicha(valor: unknown): Ficha | null {
     velOv: talvez(lido.velOv),
     espbonus: numero(lido.espbonus, 99),
     portrait: imagem(lido.portrait),
+    ...(imagem(lido.corpo) ? { corpo: imagem(lido.corpo) } : {}),
     tema: temaDe(texto(lido.tema)).k,
     acc: /^#[0-9a-f]{6}$/i.test(texto(lido.acc)) ? texto(lido.acc) : '',
     aj: leAjuste(lido.aj),
@@ -154,6 +156,7 @@ export function leAmeaca(valor: unknown): Ameaca | null {
     x: texto(lido.x, 4000),
     ic: texto(lido.ic, 20) || 'bicho',
     ...(img ? { img } : {}),
+    ...(imagem(lido.corpo) ? { corpo: imagem(lido.corpo) } : {}),
     a: {
       carne: numero(a.carne, 99),
       forca: numero(a.forca, 99),
@@ -210,7 +213,8 @@ export function leMesa(valor: unknown): Mesa {
   const ps = soltos(lido.ps)
     .filter((item) => texto(item.n))
     .map((item): NaCena => ({
-      id: texto(item.id) || novoId(),
+      // O id vai para a mesa do app, que só aceita destes.
+      id: /^[\w-]{1,60}$/.test(texto(item.id)) ? texto(item.id) : novoId(),
       n: texto(item.n, 120),
       b: typeof item.b === 'string' ? ACHA_AMEACA(item.b) : (leAmeaca(item.b) ?? undefined),
       ficha: texto(item.ficha) || undefined,
@@ -221,14 +225,20 @@ export function leMesa(valor: unknown): Mesa {
       pa: numero(item.pa, 99, 5),
       paM: numero(item.paM, 99, 5),
       pront: numero(item.pront, 99),
+      vel: numero(item.vel, 99),
       maz: (Array.isArray(item.maz) ? (item.maz as unknown[]) : []).map((cada) => texto(cada, 30)),
       ob: texto(item.ob),
+      lado: item.lado === 0 || item.lado === 1 ? item.lado : undefined,
+      lugar: item.lugar === undefined ? undefined : numero(item.lugar, LUGARES),
+      vira: item.vira === true,
+      ...(imagem(item.corpo) ? { corpo: imagem(item.corpo) } : {}),
     }));
   return {
-    ps,
+    ps: acomoda(ps),
     rod: numero(lido.rod, 9999),
     vez: numero(lido.vez, Math.max(0, ps.length - 1)),
-    ini: lido.ini === 'pront' ? 'pront' : 'fila',
+    ini: lido.ini === 'pront' || lido.ini === 'vel' ? lido.ini : 'fila',
+    fundo: imagem(lido.fundo) || texto(lido.fundo, 40),
     vis: lido.vis === true,
     tema: temaDe(texto(lido.tema)).k,
   };

@@ -1,4 +1,12 @@
-import { MesaDeOblivio, type DaMesa, type Ficha, type Mesa } from '@tabula/oblivio';
+import {
+  feridaDoNpc,
+  jogaNoPalco,
+  MesaDeOblivio,
+  ordemDaMesa,
+  type DaMesa,
+  type Ficha,
+  type Mesa,
+} from '@tabula/oblivio';
 import type { Campaign } from '@tabula/domain';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -9,6 +17,7 @@ import { changesFrom } from '../saved-sheet';
 import { useTableRoll } from '../use-table-roll';
 import { SheetMemory } from './memory';
 import { changesOf, TOO_BIG } from './saving';
+import { playOf, stageOf } from './stage';
 import { followTracker, trackerOf } from './turn-order';
 import { useGameMasterTable, useMade } from './use-kept';
 
@@ -45,6 +54,10 @@ export function OblivioTable({
   const present = useMemo(() => [...sheets, ...(made?.fi ?? [])], [sheets, made]);
   const initiative = active ? live.initiative : null;
   const now = useRef({ table, present, players });
+  const apply = useRef<{
+    changeTable: (next: Mesa) => void;
+    changePlayer: (sheetId: string, sheet: Ficha) => void;
+  } | null>(null);
   useEffect(() => {
     now.current = { table, present, players };
   }, [table, present, players]);
@@ -52,14 +65,30 @@ export function OblivioTable({
     const { table, present, players } = now.current;
     if (!initiative || !table?.vis) return;
     const next = followTracker(table, initiative, present, players ?? []);
-    if (next !== table) saveTable(next);
+    if (next === table) return;
+    saveTable(next);
+    // Quem começa o turno recupera os PA.
+    const turn = ordemDaMesa(next)[next.vez];
+    const sheet = present.find(({ id }) => id === turn?.ficha)?.f;
+    if (turn?.ficha && sheet && players?.some(({ sheetId }) => sheetId === turn.ficha)) {
+      apply.current?.changePlayer(turn.ficha, { ...sheet, pa: { c: sheet.pa.m, m: sheet.pa.m } });
+    }
   }, [initiative, saveTable]);
 
-  if (!made || !table) return <Opening />;
+  // Quem joga vê o palco como ele está aqui. Só vai o que mudou.
+  const shown = useRef('');
+  useEffect(() => {
+    if (!active || !table) return;
+    const view = stageOf(table, present, made?.am ?? [], players ?? []);
+    const now = JSON.stringify([view?.stage, [...(view?.pictures ?? [])]]);
+    if (now === shown.current) return;
+    shown.current = now;
+    session.setStage(view?.stage ?? null, view?.pictures);
+  }, [active, session, table, present, made, players]);
 
   const changeTable = (next: Mesa) => {
     saveTable(next);
-    if (!active || (!next.vis && !table.vis)) return;
+    if (!active || (!next.vis && !table?.vis)) return;
     const result = session.updateInitiative(campaign.id, () =>
       trackerOf(next, present, players ?? []),
     );
@@ -87,6 +116,31 @@ export function OblivioTable({
     })();
   };
 
+  useEffect(() => {
+    apply.current = { changeTable, changePlayer };
+  });
+  /** O que quem joga fez no palco entra na cena, na ordem em que chegou. */
+  const calls = active ? live.stageCalls : null;
+  useEffect(() => {
+    const last = calls?.at(-1);
+    const { table, players } = now.current;
+    if (!calls || !last || !table || !made) return;
+    const seated = (players ?? []).map(({ sheetId }) => sheetId);
+    let next = table;
+    let kept = made.fi;
+    for (const { sheetId, action } of calls) {
+      const play = playOf(action);
+      const after = jogaNoPalco(next, sheetId, play, seated);
+      const hurt = after === next ? undefined : feridaDoNpc(after, play, kept);
+      if (hurt) kept = kept.map((one) => (one.id === hurt.id ? hurt : one));
+      next = after;
+    }
+    if (next !== table) apply.current?.changeTable(next);
+    if (kept !== made.fi) saveMade({ ...made, fi: kept });
+    session.clearStageCalls(last.n);
+  }, [calls, session, table, made, saveMade]);
+
+  if (!made || !table) return <Opening />;
   return (
     <MesaDeOblivio
       ponte={{

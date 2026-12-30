@@ -1,7 +1,16 @@
 /* O que o app entrega à ficha e à mesa de Quem Narra. */
 import type { ReactNode } from 'react';
-import type { Criado, DaMesa, Ficha, Mesa, Rolagem } from './tipos';
+import type { CenaNoPalco, Criado, DaMesa, Ficha, Jogada, Mesa, Rolagem } from './tipos';
 
+/** O palco que Quem Narra mostra. */
+export interface PalcoDaFicha {
+  cena: CenaNoPalco;
+  /** Qual ficha é a desta pessoa. */
+  eu: string;
+  joga: (jogada: Jogada) => void;
+  /** Termina a vez dela. */
+  passa?: () => void;
+}
 export interface PonteDaFicha {
   aoRolar?: ((rolagem: Rolagem) => void) | undefined;
   voltar?: ReactNode;
@@ -14,6 +23,7 @@ export interface PonteDaFicha {
   /** A ficha guardada. Sem ela, abre a escolha: o guia ou a folha em branco. */
   ficha: Ficha | null;
   aoMudar: (ficha: Ficha) => void;
+  palco?: PalcoDaFicha | undefined;
 }
 
 export interface PonteDaMesa {

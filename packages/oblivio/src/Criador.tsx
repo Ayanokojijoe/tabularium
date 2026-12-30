@@ -10,7 +10,7 @@ import {
   PONTOS_DE_ATRIBUTO,
   REGIOES,
 } from './regras';
-import { Catalogo } from './Mochila';
+import { Catalogo } from './Catalogo';
 import { CartaoDoPapel, SobreOPapel } from './TelaDePapeis';
 import { CONHECIMENTOS } from './textos';
 import { Campo, Cartao, Conta, Desenho, Texto, useFicha } from './ui';
@@ -281,9 +281,7 @@ export function Criador({ fim }: { fim: () => void }) {
                   ))}
                 </div>
               )}
-              <div className="catalogo">
-                <Catalogo />
-              </div>
+              <Catalogo />
             </>
           )}
         </div>

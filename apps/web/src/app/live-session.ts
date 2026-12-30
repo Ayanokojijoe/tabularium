@@ -42,6 +42,8 @@ import {
   type DuelSide,
   type DuelView,
   type LiveDuel,
+  type Stage,
+  type StageAction,
   type TurnAction,
   type TurnSpent,
   type Tracker,
@@ -126,6 +128,13 @@ import {
 export type { TransportFactory };
 
 /** Estado da sessão ao vivo deste dispositivo (no máximo uma por vez). */
+/** Uma jogada no palco, na ordem em que chegou. */
+export interface StageCall {
+  n: number;
+  sheetId: string;
+  action: StageAction;
+}
+
 export type LiveSession =
   | { kind: 'nenhuma' }
   | {
@@ -141,6 +150,8 @@ export type LiveSession =
       duel: LiveDuel | null;
       /** As fichas que pediram um duelo. */
       duelCalls: readonly string[];
+      /** O que os jogadores fizeram no palco e a mesa do Mestre ainda não aplicou. */
+      stageCalls: readonly StageCall[];
       /** Caminho e latência da conexão com cada jogador online, por ficha. */
       connections: Record<string, ConnectionInfo>;
       /** Imagem que o Mestre está mostrando à mesa (cutscene), ou `null`. */
@@ -166,6 +177,9 @@ export type LiveSession =
       initiative: PublicTracker | null;
       /** O duelo de cartas da mesa, como este jogador o vê, ou `null`. */
       duel: DuelView | null;
+      /** O palco do combate, com o que a mesa vê, e as imagens dele. */
+      stage: Stage | null;
+      stagePictures: ReadonlyMap<string, string>;
       /** Outros jogadores online, a quem dá para sussurrar (cifrado, o Mestre não lê). */
       peers: { userId: string; displayName: string }[];
       /** Desde quando procura o Mestre (`null` quando conectado), para mostrar o tempo. */
@@ -228,6 +242,9 @@ const MEASURE_EVERY_MS = 5000;
 const INITIATIVE_KEY = 'iniciativa';
 /** E o duelo. */
 const DUEL_KEY = 'duelo';
+/** Quantas jogadas no palco esperam a mesa do Mestre abrir, e quantas imagens ele tem. */
+const STAGE_CALLS_MAX = 50;
+const STAGE_PICTURES_MAX = 60;
 
 /** Lê a ordem de turno ou o duelo salvo; qualquer coisa inválida vira nenhum. */
 function readSaved<T>(schema: ZodType<T>, bytes: Uint8Array | undefined): T | null {
@@ -271,6 +288,12 @@ export class LiveSessionManager {
     playDuel?: (action: DuelAction) => void;
     /** Só na sessão do Mestre: troca o duelo da mesa. */
     setDuel?: (duel: LiveDuel | null) => void;
+    /** Só na sessão do jogador: mexe no personagem dele, no palco. */
+    playStage?: (action: StageAction) => void;
+    /** Só na sessão do Mestre: troca o palco da mesa. */
+    setStage?: (stage: Stage | null, pictures: ReadonlyMap<string, string>) => void;
+    /** Só na sessão do Mestre: esquece o que já foi aplicado no palco. */
+    clearStageCalls?: (until: number) => void;
     /** Só na sessão do Mestre: mostra uma imagem à mesa (ou fecha, com `null`). */
     setCutscene?: (cutscene: { info: Cutscene; data: Uint8Array } | null) => void;
     /** Só na sessão do Mestre: manda um documento agora para abrir na tela de quem recebe. */
@@ -458,6 +481,12 @@ export class LiveSessionManager {
       const side = duel && sideOf(duel, sheetId);
       if (duel && side !== null) this.active?.setDuel?.(playDuel(duel, side, action));
     });
+    let stageCalls: readonly StageCall[] = [];
+    const stopStage = host.onStage((sheetId, action) => {
+      const n = (stageCalls.at(-1)?.n ?? 0) + 1;
+      stageCalls = [...stageCalls, { n, sheetId, action }].slice(-STAGE_CALLS_MAX);
+      publish();
+    });
     const stopActions = host.onAction((sheetId, action) => {
       if (!initiative) return;
       const next = this.playAction(initiative, sheetId, action);
@@ -501,6 +530,7 @@ export class LiveSessionManager {
         initiative,
         duel,
         duelCalls,
+        stageCalls,
         connections,
         cutscene,
         music: music?.state ?? null,
@@ -609,6 +639,7 @@ export class LiveSessionManager {
         stopChat();
         stopActions();
         stopDuel();
+        stopStage();
         unsubscribe();
         await closeLobby?.();
         await host.stop();
@@ -644,6 +675,13 @@ export class LiveSessionManager {
         host.setDuel(next);
         publish();
         this.scheduleSave();
+      },
+      setStage: (stage, pictures) => host.setStage(stage, pictures),
+      clearStageCalls: (until) => {
+        const left = stageCalls.filter(({ n }) => n > until);
+        if (left.length === stageCalls.length) return;
+        stageCalls = left;
+        publish();
       },
       setCutscene: (next) => {
         cutscene = next?.info ?? null;
@@ -749,6 +787,8 @@ export class LiveSessionManager {
     const compiled = await this.compiledFor(campaign);
     let gmChange: { fieldIds: string[]; count: number } | undefined;
     let duel: DuelView | null = null;
+    let stage: Stage | null = null;
+    let stagePictures: ReadonlyMap<string, string> = new Map();
     let initiative: PublicTracker | null = null;
     let searchingSince: number | null = this.clock.now();
     let connectedInMs: number | null = null;
@@ -1007,6 +1047,17 @@ export class LiveSessionManager {
           duel = next;
           publish();
         },
+        onStage: (next) => {
+          stage = next;
+          publish();
+        },
+        onStagePicture: ({ id, src }) => {
+          const next = new Map(stagePictures);
+          if (src === null) next.delete(id);
+          else if (next.size < STAGE_PICTURES_MAX || next.has(id)) next.set(id, src);
+          stagePictures = next;
+          publish();
+        },
         // Campanha da v0.1: a primeira chave provada pelo Mestre passa a ser a da campanha.
         onGmKeyLearned: (gmKey) => {
           this.pinGmKey(campaignId, gmKey).catch((error: unknown) =>
@@ -1027,6 +1078,8 @@ export class LiveSessionManager {
         gmIdentity: client.identity(),
         initiative,
         duel,
+        stage,
+        stagePictures,
         peers,
         impersonations: client.impersonations(),
         searchingSince,
@@ -1151,6 +1204,7 @@ export class LiveSessionManager {
 
     this.active = {
       playDuel: (action) => client.duel(action),
+      playStage: (action) => client.playStage(action),
       act: (action) => {
         if (action.kind === 'gasto' && initiative) {
           initiative = {
@@ -1646,6 +1700,19 @@ export class LiveSessionManager {
     if (live.kind === 'mestre') {
       this.updateInitiative(live.campaignId, (now) => now && passTurn(now, combatantId, round));
     } else if (live.sheetId === combatantId) this.active?.act?.({ kind: 'passar', round });
+  }
+
+  /** O Mestre mostra o palco do combate, ou o fecha com `null`. */
+  setStage(stage: Stage | null, pictures: ReadonlyMap<string, string> = new Map()): void {
+    this.active?.setStage?.(stage, pictures);
+  }
+  /** O jogador mexe no personagem dele, no palco. */
+  playStage(action: StageAction): void {
+    this.active?.playStage?.(action);
+  }
+  /** A mesa do Mestre já aplicou o que os jogadores fizeram no palco, até este número. */
+  clearStageCalls(until: number): void {
+    this.active?.clearStageCalls?.(until);
   }
 
   /** O Mestre começa um duelo, ou o encerra com `null`. */

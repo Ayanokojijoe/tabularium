@@ -116,6 +116,7 @@ export * from './initiative/cards';
 export * from './initiative/tracker';
 export * from './initiative/turn';
 export * from './duel/duel';
+export * from './stage/stage';
 export * from './bestiary/schema';
 export * from './bestiary/check';
 export * from './codex/schema';

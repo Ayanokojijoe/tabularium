@@ -146,6 +146,13 @@ export const comProtese = (s: Ficha, k: Membro, nome: string): Ficha => ({
   },
 });
 
+/** Sem a prótese, volta a faltar o membro. */
+export const semProtese = (s: Ficha, k: Membro): Ficha => ({
+  ...s,
+  pros: { ...s.pros, [k]: undefined },
+  estresse: { ...s.estresse, [k]: { ...s.estresse[k], stage: 1 } },
+});
+
 export const itemNovo = (item: Partial<Item> = {}): Item => ({
   n: '',
   t: 1,
@@ -173,3 +180,8 @@ export const doCatalogo = (item: Equipamento): Item => {
 export const quebrado = (item: Item) => item.dm > 0 && item.dc <= 0;
 /** Os dados de PE que o texto de uma arma diz. */
 export const danoDoItem = (item: Item) => /(\d*d\d+(?:\+\d+)?) PE/i.exec(item.ef)?.[1] ?? '';
+/** As armas à mão: carregadas e inteiras. */
+export const armasDe = ({ inv }: Ficha) =>
+  inv.filter((item) => item.eq && !quebrado(item) && danoDoItem(item));
+/** O alcance que o texto de uma arma diz. */
+export const alcanceDoItem = (item: Item) => /Alc ([\d/]+)/i.exec(item.ef)?.[1] ?? '1';

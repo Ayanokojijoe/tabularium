@@ -1,0 +1,136 @@
+/* O palco na folha de quem joga: a cena que Quem Narra mostra, e a vez dele. */
+import { useState } from 'react';
+import {
+  ArmasDaPersona,
+  faltaPa,
+  ImagemDoPalco,
+  PA_DE_MOVER,
+  PA_DO_ATAQUE,
+  type Golpe,
+} from './Golpes';
+import { Palco, Passos } from './Palco';
+import type { PalcoDaFicha } from './ponte';
+import { useRolagem } from './Rolagem';
+import type { Figurante } from './tipos';
+import { useFicha, usePalco } from './ui';
+
+export function PalcoDaPersona({ palco }: { palco: PalcoDaFicha }) {
+  const { cena, eu, joga, passa } = palco;
+  const { s, up } = useFicha();
+  const { toast } = usePalco();
+  const { combate, solta } = useRolagem();
+  const [sel, setSel] = useState('');
+  const [golpe, setGolpe] = useState<Golpe | null>(null);
+  /** O dano que espera a Proteção do alvo cair. */
+  const [espera, setEspera] = useState<{ golpe: Golpe; para: string } | null>(null);
+  const meu = cena.quem.find(({ ficha }) => ficha === eu);
+  const visto = cena.quem.find(({ id }) => id === sel);
+  const gasta = (quanto: number) =>
+    up('pa', (antes) => ({
+      ...antes,
+      pa: { ...antes.pa, c: Math.max(0, antes.pa.c - quanto) },
+    }));
+  const mira = (um: Figurante, perto: boolean) => {
+    if (!golpe?.risco) return;
+    if (um.ficha) {
+      toast('Em quem joga, só Quem Narra causa PE.');
+      return;
+    }
+    if (!perto) {
+      toast('Fora do alcance. Ande para a frente, ou escolha outra arma.');
+      return;
+    }
+    const { risco } = golpe;
+    setGolpe(null);
+    gasta(PA_DO_ATAQUE);
+    combate(
+      risco.regioes,
+      risco.esp,
+      { s, up },
+      {
+        n: um.n,
+        acerta: (prot) => {
+          if (!prot) return;
+          const pe = um.aberto ? solta(`Dano, ${golpe.n}`, golpe.d) : 0;
+          joga({ t: 'ferir', para: um.id, prot, pe });
+          setEspera(pe ? null : { golpe, para: um.id });
+        },
+      },
+    );
+  };
+  const quebrado =
+    espera && cena.quem.find(({ id, aberto, caiu }) => id === espera.para && aberto && !caiu);
+  const trava = faltaPa(s.pa.c, PA_DE_MOVER);
+  return (
+    <Palco
+      cena={cena}
+      sel={sel || meu?.id || ''}
+      aoEscolher={(id) => {
+        setSel(id === meu?.id ? '' : id);
+        setGolpe(null);
+      }}
+      mira={golpe}
+      aoMirar={mira}
+      vale={({ ficha }) => !ficha}
+    >
+      {quebrado && (
+        <div className="recebe linha">
+          <b className="tit cresce">A Proteção de {quebrado.n} acabou!</b>
+          <button
+            className="tbtn forte"
+            onClick={() => {
+              const pe = solta(`Dano, ${espera.golpe.n}`, espera.golpe.d);
+              joga({ t: 'ferir', para: quebrado.id, prot: 0, pe });
+              setEspera(null);
+            }}
+          >
+            Rolar {espera.golpe.d} PE
+          </button>
+          <button className="x" aria-label="Deixar para lá" onClick={() => setEspera(null)}>
+            ✕
+          </button>
+        </div>
+      )}
+      {visto && visto !== meu && (
+        <p className="texto">
+          <b>{visto.n}</b>, lugar {visto.lugar || 'na reserva'}
+          {visto.estado ? `. ${visto.estado.x}` : ''}
+          {visto.maz.length ? `. ${visto.maz.join(', ')}` : ''}.
+        </p>
+      )}
+      {!meu ? (
+        <p className="texto fraco">Sua Persona ainda não está na cena.</p>
+      ) : (
+        <div className="ficante">
+          <ArmasDaPersona id={meu.id} f={s} golpe={golpe} arma={setGolpe} />
+          <div>
+            <div className="sub">
+              Andar ({PA_DE_MOVER} PA) · você tem {s.pa.c} de {s.pa.m} PA
+            </div>
+            <div className="linha">
+              <Passos
+                um={meu}
+                trava={trava}
+                move={(lugar) => {
+                  gasta(PA_DE_MOVER);
+                  joga({ t: 'mover', lugar });
+                }}
+              />
+              {passa && cena.vez === meu.id && (
+                <button className="tbtn forte" onClick={passa}>
+                  Terminar a minha vez
+                </button>
+              )}
+            </div>
+            <div className="linha">
+              <ImagemDoPalco
+                tem={!!s.corpo}
+                on={(corpo) => up('corpo', (antes) => ({ ...antes, corpo }))}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+    </Palco>
+  );
+}

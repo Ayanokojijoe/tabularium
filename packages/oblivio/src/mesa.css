@@ -441,13 +441,6 @@
     height: 84px;
     image-rendering: pixelated;
   }
-  .obl .catalogo {
-    columns: 2 340px;
-    column-gap: 20px;
-  }
-  .obl .catalogo > div {
-    break-inside: avoid-column;
-  }
   .obl .temas {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));

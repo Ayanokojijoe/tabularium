@@ -4,6 +4,8 @@ import { AMEACAS, BASE_DO_GRAU, COR_DO_GRAU, GRAUS, TIPOS_DE_AMEACA } from './am
 import { escolheArquivo, leRetrato, porque } from './arquivos';
 import { confirma } from './Confirmacao';
 import { faixas, NIVEIS, temDado, ZONAS } from './dados';
+import { GeradorDeAmeaca } from './Geradores';
+import { ImagemDoPalco } from './Golpes';
 import ICONES from './icones';
 import { ATRIBUTOS, novoId } from './regras';
 import { useRolagem } from './Rolagem';
@@ -52,6 +54,9 @@ export function Bestiario({ cena }: { cena: PoeNaCena }) {
             <option key={nome}>{nome}</option>
           ))}
         </select>
+        <button className="tbtn" onClick={() => open(<GeradorDeAmeaca cena={cena} />)}>
+          Gerar uma
+        </button>
         <button className="tbtn forte" onClick={() => open(<CriadorDeAmeaca cena={cena} />)}>
           Criar Ameaça
         </button>
@@ -403,6 +408,9 @@ export function CriadorDeAmeaca({ b, cena }: { b?: Ameaca; cena?: PoeNaCena | un
                 Tirar
               </button>
             )}
+          </div>
+          <div className="linha">
+            <ImagemDoPalco tem={!!nova.corpo} on={(corpo) => muda({ corpo })} />
           </div>
           <div className="silhuetas" role="group" aria-label="Silhueta">
             {Object.keys(ICONES).map((ic) => (

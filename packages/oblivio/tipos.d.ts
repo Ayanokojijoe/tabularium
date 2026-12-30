@@ -1,9 +1,19 @@
 /* O que o app vê da ficha. */
 import type { ReactNode } from 'react';
 import type { PonteDaFicha, PonteDaMesa } from './src/ponte';
-import type { Criado, Ficha, Mesa, NaCena } from './src/tipos';
+import type {
+  Ameaca,
+  CenaNoPalco,
+  Criado,
+  Ficha,
+  Guardada,
+  Jogada,
+  Mesa,
+  NaCena,
+} from './src/tipos';
 
-export type { Criado, DaMesa, Ficha, Mesa } from './src/tipos';
+export type { PalcoDaFicha } from './src/ponte';
+export type { CenaNoPalco, Criado, DaMesa, Ficha, Figurante, Jogada, Mesa } from './src/tipos';
 export interface Arquivo {
   fichas: Ficha[];
   criado: Criado;
@@ -34,3 +44,21 @@ export declare function leMesa(valor: unknown): Mesa;
 /** Quem está na cena, na ordem em que age. */
 export declare function ordemDaMesa(mesa: Mesa): NaCena[];
 export declare function contas(ficha: Ficha): Contas;
+/** A cena no palco, com os números de todos: a de quem joga tem de sair sem os das Ameaças. */
+export declare function noPalco(
+  mesa: Mesa,
+  fichas: readonly Guardada[],
+  criadas: readonly Ameaca[],
+): CenaNoPalco;
+/** O que alguém fez no palco com a Persona dele. */
+export declare function jogaNoPalco(
+  mesa: Mesa,
+  ficha: string,
+  jogada: Jogada,
+  deQuemJoga?: readonly string[],
+): Mesa;
+export declare function feridaDoNpc(
+  mesa: Mesa,
+  jogada: Jogada,
+  npcs: readonly DaMesa[],
+): DaMesa | undefined;

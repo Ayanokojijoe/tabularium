@@ -1,6 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { AMEACAS } from './ameacas';
-import { daAmeaca, dePe, MESA_VAZIA, moveNaFila, mudaCena, ordemDaMesa, passaVez } from './cena';
+import {
+  acomoda,
+  alcanceDe,
+  daAmeaca,
+  daFicha,
+  dePe,
+  distancia,
+  feridaDoNpc,
+  golpeia,
+  jogaNoPalco,
+  MESA_VAZIA,
+  moveNaFila,
+  mudaCena,
+  noPalco,
+  ordemDaMesa,
+  passaVez,
+  vaiPara,
+} from './cena';
+import { leMesa } from './guarda';
+import { comProtese, contas, divideLimite, fichaNova, perdeu, semProtese } from './regras';
 import type { Mesa, NaCena } from './tipos';
 
 const um = (id: string, pront: number, pe = 0): NaCena => ({
@@ -56,4 +75,107 @@ describe('as Ameaças prontas', () => {
       expect(daAmeaca(b, 'x')).toMatchObject({ n: b.n, lim: b.lim, prot: b.prot, pe: 0 });
     }
   });
+});
+
+describe('o palco', () => {
+  const lugares = (m: Mesa) => m.ps.map(({ id, lado, lugar }) => `${id}${lado}${lugar}`);
+  const rato = (id: string) => daAmeaca(AMEACAS[0], id);
+
+  it('dá um lugar a cada um, do lado dele, e o quinto espera na reserva', () => {
+    const m = mudaCena(mesa(), () => [
+      um('a', 1),
+      rato('r'),
+      ...['b', 'c', 'd', 'e'].map((id) => um(id, 1)),
+    ]);
+    expect(lugares(m)).toEqual(['a01', 'r11', 'b02', 'c03', 'd04', 'e00']);
+    expect(acomoda(m.ps)).toBe(m.ps);
+    // Saiu alguém: ninguém anda sozinho.
+    expect(lugares(mudaCena(m, (ps) => ps.filter(({ id }) => id !== 'a')))).toEqual([
+      'r11',
+      'b02',
+      'c03',
+      'd04',
+      'e00',
+    ]);
+  });
+
+  it('anda trocando com quem está no lugar', () => {
+    const m = mudaCena(mesa(), () => [um('a', 1), um('b', 1), rato('r')]);
+    expect(lugares(vaiPara(m, 'b', 1))).toEqual(['a02', 'b01', 'r11']);
+    expect(lugares(vaiPara(m, 'a', 4))).toEqual(['a04', 'b02', 'r11']);
+    expect(lugares(vaiPara(m, 'a', 0))).toEqual(['a00', 'b02', 'r11']);
+    // Do outro lado, quem estava no lugar vai para a reserva.
+    expect(lugares(vaiPara(m, 'a', 1, 1))).toEqual(['a11', 'b02', 'r10']);
+    expect(vaiPara(m, 'a', 9)).toBe(m);
+  });
+
+  it('conta as Casas entre as fileiras e lê o alcance das armas', () => {
+    expect(distancia({ lado: 0, lugar: 1 }, { lado: 1, lugar: 1 })).toBe(1);
+    expect(distancia({ lado: 0, lugar: 3 }, { lado: 1, lugar: 2 })).toBe(4);
+    expect(distancia({ lado: 0, lugar: 4 }, { lado: 0, lugar: 2 })).toBe(2);
+    expect(['1', '1/3', 'todos', ''].map(alcanceDe)).toEqual([1, 3, Infinity, Infinity]);
+  });
+
+  it('o golpe tira Proteção, e só causa PE quando ela acaba', () => {
+    let m = mudaCena(mesa(), () => [um('a', 1), { ...rato('r'), prot: 3, lim: 4 }]);
+    m = golpeia(m, 'r', { prot: 2, pe: 5, de: 'a' });
+    expect(m.ps[1]).toMatchObject({ prot: 1, pe: 0 });
+    expect(m.lance).toMatchObject({ n: 1, t: 'protecao', x: '−2 Prot.' });
+    m = golpeia(m, 'r', { prot: 1, pe: 5, de: 'a' });
+    expect(m.ps[1]).toMatchObject({ prot: 0, pe: 4 });
+    expect(m.lance).toMatchObject({ n: 2, t: 'dano' });
+    expect(dePe(m.ps[1])).toBe(false);
+  });
+
+  it('quem joga anda e fere com a Persona dele, e só enquanto o palco está à vista', () => {
+    const f = { ...fichaNova(), nome: 'Ana' };
+    const m = {
+      ...mudaCena(mesa(), () => [daFicha('ficha', f, 'a'), rato('r'), daFicha('outra', f, 'b')]),
+      vis: true,
+    };
+    expect(jogaNoPalco(m, 'ficha', { t: 'mover', lugar: 3 }).ps[0].lugar).toBe(3);
+    expect(jogaNoPalco(m, 'ficha', { t: 'ferir', para: 'r', prot: 1, pe: 2 }).ps[1]).toMatchObject({
+      prot: 0,
+      pe: 2,
+    });
+    const noOutro = { t: 'ferir', para: 'b', prot: 1, pe: 2 } as const;
+    expect(jogaNoPalco(m, 'ficha', noOutro, ['ficha', 'outra'])).toBe(m);
+    // Um NPC com ficha pode ser alvo: o PE vai para ela.
+    const depois = jogaNoPalco(m, 'ficha', noOutro, ['ficha']);
+    const npc = feridaDoNpc(depois, noOutro, [{ id: 'outra', f: divideLimite(f) }]);
+    expect(npc && contas(npc.f).pe).toBe(2);
+    expect(feridaDoNpc(depois, noOutro, [])).toBeUndefined();
+    expect(jogaNoPalco(m, 'de fora', { t: 'mover', lugar: 3 })).toBe(m);
+    const escondido = { ...m, vis: false };
+    expect(jogaNoPalco(escondido, 'ficha', { t: 'mover', lugar: 3 })).toBe(escondido);
+  });
+
+  it('mostra os números da ficha, e a mesa guardada volta igual', () => {
+    const f = {
+      ...fichaNova(),
+      nome: 'Ana',
+      pa: { c: 2, m: 5 },
+      corpo: 'data:image/webp;base64,AA',
+    };
+    const m = mudaCena({ ...mesa(), rod: 1, ini: 'vel', fundo: 'tunel' }, () => [
+      daFicha('ficha', f, 'a'),
+      rato('r'),
+    ]);
+    const { quem, vez } = noPalco(m, [{ id: 'ficha', f }], []);
+    // O rato é mais veloz.
+    expect(quem.map(({ id }) => id)).toEqual(['r', 'a']);
+    expect(vez).toBe('r');
+    expect(quem[1]).toMatchObject({ n: 'Ana', pa: { v: 2, m: 5 }, corpo: f.corpo, ic: 'quem_age' });
+    const lida = leMesa(JSON.parse(JSON.stringify(m)));
+    expect(lugares(lida)).toEqual(lugares(m));
+    expect(lida).toMatchObject({ ini: 'vel', fundo: 'tunel' });
+  });
+});
+
+it('tirar a prótese deixa o membro perdido', () => {
+  const com = comProtese(fichaNova(), 'bdir', 'Gancho');
+  expect(perdeu(com, 'bdir')).toBe(false);
+  const sem = semProtese(com, 'bdir');
+  expect(perdeu(sem, 'bdir')).toBe(true);
+  expect(sem.pros.bdir).toBeUndefined();
 });

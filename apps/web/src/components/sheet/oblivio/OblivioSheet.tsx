@@ -10,11 +10,13 @@ import {
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { useServices } from '@/app/services-context';
+import { useLiveSession } from '@/components/live/use-live-session';
 import { pictureOf } from '../picture';
 import { changesFrom } from '../saved-sheet';
 import { useTableRoll } from '../use-table-roll';
 import { SheetMemory } from './memory';
 import { changesOf, TOO_BIG } from './saving';
+import { actionOf, sceneOf } from './stage';
 
 interface Props {
   sheetId: string;
@@ -48,7 +50,8 @@ export function OblivioSheet({
   menu,
   campaignId,
 }: Props) {
-  const { sheets } = useServices();
+  const { sheets, session } = useServices();
+  const live = useLiveSession();
   const [memory] = useState(() => new SheetMemory());
   const latest = useRef(values);
   useEffect(() => {
@@ -89,6 +92,9 @@ export function OblivioSheet({
     [memory, onChange, onRename, sheetName, sheets, sheetId],
   );
 
+  const mine = live.kind === 'jogador' && live.sheetId === sheetId ? live : null;
+  const scene = mine?.stage ? sceneOf(mine.stage, mine.stagePictures) : null;
+
   return (
     <FolhaDeOblivio
       ponte={{
@@ -100,6 +106,14 @@ export function OblivioSheet({
         ferramentas: tools,
         menu,
         notas: notes,
+        palco: scene
+          ? {
+              cena: scene,
+              eu: sheetId,
+              joga: (play) => session.playStage(actionOf(play)),
+              passa: () => session.passTurn(sheetId),
+            }
+          : undefined,
       }}
     />
   );

@@ -25,6 +25,9 @@ import {
   type PublicTracker,
   type DuelAction,
   type DuelView,
+  type Stage,
+  type StageAction,
+  type StagePicture,
   type TurnAction,
   type RollEntry,
   type RollRequest,
@@ -49,6 +52,7 @@ import {
   encodeShip,
   encodeAction,
   encodeDuelAction,
+  encodeStageAction,
   encodeReplies,
   encodeTrackRequest,
   encodeSeal,
@@ -124,6 +128,10 @@ export interface ClientCallbacks {
   onWorld?: (calendar: WorldCalendar | null) => void;
   /** O duelo mudou, começou ou acabou (`null`). */
   onDuel?: (duel: DuelView | null) => void;
+  /** O palco do combate mudou, abriu ou fechou (`null`). */
+  onStage?: (stage: Stage | null) => void;
+  /** Uma imagem do palco chegou, ou saiu. */
+  onStagePicture?: (picture: StagePicture) => void;
   /** A ordem de turno do combate mudou (`null`: o Mestre encerrou o combate). */
   onTurnOrder?: (tracker: PublicTracker | null) => void;
   /** O Mestre compartilhou (ou alterou) uma entrada do diário. */
@@ -373,6 +381,11 @@ export class SessionClient {
   /** Joga no duelo, ou pede um. */
   duel(action: DuelAction): void {
     if (this.gmPeer !== null) this.transport.send(this.gmPeer, encodeDuelAction(action));
+  }
+
+  /** Mexe no personagem deste jogador, no palco. */
+  playStage(action: StageAction): void {
+    if (this.gmPeer !== null) this.transport.send(this.gmPeer, encodeStageAction(action));
   }
 
   private sendReplies(): void {
@@ -756,6 +769,16 @@ export class SessionClient {
 
     if (message.type === 'duel') {
       this.callbacks.onDuel?.(message.duel);
+      return;
+    }
+
+    if (message.type === 'stage') {
+      this.callbacks.onStage?.(message.stage);
+      return;
+    }
+
+    if (message.type === 'stage-picture') {
+      this.callbacks.onStagePicture?.(message.picture);
       return;
     }
 

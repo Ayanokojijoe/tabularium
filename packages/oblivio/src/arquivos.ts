@@ -24,6 +24,63 @@ export const escolheArquivo = (tipos: string) =>
     campo.click();
   });
 
+/** O maior texto de uma imagem de corpo inteiro: a ficha e o palco levam várias. */
+const CORPO_MAX = 90_000;
+
+/**
+ * A imagem de corpo inteiro, sem a sobra transparente em volta. A que não tem transparência sai em
+ * JPEG: é assim que o palco sabe pôr moldura nela.
+ */
+export async function leCorpo(arquivo: Blob) {
+  const endereco = URL.createObjectURL(arquivo);
+  try {
+    const imagem = await new Promise<HTMLImageElement>((pronto, falhou) => {
+      const imagem = new Image();
+      imagem.onload = () => pronto(imagem);
+      imagem.onerror = () => falhou(new Error('Não consegui abrir essa imagem.'));
+      imagem.src = endereco;
+    });
+    const tela = document.createElement('canvas');
+    const pinta = (lado: number, [x, y, w, h]: readonly number[]) => {
+      const escala = Math.min(1, lado / Math.max(w, h));
+      tela.width = Math.max(1, Math.round(w * escala));
+      tela.height = Math.max(1, Math.round(h * escala));
+      const lapis = tela.getContext('2d', { willReadFrequently: true });
+      lapis?.drawImage(imagem, x, y, w, h, 0, 0, tela.width, tela.height);
+      return lapis;
+    };
+    const tudo = [0, 0, imagem.width, imagem.height];
+    const pontos = pinta(300, tudo)?.getImageData(0, 0, tela.width, tela.height).data;
+    const { width, height } = tela;
+    let [x0, y0, x1, y1] = [width, height, -1, -1];
+    let vazado = false;
+    for (let i = 3; pontos && i < pontos.length; i += 4) {
+      if (pontos[i] < 24) {
+        vazado = true;
+        continue;
+      }
+      const x = ((i - 3) / 4) % width;
+      const y = Math.floor((i - 3) / 4 / width);
+      x0 = Math.min(x0, x);
+      x1 = Math.max(x1, x);
+      y0 = Math.min(y0, y);
+      y1 = Math.max(y1, y);
+    }
+    if (x1 < 0) throw new Error('Essa imagem está vazia.');
+    const vezes = imagem.width / width;
+    const corte = vazado
+      ? [x0 * vezes, y0 * vezes, (x1 - x0 + 1) * vezes, (y1 - y0 + 1) * vezes]
+      : tudo;
+    for (let lado = 560; ; lado = Math.round(lado * 0.8)) {
+      pinta(lado, corte);
+      const saida = tela.toDataURL(vazado ? 'image/webp' : 'image/jpeg', 0.82);
+      if (saida.length <= CORPO_MAX || lado < 120) return saida;
+    }
+  } finally {
+    URL.revokeObjectURL(endereco);
+  }
+}
+
 /** Um quadrado da foto, com o lado pedido. */
 export async function leRetrato(arquivo: Blob, lado = 440) {
   const endereco = URL.createObjectURL(arquivo);

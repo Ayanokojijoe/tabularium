@@ -1,0 +1,136 @@
+/* O catálogo de equipamentos, numa janela com busca e filtros. */
+import { useState } from 'react';
+import { EQUIPAMENTOS, MODIFICACOES } from './equipamento';
+import { contas, doCatalogo } from './regras';
+import { acha, Desenho, Janela, useFicha, usePalco } from './ui';
+
+const TIPOS = ['Consumíveis', 'Armas', 'Proteções', 'Utilidades'] as const;
+const MODS = 'Modificações';
+
+export const JanelaDoCatalogo = () => (
+  <Janela t="Catálogo de Equipamentos" w={1080}>
+    <Catalogo />
+  </Janela>
+);
+
+export function Catalogo() {
+  const { s, up } = useFicha();
+  const { toast } = usePalco();
+  const [busca, setBusca] = useState('');
+  const [tipo, setTipo] = useState('');
+  const { usados, espacos } = contas(s);
+  const grupos = EQUIPAMENTOS.filter(([grupo]) => !tipo || grupo.startsWith(tipo))
+    .map(([grupo, itens]) => {
+      const [nome, regra] = grupo.split(/\s*\((.+)\)$/);
+      return {
+        nome,
+        regra,
+        itens: itens.filter(({ n, st, ef }) => acha(busca, n, st, ef, grupo)),
+      };
+    })
+    .filter(({ itens }) => itens.length);
+  const mods =
+    !tipo || tipo === MODS ? MODIFICACOES.filter(({ n, em, ef }) => acha(busca, n, em, ef)) : [];
+  return (
+    <div className="cat">
+      <div className="linha barra catTopo">
+        <input
+          type="search"
+          placeholder="Buscar equipamento"
+          aria-label="Buscar equipamento"
+          value={busca}
+          onChange={(evento) => setBusca(evento.target.value)}
+        />
+        <span>
+          Espaços:{' '}
+          <b className={usados > espacos ? 'warn' : ''}>
+            {usados}/{espacos}
+          </b>
+        </span>
+        <div className="linha" role="group" aria-label="Tipo de equipamento">
+          {['', ...TIPOS, MODS].map((nome) => (
+            <button
+              key={nome}
+              className={`tbtn${tipo === nome ? ' on' : ''}`}
+              aria-pressed={tipo === nome}
+              onClick={() => setTipo(nome)}
+            >
+              {nome || 'Tudo'}
+            </button>
+          ))}
+        </div>
+      </div>
+      {grupos.map(({ nome, regra, itens }) => (
+        <section key={nome} aria-label={nome}>
+          <h4 className="catGrupo">
+            {nome} {regra && <small>{regra}</small>}
+          </h4>
+          <div className="catGrade">
+            {itens.map((item) => {
+              const tenho = s.inv.filter(({ n }) => n === item.n).length;
+              return (
+                <article key={item.n} className="catItem">
+                  <Desenho n={item.img} />
+                  <div>
+                    <b>{item.n}</b>
+                    <div className="catNumeros">
+                      <span>
+                        {item.esp} {item.esp === 1 ? 'espaço' : 'espaços'}
+                      </span>
+                      {item.st
+                        .split(' · ')
+                        .filter((cada) => cada !== '—')
+                        .map((cada) => (
+                          <span key={cada} className={/ PE$/.test(cada) ? 'dano' : ''}>
+                            {cada
+                              .replace(/^Alc /, 'Alcance ')
+                              .replace(/^Estr /, 'Durabilidade ')
+                              .replace(/^Prot /, 'Proteção ')
+                              .replace(/\((\d)PA\)/, '($1 PA)')}
+                          </span>
+                        ))}
+                    </div>
+                    <p>{item.ef}</p>
+                  </div>
+                  <button
+                    className="tbtn forte"
+                    aria-label={`Pôr na mochila: ${item.n}`}
+                    onClick={() => {
+                      up('item', (antes) => ({ ...antes, inv: [...antes.inv, doCatalogo(item)] }));
+                      toast(`${item.n} na mochila`);
+                    }}
+                  >
+                    + Pegar{tenho ? ` (tem ${tenho})` : ''}
+                  </button>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      ))}
+      {mods.length > 0 && (
+        <section aria-label={MODS}>
+          <h4 className="catGrupo">
+            {MODS}{' '}
+            <small>+1 espaço cada. Limite: Consumíveis 1, Leves 2, Médios 3, Pesados 4</small>
+          </h4>
+          <div className="catGrade">
+            {mods.map(({ n, em, ef, img }) => (
+              <article key={n} className="catItem">
+                <Desenho n={img} />
+                <div>
+                  <b>{n}</b>
+                  <div className="catNumeros">
+                    <span>{em}</span>
+                  </div>
+                  <p>{ef}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+      {!grupos.length && !mods.length && <p className="texto fraco">Nada com esse filtro.</p>}
+    </div>
+  );
+}

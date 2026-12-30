@@ -8,6 +8,7 @@ import {
   NOME_DA_REGIAO,
   perdeu,
   REGIOES,
+  semProtese,
 } from './regras';
 import { figuraDoItem } from './imagens';
 import type { Membro, Regiao } from './tipos';
@@ -55,13 +56,36 @@ export function Corpo() {
         </span>
       </div>
       <div className="z limite">
-        Limite: <span className="badge i-limite">{c.limite}</span> · distrib.:{' '}
-        <span className={c.distribuido === c.limite ? '' : 'warn'}>{c.distribuido}</span>
-        {c.distribuido !== c.limite && (
-          <button className="espb largo" onClick={() => up('limite', divideLimite)}>
-            dividir
-          </button>
-        )}
+        <div
+          className={`total${c.pe * 4 >= c.limite * 3 ? ' perto' : ''}`}
+          role="meter"
+          aria-label="Estresse total"
+          aria-valuenow={c.pe}
+          aria-valuemin={0}
+          aria-valuemax={c.limite}
+        >
+          <i style={{ width: `${Math.min(100, (c.pe / Math.max(1, c.limite)) * 100)}%` }} />
+          <span>
+            <b>{c.pe}</b> de <b className="i-limite">{c.limite}</b>
+          </span>
+        </div>
+        <div className="linha">
+          <span className="cresce">
+            Limite {c.limite}: {c.papel.lim} de {c.papel.n} + {c.limite - c.papel.lim}
+          </span>
+          {c.distribuido !== c.limite && (
+            <>
+              <span className="warn">
+                {c.distribuido < c.limite
+                  ? `Faltam ${c.limite - c.distribuido} nas regiões`
+                  : `Passou ${c.distribuido - c.limite} nas regiões`}
+              </span>
+              <button className="espb largo" onClick={() => up('limite', divideLimite)}>
+                Dividir
+              </button>
+            </>
+          )}
+        </div>
       </div>
       <div className="stage">
         <svg className="ring" viewBox="0 0 400 420" aria-hidden="true" fill="none">
@@ -85,7 +109,7 @@ export function Corpo() {
         ))}
       </div>
       <div className="hint z">
-        Clique no membro pra perdê-lo (Guilhotina) — braços e pernas viram cotoco.
+        Clique no membro pra perdê-lo (Guilhotina). No lugar dele dá para pôr uma prótese, no ⚙.
       </div>
     </Cartao>
   );
@@ -140,14 +164,16 @@ function RegiaoDoCorpo({
               <i />
             </button>
             <span className="rnm">{curto}</span>
-            <button
-              className={`prosbtn${protese ? ' on' : ''}`}
-              title="Prótese"
-              aria-label={`Prótese: ${nome}`}
-              onClick={() => abre(<Protese k={k} />)}
-            >
-              ⚙
-            </button>
+            {(sem || protese) && (
+              <button
+                className={`prosbtn${protese ? ' on' : ''}`}
+                title="Prótese"
+                aria-label={`Prótese: ${nome}`}
+                onClick={() => abre(<Protese k={k} />)}
+              >
+                ⚙
+              </button>
+            )}
           </>
         )}
       </div>
@@ -218,7 +244,7 @@ function Protese({ k }: { k: Membro }) {
           <button
             className="mbig"
             onClick={() => {
-              up('protese', (antes) => ({ ...antes, pros: { ...antes.pros, [k]: undefined } }));
+              up('protese', (antes) => semProtese(antes, k));
               close();
             }}
           >

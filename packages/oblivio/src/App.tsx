@@ -7,6 +7,7 @@ import { Criador } from './Criador';
 import { Folha, Selo } from './Folha';
 import { emTexto, juntaCriado, leArquivo, mesaEmTexto } from './guarda';
 import { MesaDeQuemNarra } from './Mestre';
+import { PalcoDaPersona } from './PalcoDaPersona';
 import type { PonteDaFicha, PonteDaMesa } from './ponte';
 import { contas, fichaNova, novoId, papelDe } from './regras';
 import { Rolagem } from './Rolagem';
@@ -264,6 +265,7 @@ export function FolhaDeOblivio({ ponte }: { ponte: PonteDaFicha }) {
                   }}
                   aoCarregar={(nova) => up('arquivo', () => nova)}
                 />
+                {ponte.palco && <PalcoDaPersona palco={ponte.palco} />}
                 <Folha notas={ponte.notas} />
                 <Selo nome={s.nome} />
               </>

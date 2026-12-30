@@ -12,10 +12,17 @@ import {
   restartBoosts,
   skillChoices,
   stepsOf,
+  suggestBoosts,
+  suggestSkills,
+  trainedPicks,
   withGuide,
 } from './guide';
+import { classFrom, draftFrom } from './own-class';
 import {
   BACKGROUNDS,
+  BLANK_ANCESTRY,
+  classOf,
+  creationsOf,
   currentOf,
   findAncestry,
   findClass,
@@ -23,10 +30,12 @@ import {
   numberOf,
   rankOf,
   textOf,
+  writeCreations,
   type AncestryData,
   type AttributeId,
   type Changes,
   type ClassData,
+  type Creations,
 } from './rules';
 
 const fist = { id: 'punho', values: { nome: 'Punho' } } as ListItem;
@@ -75,9 +84,9 @@ describe('progressão guiada', () => {
     );
     if (!first || !second) throw new Error('faltam antecedentes');
     const own = { id: 'meu', values: { nome: 'Queijos', grau: 'treinado', bonus: 9 } } as ListItem;
-    let sheet = put({ saberes: [own] }, pickBackground({ saberes: [own] }, first.nome, newId));
+    let sheet = put({ saberes: [own] }, pickBackground({ saberes: [own] }, first, newId));
     expect(rankOf(sheet, first.pericia)).toBe(1);
-    sheet = put(sheet, pickBackground(sheet, second.nome, newId));
+    sheet = put(sheet, pickBackground(sheet, second, newId));
     expect(rankOf(sheet, first.pericia)).toBe(0);
     expect(rankOf(sheet, second.pericia)).toBe(1);
     const names = (id: string) =>
@@ -159,5 +168,90 @@ describe('progressão guiada', () => {
     expect(meets(sheet, 'treinado em Religião ou Medicina')).toBe(true);
     expect(meets(sheet, 'santo ou profano')).toBeNull();
     expect(meets(sheet, 'Dedicação: Marechal')).toBe(false);
+  });
+});
+
+describe('o guia que escolhe pela pessoa', () => {
+  it('distribui todos os aumentos, com o atributo da classe no máximo', () => {
+    let sheet = put({}, pickAncestry({}, people('Humano')));
+    sheet = put(sheet, pickBackground(sheet, BACKGROUNDS[0] as (typeof BACKGROUNDS)[0], newId));
+    sheet = put(sheet, pickClass(sheet, job('Guerreiro'), fist));
+    sheet = put(sheet, suggestBoosts(sheet, 1));
+    expect(numberOf(sheet, 'for')).toBeGreaterThanOrEqual(3);
+    expect(attributes(sheet).reduce((sum, one) => sum + one, 0)).toBe(9);
+    sheet = put(sheet, suggestSkills(sheet));
+    const guide = guideOf(sheet);
+    expect(trainedPicks(sheet, guide)).toHaveLength(skillChoices(sheet, guide));
+    expect(
+      stepsOf(sheet)
+        .filter(({ done }) => !done)
+        .map(({ id }) => id),
+    ).not.toContain('atributos');
+  });
+});
+
+describe('criações', () => {
+  const NONE: Creations = creationsOf({});
+  const save = (values: SheetValues, changes: Partial<Creations>) =>
+    writeCreations({ ...creationsOf(values), ...changes }) as Changes;
+  const salt: AncestryData = {
+    ...BLANK_ANCESTRY,
+    id: 'x-1',
+    nome: 'Povo do Sal',
+    pv: 10,
+    aumentos: ['con', 'sab'],
+    livres: 1,
+    falha: ['car'],
+  };
+
+  it('divide o texto entre os campos e volta igual', () => {
+    const long = { ...salt, texto: 'maré '.repeat(4000) };
+    const changes = save({}, { ancestralidades: [long] });
+    expect(String(changes.criacoes)).toHaveLength(10_000);
+    expect(creationsOf(changes as SheetValues).ancestralidades).toEqual([long]);
+    expect(
+      writeCreations({ ...NONE, ancestralidades: Array.from({ length: 4 }, () => long) }),
+    ).toBeNull();
+  });
+  it('um texto estragado vira uma lista vazia', () => {
+    expect(creationsOf({ criacoes: '{"classes": [1, null' })).toEqual(NONE);
+    expect(creationsOf({ criacoes: '{"classes": [1, null, {}], "itens": 3}' })).toEqual(NONE);
+  });
+  it('a ancestralidade criada soma os atributos, e a mudança nela troca só a diferença', () => {
+    let sheet = put({}, pickAncestry({}, salt, { extra: save({}, { ancestralidades: [salt] }) }));
+    expect(attributes(sheet)).toEqual([0, 0, 1, 0, 1, -1]);
+    sheet = boostWith(sheet, '1a', ['for']);
+    const next = { ...salt, aumentos: ['con'] as AttributeId[], pv: 12 };
+    const extra = save(sheet, { ancestralidades: [next] });
+    sheet = put(sheet, pickAncestry(sheet, next, { extra, keep: true }));
+    expect(attributes(sheet)).toEqual([1, 0, 1, 0, 0, -1]);
+    expect(numberOf(sheet, 'pv_ancestralidade')).toBe(12);
+  });
+  it('a classe criada faz as contas como as do livro', () => {
+    const base = job('Guerreiro');
+    const own = classFrom(
+      {
+        ...draftFrom(base),
+        nome: 'Runista',
+        pv: 6,
+        treinos: ['simples', 'leve'],
+        magia: 'tres',
+        atributoMagia: 'sab',
+        tradicao: 'primal',
+        ganhos: [{ nivel: 1, nome: 'Runa Viva', texto: 'Brilha.' }],
+        opcoes: 'Fogo\nMar',
+      },
+      base,
+      'x-2',
+    );
+    const sheet = put({}, pickClass({}, own, fist, { extra: save({}, { classes: [own] }) }));
+    expect(classOf(sheet)?.ganhos).toEqual([[1, 'Runa Viva', 'Brilha.']]);
+    expect(classOf(sheet)?.subclasse?.opcoes).toEqual(['Fogo', 'Mar']);
+    expect(sheet).toMatchObject({ classe: 'Runista', pv_classe: 6, tradicao: 'primal' });
+    expect(rankOf(sheet, 'simples')).toBe(2);
+    expect(rankOf(sheet, 'marcial')).toBe(0);
+    expect(rankOf(sheet, 'pesada')).toBe(0);
+    expect(rankOf(sheet, 'magia')).toBe(1);
+    expect(numberOf(sheet, 'espacos_max_1')).toBeGreaterThan(0);
   });
 });

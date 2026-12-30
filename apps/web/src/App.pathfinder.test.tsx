@@ -44,7 +44,12 @@ async function openSheet(values: Record<string, unknown>) {
   }
   window.location.hash = `#/fichas/${id}`;
   render(<App services={services} />);
-  await screen.findByRole('navigation', { name: 'Partes da ficha' }, { timeout: 8000 });
+  await screen.findByRole(
+    'navigation',
+    // O guia de uma ficha em branco cobre a página.
+    { name: 'Partes da ficha', hidden: true },
+    { timeout: 8000 },
+  );
   const stored = async () => (await services.sheetRepository.get(id))?.values ?? {};
   return { user: userEvent.setup(), stored };
 }
@@ -77,20 +82,38 @@ const FIGHTER = {
 };
 
 describe('Pathfinder 2e', () => {
-  it('a ficha em branco abre na Progressão, que guia até o fim', async () => {
+  it('a ficha em branco abre no guia, uma pergunta por vez', async () => {
     const { user, stored } = await openSheet({});
-    const guide = screen.getByRole('region', { name: 'Próximo passo' });
-    expect(guide).toHaveTextContent('Ancestralidade');
-    await user.click(within(guide).getByRole('button', { name: 'Escolher' }));
-    await user.click(await screen.findByRole('button', { name: /^Elfo/ }));
-    await waitFor(() => expect(guide).toHaveTextContent('Herança'));
-    await user.click(within(guide).getByRole('button', { name: 'Escolher' }));
-    await user.click(await screen.findByRole('button', { name: /^Elfo da Floresta/ }));
+    const guide = () => screen.findByRole('dialog');
+    await user.click(within(await guide()).getByRole('button', { name: /^Elfo/ }));
+    expect(await screen.findByRole('dialog', { name: 'E a herança?' })).toBeInTheDocument();
+    await user.click(within(await guide()).getByRole('button', { name: /^Elfo da Floresta/ }));
     await waitFor(async () =>
       expect(await stored()).toMatchObject({ heranca: 'Elfo da Floresta', des: 1, con: -1 }),
     );
+    expect(await screen.findByRole('dialog', { name: 'O que ele fazia antes?' })).toBeVisible();
+    await user.keyboard('{Escape}');
+    const next = await screen.findByRole('region', { name: 'Próximo passo' });
+    expect(next).toHaveTextContent('antecedente');
     await user.click(screen.getByRole('button', { name: 'Desfazer a última mudança' }));
     await waitFor(async () => expect((await stored()).heranca).toBe(''));
+  });
+
+  it('cria uma ancestralidade no guia, que já fica escolhida', async () => {
+    const { user, stored } = await openSheet({});
+    await user.click(await screen.findByRole('button', { name: /^Criar uma ancestralidade/ }));
+    const editor = await screen.findByRole('dialog', { name: 'Criar ancestralidade' });
+    await user.type(within(editor).getByLabelText('Nome'), 'Povo do Sal');
+    const up = within(editor).getByRole('group', { name: 'Atributos que aumentam' });
+    await user.click(within(up).getByRole('button', { name: 'Constituição' }));
+    await user.click(within(editor).getByRole('button', { name: 'Salvar' }));
+    expect(await screen.findByRole('dialog', { name: 'E a herança?' })).toBeInTheDocument();
+    await waitFor(async () =>
+      expect(await stored()).toMatchObject({ ancestralidade: 'Povo do Sal', con: 1 }),
+    );
+    await user.keyboard('{Escape}');
+    await user.click(await screen.findByRole('button', { name: 'Criações' }));
+    expect(await screen.findByRole('button', { name: /^Povo do Sal/ })).toBeInTheDocument();
   });
 
   it('atacar gasta a ação, passa ao segundo ataque e oferece o dano', async () => {
@@ -119,8 +142,10 @@ describe('Pathfinder 2e', () => {
 
   it('subir de nível muda o golpe e os PV', async () => {
     const { user, stored } = await openSheet(FIGHTER);
-    await user.click(screen.getByRole('button', { name: /^Progressão/ }));
+    await user.click(screen.getByRole('button', { name: 'Poderes' }));
+    await user.click(await screen.findByRole('button', { name: 'Ver nível por nível' }));
     await user.click(await screen.findByRole('button', { name: 'Subir para o nível 2' }));
+    expect(await screen.findByRole('dialog', { name: 'Nível 2' })).toBeInTheDocument();
     await waitFor(async () => {
       const values = await stored();
       expect(values).toMatchObject({ nivel: 2, pv: { current: 32 } });

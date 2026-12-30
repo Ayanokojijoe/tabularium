@@ -1,6 +1,6 @@
-import type { PrimitiveValue } from '@tabula/domain';
+import type { PrimitiveValue, SheetValues } from '@tabula/domain';
 import { useEffect, useState } from 'react';
-import type { ArmorData, FeatKind } from './rules';
+import { creationsOf, type ArmorData, type FeatKind } from './rules';
 
 /**
  * O livro da ficha: nomes e números, um por linha ("nome|em inglês|nível|…"). É grande, então só
@@ -11,12 +11,16 @@ interface Entry {
   /** O nome em inglês: a busca também o encontra. */
   en: string;
   level: number;
+  /** Criado pela pessoa. */
+  own?: true;
 }
 export interface FeatEntry extends Entry {
   kind: FeatKind;
   actions: string;
   traits: string[];
   needs: string;
+  /** O que faz, num talento criado. */
+  text?: string;
 }
 export interface SpellEntry extends Entry {
   actions: string;
@@ -47,6 +51,8 @@ export interface GearEntry extends Entry {
   kind: string;
   bulk: number;
   price: string;
+  /** O que faz, num item criado. */
+  text?: string;
 }
 export interface Book {
   talentos: FeatEntry;
@@ -154,6 +160,58 @@ export function useBook<K extends keyof Book>(list: K): Book[K][] | null | 'erro
   return entries;
 }
 
+type OwnList = 'talentos' | 'magias' | 'armas' | 'itens';
+/** Com o que preencher uma criação que veio de outra versão. */
+export const BLANK_ENTRIES: { [K in OwnList]: Book[K] } = {
+  talentos: {
+    name: '',
+    en: '',
+    level: 1,
+    kind: 'classe',
+    actions: '',
+    traits: [],
+    needs: '',
+    text: '',
+    own: true,
+  },
+  magias: {
+    name: '',
+    en: '',
+    level: 0,
+    actions: '2',
+    traditions: '',
+    focus: false,
+    traits: [],
+    range: '',
+    area: '',
+    target: '',
+    defense: '',
+    duration: '',
+    text: '',
+    own: true,
+  },
+  armas: {
+    name: '',
+    en: '',
+    level: 0,
+    category: 'simples',
+    die: '1d6',
+    damage: 'cortante',
+    range: '',
+    traits: [],
+    bulk: 1,
+    price: '',
+    own: true,
+  },
+  itens: { name: '', en: '', level: 0, kind: 'equipamento', bulk: 0, price: '', own: true },
+};
+/** O que a pessoa criou para uma lista do livro. */
+export const ownEntries = <K extends OwnList>(values: SheetValues, list: K): Book[K][] =>
+  creationsOf(values)[list].map((one) => ({
+    ...(BLANK_ENTRIES[list] as Book[K]),
+    ...(one as Partial<Book[K]>),
+  }));
+
 export const TRADITION_LETTERS: Record<string, string> = {
   arcana: 'a',
   divina: 'd',
@@ -178,7 +236,7 @@ export const featItem = (feat: FeatEntry, level: number, kind: FeatKind): Values
   tipo: kind,
   nivel: level,
   acoes: actionText(feat.actions),
-  descricao: feat.needs ? `Pré-requisitos: ${feat.needs}.` : '',
+  descricao: [feat.needs && `Pré-requisitos: ${feat.needs}.`, feat.text].filter(Boolean).join('\n'),
 });
 const spellDamage = (text: string) => /\d+d\d+(?:\s?\+\s?\d+)?/.exec(text)?.[0] ?? '';
 export const spellItem = (spell: SpellEntry, prepared: boolean): Values => ({
@@ -228,9 +286,10 @@ export const FIST: Values = {
   potencia: 0,
   golpeadora: 0,
 };
-export const gearItem = (gear: { name: string; bulk: number }): Values => ({
+export const gearItem = (gear: { name: string; bulk: number; text?: string }): Values => ({
   nome: gear.name,
   qtd: 1,
   volume: gear.bulk,
   investido: false,
+  ...(gear.text && { descricao: gear.text }),
 });

@@ -16,6 +16,7 @@ import {
   type TurnSpent,
 } from '@tabula/domain';
 import { PaletteIcon } from 'lucide-react';
+import { toast } from 'sonner';
 import {
   useCallback,
   useContext,
@@ -35,6 +36,7 @@ import {
   gearItem,
   spellItem,
   TRADITION_LETTERS,
+  ownEntries,
   weaponItem,
   type ArmorEntry,
   type FeatEntry,
@@ -42,7 +44,15 @@ import {
   type SpellEntry,
   type WeaponEntry,
 } from './catalog';
-import { BookList, ChoiceDialog, ItemDialog, PickerDialog } from './dialogs';
+import { CreationEditor, CreationShelf, entriesOf, entryName, type Entry } from './Creations';
+import {
+  BookList,
+  CHOICE_FIELDS,
+  ChoiceDialog,
+  ItemDialog,
+  PickerDialog,
+  type ChoiceActions,
+} from './dialogs';
 import {
   featStep,
   guideOf,
@@ -54,17 +64,21 @@ import {
   stepsOf,
   withGuide,
 } from './guide';
+import { GuideDialog, screenOf, screensOf, summaryOf, type Screen } from './GuideDialog';
 import { Header } from './Header';
+import { kitChanges } from './kit';
+import type { FeatSlot } from './level-parts';
 import { ActionGlyph, ClassCard, Icon, type IconName } from './icons';
 import { useInitiativeRoll } from '@/components/live/use-initiative-roll';
 import { useSheetTurn, useTurnEdges } from '@/components/live/use-sheet-turn';
 import { lookOf } from './look';
 import { useTextSize } from './use-text-size';
-import { Dots, Field, Num, Ranks, Section, Stepper } from './parts';
-import { ProgressionView, type Choice, type FeatSlot } from './ProgressionView';
+import { Dots, Field, Num, Ranks, Section, Slot, Stepper } from './parts';
+import { ProgressionView, type Choice } from './ProgressionView';
 import {
   ATTRIBUTES,
   cantripRank,
+  ancestryOf,
   castSpell,
   classOf,
   computedOf,
@@ -72,7 +86,8 @@ import {
   conditionValue,
   criticalDamage,
   currentOf,
-  findAncestry,
+  creationsOf,
+  featureText,
   focusMax,
   hasCondition,
   heal,
@@ -104,7 +119,12 @@ import {
   VALUED_CONDITIONS,
   wearArmor,
   withStrikes,
+  writeCreations,
+  type AncestryData,
+  type BackgroundData,
   type Changes,
+  type ClassData,
+  type CreationKind,
   type ProficiencyId,
 } from './rules';
 import { SAVES, SideBar, type LifeChange } from './SideBar';
@@ -120,14 +140,13 @@ type Tab =
   | 'historia'
   | 'codice';
 const TABS: readonly (readonly [Tab, string, IconName])[] = [
+  ['personagem', 'Ficha', 'brasao'],
   ['combate', 'Combate', 'espada'],
-  ['personagem', 'Personagem', 'brasao'],
-  ['progressao', 'Progressão', 'arvore'],
-  ['habilidades', 'Habilidades', 'mente'],
-  ['equipamento', 'Equipamento', 'bolsa'],
-  ['grimorio', 'Grimório', 'brilho'],
+  ['grimorio', 'Magias', 'brilho'],
+  ['equipamento', 'Itens', 'bolsa'],
+  ['habilidades', 'Poderes', 'mente'],
   ['historia', 'História', 'pena'],
-  ['codice', 'Códice', 'livro'],
+  ['codice', 'Criações', 'livro'],
 ];
 /** Na tela estreita, as outras ficam no botão Mais. */
 const FIXED_TABS = 4;
@@ -139,6 +158,56 @@ type OpenDialog =
   | { kind: 'talento'; slot: FeatSlot }
   | { kind: 'editar'; title: string; list: ListId; item: ListItem | null; start?: Values };
 type Values = Record<string, PrimitiveValue>;
+/** O editor de uma criação, por cima do que estiver aberto. */
+interface OpenEditor {
+  kind: CreationKind;
+  old?: Entry | undefined;
+  start?: Partial<FeatEntry> | Partial<SpellEntry> | undefined;
+  /** O que fazer com ela depois de guardada. Sem ele, só guarda. */
+  use?: 'escolher' | 'pegar' | undefined;
+}
+/** As criações que são também uma escolha de quem o personagem é. */
+const CHOICE_OF: Partial<Record<CreationKind, Choice>> = {
+  ancestralidades: 'ancestralidade',
+  antecedentes: 'antecedente',
+  classes: 'classe',
+};
+const FIST: Values = {
+  nome: 'Punho',
+  auto: true,
+  categoria: 'desarmado',
+  atributo: 'acuidade',
+  dado: '1d4',
+  tipo: 'contundente',
+  tracos: 'ágil, acuidade, não letal, desarmado',
+};
+const SCHOOLS = [
+  ['a', 'Arcana'],
+  ['d', 'Divina'],
+  ['o', 'Ocultista'],
+  ['p', 'Primal'],
+  ['', 'Todas'],
+] as const;
+/** As magias de cada tradição: cada classe conjura de uma. */
+const SchoolChips = ({
+  value,
+  own,
+  onChange,
+}: {
+  value: string;
+  /** A tradição do personagem. */
+  own: string;
+  onChange: (value: string) => void;
+}) => (
+  <div className="chips" role="group" aria-label="Tradição da magia">
+    {SCHOOLS.map(([id, name]) => (
+      <button key={name} type="button" aria-pressed={value === id} onClick={() => onChange(id)}>
+        {name}
+        {own !== '' && own === id && ', a sua'}
+      </button>
+    ))}
+  </div>
+);
 /** O que a folha mostra depois de um golpe ou de uma magia: o total e o dano para rolar. */
 interface Shown {
   title: string;
@@ -232,8 +301,16 @@ export function PathfinderSheet({
   menu: ReactNode;
 }) {
   const roller = useContext(RollContext);
-  // Sem classe ainda, a ficha abre na área que monta o personagem.
-  const [tab, setTab] = useState<Tab>(() => (textOf(values, 'classe') ? 'combate' : 'progressao'));
+  const [tab, setTab] = useState<Tab>(() => (textOf(values, 'classe') ? 'combate' : 'personagem'));
+  // Uma ficha em branco de quem joga já abre no guia que monta o personagem.
+  const [guideAt, setGuideAt] = useState<Screen | null>(() =>
+    onRename && !textOf(values, 'classe') && !textOf(values, 'ancestralidade')
+      ? 'ancestralidade'
+      : null,
+  );
+  const [editor, setEditor] = useState<OpenEditor | null>(null);
+  /** A tradição que a lista de magias mostra; `null` é a do personagem. */
+  const [school, setSchool] = useState<string | null>(null);
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const [colors, setColors] = useState(false);
   const [sideOpen, setSideOpen] = useState(false);
@@ -279,7 +356,7 @@ export function PathfinderSheet({
   };
   const level = levelOf(values);
   const entry = classOf(values);
-  const ancestry = findAncestry(textOf(values, 'ancestralidade'));
+  const ancestry = ancestryOf(values);
   const life = currentOf(values, 'pv');
   const maxLife = maxOf(derived, 'pv');
   const calc = (id: string) => computedOf(derived, id);
@@ -470,7 +547,7 @@ export function PathfinderSheet({
   };
   const setLevel = (next: number) => {
     apply(withGuide(values, levelChanges(values, next), guideOf(values)));
-    setTab('progressao');
+    if (next > level) setGuideAt(`nivel-${next}`);
   };
   const recover = () =>
     roll('Teste de recuperação', '1d20', ({ total }) => {
@@ -493,12 +570,17 @@ export function PathfinderSheet({
   const face = portrait ? (
     <img src={portrait.src} alt={`Retrato de ${sheetName}`} />
   ) : (
-    <ClassCard id={entry?.id ?? ''} />
+    <ClassCard id={entry?.emblema ?? entry?.id ?? ''} />
   );
   const pending = stepsOf(values).filter(
     ({ id, done }) =>
       !done && (has(GUIDE_FIELD) || !['atributos', 'pericias', 'pericia'].includes(id)),
-  ).length;
+  );
+  const openGuide = () => {
+    const [first] = pending;
+    setGuideAt(first ? screenOf(first) : 'ancestralidade');
+  };
+  const blank = !textOf(values, 'classe') && !textOf(values, 'ancestralidade');
 
   // ---------- Combate ----------
 
@@ -757,26 +839,29 @@ export function PathfinderSheet({
         ) : (
           <p className="mut">Nenhuma. O que for posto aqui já muda os números da ficha.</p>
         )}
-        <div className="pick">
-          {[...VALUED_CONDITIONS, ...CONDITIONS]
-            .filter(({ id }) => !active.some((one) => one.id === id))
-            .map(({ id, name, text }) => (
-              <button
-                key={id}
-                type="button"
-                title={text}
-                onClick={() =>
-                  apply(
-                    VALUED_CONDITIONS.some((one) => one.id === id)
-                      ? setValued(values, id, 1)
-                      : toggleCondition(values, id),
-                  )
-                }
-              >
-                {name}
-              </button>
-            ))}
-        </div>
+        <details className="dobra">
+          <summary>Pôr uma condição</summary>
+          <div className="pick">
+            {[...VALUED_CONDITIONS, ...CONDITIONS]
+              .filter(({ id }) => !active.some((one) => one.id === id))
+              .map(({ id, name, text }) => (
+                <button
+                  key={id}
+                  type="button"
+                  title={text}
+                  onClick={() =>
+                    apply(
+                      VALUED_CONDITIONS.some((one) => one.id === id)
+                        ? setValued(values, id, 1)
+                        : toggleCondition(values, id),
+                    )
+                  }
+                >
+                  {name}
+                </button>
+              ))}
+          </div>
+        </details>
       </Section>
 
       <Section title="Outras ações">
@@ -830,14 +915,42 @@ export function PathfinderSheet({
       />
     );
   const choose = (what: Choice) => setDialog({ kind: 'escolher', what });
+  const identity: (readonly [Choice, IconName, string])[] = [
+    ['ancestralidade', 'ancestralidade', 'Ancestralidade'],
+    ['heranca', 'ancestralidade', 'Herança'],
+    ['antecedente', 'antecedente', 'Antecedente'],
+    ['classe', 'classe', 'Classe'],
+    ...(entry?.subclasse || textOf(values, 'subclasse')
+      ? [['caminho', 'classe', entry?.subclasse?.rotulo ?? 'Caminho da classe'] as const]
+      : []),
+  ];
   const character = (
     <>
+      {pending.length > 0 && (
+        <section className="guide" aria-label="Próximo passo">
+          <div className="gn">
+            <div>
+              <h2 className="h2">
+                {blank ? 'Ficha em branco' : `Falta escolher ${pending.length}`}
+              </h2>
+              <p className="mut">
+                {blank ? 'O guia faz uma pergunta por vez e preenche a ficha.' : summaryOf(pending)}
+              </p>
+            </div>
+            <button type="button" className="btn main" onClick={openGuide}>
+              {blank ? 'Abrir o guia' : 'Continuar'}
+            </button>
+          </div>
+        </section>
+      )}
       <Section
         title="Identidade"
         actions={
-          <button type="button" className="lnk" onClick={() => setTab('progressao')}>
-            Montar na Progressão
-          </button>
+          pending.length === 0 && (
+            <button type="button" className="lnk" onClick={openGuide}>
+              Abrir o guia
+            </button>
+          )
         }
       >
         <div className="ident">
@@ -852,15 +965,23 @@ export function PathfinderSheet({
           ) : (
             <span className="retrato">{face}</span>
           )}
-          <div className="campos">
-            {line('ancestralidade', 'Ancestralidade')}
-            {line('heranca', 'Herança')}
-            {line('formacao', 'Antecedente')}
-            {line('classe', 'Classe')}
-            {line('subclasse', entry?.subclasse?.rotulo ?? 'Caminho da classe')}
-            {line('jogador', 'Jogador')}
-            {line('idiomas', 'Idiomas')}
-            {line('tracos', 'Traços e sentidos')}
+          <div className="grid min-w-0 flex-1 gap-3">
+            <div className="grade2">
+              {identity.map(([what, icon, label]) => (
+                <Slot
+                  key={what}
+                  icon={icon}
+                  label={label}
+                  value={textOf(values, CHOICE_FIELDS[what])}
+                  onClick={() => choose(what)}
+                />
+              ))}
+            </div>
+            <div className="campos">
+              {line('jogador', 'Jogador')}
+              {line('idiomas', 'Idiomas')}
+              {line('tracos', 'Traços e sentidos')}
+            </div>
           </div>
         </div>
       </Section>
@@ -887,6 +1008,9 @@ export function PathfinderSheet({
       <div className="colunas">
         <div>
           <Section title="Perícias">
+            <p className="mut mb-2">
+              Toque no nome para rolar. T é treinado, E especialista, M mestre e L lendário.
+            </p>
             {[
               ...SAVES.filter(([id]) => id === 'percepcao').map(([id, name]) => ({
                 id: id as string,
@@ -949,60 +1073,71 @@ export function PathfinderSheet({
               );
             })}
           </Section>
-          <Section title="Proficiências">
-            {PROFICIENCY_LISTS.flatMap(([, ids]) => ids)
-              .filter((id) => has(`prof_${id}`))
-              .map((id) => (
-                <div key={id} className="per" data-grau={rankOf(values, id)}>
-                  <span className="flex-1">{PROFICIENCY_NAMES[id]}</span>
-                  <Ranks
-                    label={PROFICIENCY_NAMES[id]}
-                    rank={rankOf(values, id)}
-                    onChange={(rank) =>
-                      apply({
-                        [`prof_${id}`]: rank,
-                        ...((textOf(values, 'armadura_tipo') || 'sem') === id && {
-                          prof_armadura: rank,
-                        }),
-                      })
-                    }
-                  />
+          <details className="dobra">
+            <summary>Ajustes finos: proficiências, vida e movimento</summary>
+            <Section title="Proficiências">
+              {PROFICIENCY_LISTS.flatMap(([, ids]) => ids)
+                .filter((id) => has(`prof_${id}`))
+                .map((id) => (
+                  <div key={id} className="per" data-grau={rankOf(values, id)}>
+                    <span className="flex-1">{PROFICIENCY_NAMES[id]}</span>
+                    <Ranks
+                      label={PROFICIENCY_NAMES[id]}
+                      rank={rankOf(values, id)}
+                      onChange={(rank) =>
+                        apply({
+                          [`prof_${id}`]: rank,
+                          ...((textOf(values, 'armadura_tipo') || 'sem') === id && {
+                            prof_armadura: rank,
+                          }),
+                        })
+                      }
+                    />
+                  </div>
+                ))}
+            </Section>
+            <Section title="Vida e movimento">
+              <div className="contas">
+                {number('pv_ancestralidade', 'PV da ancestralidade', 30)}
+                {number('pv_classe', 'PV da classe', 20)}
+                {number('pv_extra', 'PV extras', 200)}
+                <div>
+                  <span>Deslocamento</span>
+                  <span className="passos" role="group" aria-label="Deslocamento">
+                    <button
+                      type="button"
+                      aria-label="Deslocamento: menos"
+                      onClick={() =>
+                        apply({ deslocamento: Math.max(0, numberOf(values, 'deslocamento') - 1.5) })
+                      }
+                    >
+                      −
+                    </button>
+                    <b>{formatNumber(numberOf(values, 'deslocamento'))} m</b>
+                    <button
+                      type="button"
+                      aria-label="Deslocamento: mais"
+                      onClick={() =>
+                        apply({ deslocamento: numberOf(values, 'deslocamento') + 1.5 })
+                      }
+                    >
+                      +
+                    </button>
+                  </span>
                 </div>
-              ))}
-          </Section>
-          <Section title="Vida e movimento">
-            <div className="contas">
-              {number('pv_ancestralidade', 'PV da ancestralidade', 30)}
-              {number('pv_classe', 'PV da classe', 20)}
-              {number('pv_extra', 'PV extras', 200)}
-              <div>
-                <span>Deslocamento</span>
-                <span className="passos" role="group" aria-label="Deslocamento">
-                  <button
-                    type="button"
-                    aria-label="Deslocamento: menos"
-                    onClick={() =>
-                      apply({ deslocamento: Math.max(0, numberOf(values, 'deslocamento') - 1.5) })
-                    }
-                  >
-                    −
-                  </button>
-                  <b>{formatNumber(numberOf(values, 'deslocamento'))} m</b>
-                  <button
-                    type="button"
-                    aria-label="Deslocamento: mais"
-                    onClick={() => apply({ deslocamento: numberOf(values, 'deslocamento') + 1.5 })}
-                  >
-                    +
-                  </button>
-                </span>
               </div>
-            </div>
-          </Section>
+            </Section>
+          </details>
         </div>
       </div>
     </>
   );
+
+  const showsMagic =
+    entry?.magia !== undefined ||
+    (!entry && textOf(values, 'classe') !== '') ||
+    listOf(values, 'magias').length > 0 ||
+    slotsOf(values).some(({ max }) => max > 0);
 
   // ---------- Habilidades ----------
 
@@ -1025,7 +1160,7 @@ export function PathfinderSheet({
             group: 'Classe',
             title,
             tag: `Nível ${index + 1}`,
-            text: '',
+            text: featureText(entry, index + 1, title),
             item: null,
           })),
         ).flat()
@@ -1047,9 +1182,16 @@ export function PathfinderSheet({
       <Section
         title="Habilidades do personagem"
         actions={
-          <button type="button" className="lnk" onClick={() => setTab('progressao')}>
-            Escolher na Progressão
-          </button>
+          <>
+            <button type="button" className="btn" onClick={() => setTab('progressao')}>
+              Ver nível por nível
+            </button>
+            {!showsMagic && (
+              <button type="button" className="lnk" onClick={() => setTab('grimorio')}>
+                Tem magia ou foco
+              </button>
+            )}
+          </>
         }
       >
         <input
@@ -1075,9 +1217,7 @@ export function PathfinderSheet({
         </div>
       </Section>
       {abilities.length === 0 && (
-        <p className="mut">
-          Nada ainda. O que for escolhido na Progressão aparece reunido nesta página.
-        </p>
+        <p className="mut">Nada ainda. O que for escolhido no guia aparece reunido aqui.</p>
       )}
       {groups
         .filter((name) => !group || group === name)
@@ -1142,6 +1282,10 @@ export function PathfinderSheet({
       Pôr magia
     </button>
   );
+  const spellsHere = (rank: number | 'foco') =>
+    (rank === 'foco' ? spells.filter((spell) => itemFlag(spell, 'foco')) : ofRank(rank))
+      .map((spell) => itemText(spell, 'nome'))
+      .join(', ');
   const prepare = (spell: ListItem) =>
     !spontaneous && (
       <button
@@ -1188,44 +1332,49 @@ export function PathfinderSheet({
               CD de magia<b>{calc('cd_magia')}</b>
             </div>
           </div>
-          <label className="campo">
-            Tradição
-            <select
-              value={textOf(values, 'tradicao')}
-              onChange={(event) => apply({ tradicao: event.target.value })}
-            >
-              <option value="">Nenhuma</option>
-              {(compiled.fieldsById.get('tradicao') as FieldOf<'select'> | undefined)?.options.map(
-                ({ value, label }) => (
+        </div>
+        <details className="dobra" open={textOf(values, 'tradicao') === '' || undefined}>
+          <summary>Tradição e jeito de conjurar</summary>
+          <div className="linha items-end pt-2">
+            <label className="campo">
+              Tradição
+              <select
+                value={textOf(values, 'tradicao')}
+                onChange={(event) => apply({ tradicao: event.target.value })}
+              >
+                <option value="">Nenhuma</option>
+                {(
+                  compiled.fieldsById.get('tradicao') as FieldOf<'select'> | undefined
+                )?.options.map(({ value, label }) => (
                   <option key={value} value={value}>
                     {label}
                   </option>
-                ),
-              )}
-            </select>
-          </label>
-          <label className="campo">
-            Atributo
-            <select
-              value={textOf(values, 'atributo_magia')}
-              onChange={(event) => apply({ atributo_magia: event.target.value })}
-            >
-              {ATTRIBUTES.slice(3).map(({ id, name }) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="ckl">
-            <input
-              type="checkbox"
-              checked={spontaneous}
-              onChange={() => apply({ espontanea: !spontaneous })}
-            />
-            Conjura sem preparar
-          </label>
-        </div>
+                ))}
+              </select>
+            </label>
+            <label className="campo">
+              Atributo
+              <select
+                value={textOf(values, 'atributo_magia')}
+                onChange={(event) => apply({ atributo_magia: event.target.value })}
+              >
+                {ATTRIBUTES.slice(3).map(({ id, name }) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="ckl">
+              <input
+                type="checkbox"
+                checked={spontaneous}
+                onChange={() => apply({ espontanea: !spontaneous })}
+              />
+              Conjura sem preparar
+            </label>
+          </div>
+        </details>
       </Section>
       <div className="colunas">
         <div>
@@ -1436,8 +1585,19 @@ export function PathfinderSheet({
 
   // ---------- O livro, para ler e para pôr na ficha ----------
 
+  const canCreate = has('criacoes');
+  const made = useMemo(
+    () => ({
+      talentos: ownEntries(values, 'talentos'),
+      magias: ownEntries(values, 'magias'),
+      armas: ownEntries(values, 'armas'),
+      itens: ownEntries(values, 'itens'),
+    }),
+    [values],
+  );
   const weaponView = {
     list: 'armas',
+    own: made.armas,
     describe: (weapon: WeaponEntry) =>
       sentence([
         `${PROFICIENCY_NAMES[weapon.category]}, ${weapon.die} ${weapon.damage}`,
@@ -1463,6 +1623,7 @@ export function PathfinderSheet({
   } as const;
   const gearView = {
     list: 'itens',
+    own: made.itens,
     describe: (gear: GearEntry) =>
       sentence([
         gear.level > 0 ? `${gear.kind}, nível ${gear.level}` : gear.kind,
@@ -1473,6 +1634,7 @@ export function PathfinderSheet({
   } as const;
   const spellView = {
     list: 'magias',
+    own: made.magias,
     cost: (spell: SpellEntry) => spell.actions,
     describe: (spell: SpellEntry) =>
       sentence([
@@ -1508,47 +1670,72 @@ export function PathfinderSheet({
       </>
     );
   };
+  const tradition = TRADITION_LETTERS[textOf(values, 'tradicao')] ?? '';
+  const shownSchool = school ?? tradition;
+  const ofSchool = useCallback(
+    (one: SpellEntry) => one.own === true || !shownSchool || one.traditions.includes(shownSchool),
+    [shownSchool],
+  );
   const codex = (
-    <Section title="Códice">
-      <div className="kinds" role="tablist" aria-label="Partes do livro">
-        {(
-          [
-            ['talentos', 'Talentos'],
-            ['magias', 'Magias'],
-            ['armas', 'Armas'],
-            ['armaduras', 'Armaduras'],
-            ['itens', 'Itens'],
-          ] as const
-        ).map(([id, name]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={shelf === id}
-            onClick={() => setShelf(id)}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
-      <div key={shelf} className="mt-3 grid gap-3">
-        {shelf === 'talentos' && (
-          <BookList
-            list="talentos"
-            action="Pôr"
-            cost={(one: FeatEntry) => one.actions}
-            describe={describeFeat}
-            onPick={(one) => addItem('talentos', featItem(one, level, one.kind))}
+    <>
+      {canCreate && (
+        <Section title="Suas criações">
+          <CreationShelf
+            values={values}
+            onOpen={(kind, old) => setEditor({ kind, ...(old && { old }) })}
           />
-        )}
-        {shelf === 'magias' && (
-          <BookList {...spellView} action="Pôr" onPick={(spell) => putSpell(spell, spell.level)} />
-        )}
-        {shelf === 'armas' && <BookList {...weaponView} action="Pôr" />}
-        {shelf === 'armaduras' && <BookList {...armorView} action="Vestir" />}
-        {shelf === 'itens' && <BookList {...gearView} action="Pôr" />}
-      </div>
-    </Section>
+        </Section>
+      )}
+      <Section title="Livro">
+        <div className="kinds" role="tablist" aria-label="Partes do livro">
+          {(
+            [
+              ['talentos', 'Talentos'],
+              ['magias', 'Magias'],
+              ['armas', 'Armas'],
+              ['armaduras', 'Armaduras'],
+              ['itens', 'Itens'],
+            ] as const
+          ).map(([id, name]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={shelf === id}
+              onClick={() => setShelf(id)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        <div key={shelf} className="mt-3 grid gap-3">
+          {shelf === 'talentos' && (
+            <BookList
+              list="talentos"
+              own={made.talentos}
+              action="Pôr"
+              cost={(one: FeatEntry) => one.actions}
+              describe={describeFeat}
+              onPick={(one) => addItem('talentos', featItem(one, level, one.kind))}
+            />
+          )}
+          {shelf === 'magias' && (
+            <>
+              <SchoolChips value={school ?? tradition} own={tradition} onChange={setSchool} />
+              <BookList
+                {...spellView}
+                keep={ofSchool}
+                action="Pôr"
+                onPick={(spell) => putSpell(spell, spell.level)}
+              />
+            </>
+          )}
+          {shelf === 'armas' && <BookList {...weaponView} action="Pôr" />}
+          {shelf === 'armaduras' && <BookList {...armorView} action="Vestir" />}
+          {shelf === 'itens' && <BookList {...gearView} action="Pôr" />}
+        </div>
+      </Section>
+    </>
   );
 
   // ---------- Janelas ----------
@@ -1569,6 +1756,7 @@ export function PathfinderSheet({
       if (!kind || one.level > slotLevel) return false;
       // Um talento geral pode ser também um de perícia.
       if (one.kind !== kind && !(kind === 'geral' && one.kind === 'pericia')) return false;
+      if (one.own) return true;
       const isArchetype = one.traits.includes('arquétipo');
       if (kind === 'classe' && isArchetype !== archetypes) return false;
       if (kind === 'classe' && !archetypes && classTrait && !one.traits.includes(classTrait)) {
@@ -1599,74 +1787,210 @@ export function PathfinderSheet({
       values,
     ],
   );
+  const knownSpells = useMemo(
+    () => new Set(listOf(values, 'magias').map((item) => plain(itemText(item, 'nome')))),
+    [values],
+  );
   const spellRank = dialog?.kind === 'magia' ? dialog.rank : null;
-  const tradition = TRADITION_LETTERS[textOf(values, 'tradicao')] ?? '';
   const keepSpell = useCallback(
     (one: SpellEntry) => {
-      if (spellRank === 'foco')
-        return one.focus && (!classTrait || one.traits.includes(classTrait));
+      if (knownSpells.has(plain(one.name))) return false;
+      if (spellRank === 'foco') {
+        return one.focus && (one.own === true || !classTrait || one.traits.includes(classTrait));
+      }
       if (one.focus || spellRank === null) return false;
       // Uma magia de grau menor pode ser posta num grau maior; o truque só entra em truques.
       return (
         (spellRank === 0 ? one.level === 0 : one.level > 0 && one.level <= spellRank) &&
-        (!tradition || one.traditions.includes(tradition))
+        ofSchool(one)
       );
     },
-    [spellRank, classTrait, tradition],
+    [spellRank, classTrait, ofSchool, knownSpells],
   );
 
+  // ---------- Escolhas, pelo guia ou por uma janela ----------
+
+  const fist = (): ListItem => ({ id: newItemId(), values: FIST });
+  /** Põe na ficha a ancestralidade, o antecedente ou a classe. */
+  const choiceChanges = (
+    kind: CreationKind,
+    one: Entry,
+    along?: Parameters<typeof pickAncestry>[2],
+  ): Changes => {
+    const now = latest.current.values;
+    if (kind === 'ancestralidades') return pickAncestry(now, one as AncestryData, along);
+    if (kind === 'antecedentes') {
+      return pickBackground(now, one as BackgroundData, newItemId, along);
+    }
+    return pickClass(now, one as ClassData, fist(), along);
+  };
+  /** Feita a escolha, o guia vai para a pergunta seguinte e a janela fecha. */
+  const afterChoice = (changes: Changes) => {
+    if (dialog) {
+      close();
+      return;
+    }
+    if (!guideAt) return;
+    const screens = screensOf({ ...latest.current.values, ...changes }, has(GUIDE_FIELD));
+    setGuideAt(screens[screens.indexOf(guideAt) + 1] ?? guideAt);
+  };
+  const decide = (changes: Changes) => {
+    apply(changes);
+    afterChoice(changes);
+  };
+  const choices: ChoiceActions = {
+    onAncestry: (one) => decide(choiceChanges('ancestralidades', one)),
+    onBackground: (one) => decide(choiceChanges('antecedentes', one)),
+    onClass: (one) => decide(choiceChanges('classes', one)),
+    onName: (what, name) => {
+      const changes = { [CHOICE_FIELDS[what]]: name };
+      decide(
+        what === 'heranca' || what === 'caminho'
+          ? changes
+          : withGuide(values, changes, guideOf(values)),
+      );
+    },
+    onCreate: canCreate ? (kind) => setEditor({ kind, use: 'escolher' }) : undefined,
+    onEdit: (kind, one) => setEditor({ kind, old: one as Entry }),
+  };
+  const saveCreation = ({ kind, old, use }: OpenEditor, one: Entry) => {
+    const now = latest.current.values;
+    const list = entriesOf(now, kind);
+    const place = old ? list.findIndex((other) => entryName(other) === entryName(old)) : -1;
+    const next = place < 0 ? [...list, one] : list.map((other, at) => (at === place ? one : other));
+    const extra = writeCreations({ ...creationsOf(now), [kind]: next });
+    if (!extra) {
+      toast.error('As criações desta ficha já ocupam o máximo.', {
+        description: 'Encurte um texto ou apague uma que não usa.',
+      });
+      return;
+    }
+    setEditor(null);
+    const what = CHOICE_OF[kind];
+    if (what) {
+      const inUse = old && plain(textOf(now, CHOICE_FIELDS[what])) === plain(entryName(old));
+      if (use !== 'escolher' && !inUse) {
+        apply(extra);
+        return;
+      }
+      const changes = choiceChanges(kind, one, { extra, keep: !!inUse });
+      apply(changes);
+      if (use === 'escolher') afterChoice(changes);
+      return;
+    }
+    if (use !== 'pegar') {
+      apply(extra);
+      return;
+    }
+    const add = (listId: ListId, item: Values, without?: string) => ({
+      ...extra,
+      [listId]: [
+        ...listOf(now, listId).filter(({ id }) => id !== without),
+        { id: newItemId(), values: item },
+      ],
+    });
+    if (kind === 'talentos' && dialog?.kind === 'talento') {
+      const feat = featItem(one as FeatEntry, dialog.slot.level, dialog.slot.kind);
+      apply(add('talentos', feat, dialog.slot.item?.id));
+    } else if (kind === 'magias') {
+      apply(add('magias', spellItem(one as SpellEntry, true)));
+    } else if (kind === 'armas') {
+      const weapon = weaponItem(one as WeaponEntry, numberOf(now, 'for'), numberOf(now, 'des'));
+      apply(add('ataques', weapon));
+    } else {
+      apply(add('equipamento', gearItem(one as GearEntry)));
+    }
+    close();
+  };
+  const deleteCreation = ({ kind, old }: OpenEditor) => {
+    const now = latest.current.values;
+    const what = CHOICE_OF[kind];
+    if (what && old && plain(textOf(now, CHOICE_FIELDS[what])) === plain(entryName(old))) {
+      toast.error('Está em uso nesta ficha.', {
+        description: 'Escolha outra no lugar antes de apagar.',
+      });
+      return;
+    }
+    const next = entriesOf(now, kind).filter((one) => !old || entryName(one) !== entryName(old));
+    const changes = writeCreations({ ...creationsOf(now), [kind]: next });
+    if (changes) apply(changes);
+    setEditor(null);
+  };
+  /** O cartão de criar de uma lista. Num sistema antigo, escreve direto na ficha. */
+  const createCard = (
+    title: string,
+    text: string,
+    kind: CreationKind,
+    byHand: () => void,
+    start?: OpenEditor['start'],
+  ) => ({
+    title,
+    text,
+    onClick: canCreate ? () => setEditor({ kind, use: 'pegar', ...(start && { start }) }) : byHand,
+  });
+
   const renderDialog = () => {
-    if (!dialog) return null;
+    if (editor) {
+      return (
+        <CreationEditor
+          theme={look}
+          kind={editor.kind}
+          old={editor.old}
+          start={editor.start}
+          values={values}
+          newId={newItemId}
+          onSave={(one) => saveCreation(editor, one)}
+          onDelete={editor.old && (() => deleteCreation(editor))}
+          onClose={() => setEditor(null)}
+        />
+      );
+    }
+    if (!dialog) {
+      return (
+        guideAt && (
+          <GuideDialog
+            theme={look}
+            screen={guideAt}
+            values={values}
+            saves={has(GUIDE_FIELD)}
+            name={sheetName}
+            choices={choices}
+            actions={{
+              apply,
+              goTo: setGuideAt,
+              onFeat: (next) => setDialog({ kind: 'talento', slot: next }),
+              onEditFeat: (item) => edit('Talento', 'talentos', item),
+              onSpell: (rank) => setDialog({ kind: 'magia', rank }),
+              onRemove: (list, id) =>
+                apply({ [list]: listOf(values, list).filter((item) => item.id !== id) }),
+              onKit: () =>
+                void kitChanges(values, newItemId).then(apply, () =>
+                  toast.error('Não deu para abrir o livro agora. Tente de novo.'),
+                ),
+              onPicker: (kind) => setDialog({ kind }),
+              onRename,
+              onClose: () => setGuideAt(null),
+              onFinish: () => {
+                setGuideAt(null);
+                setTab(textOf(values, 'classe') ? 'combate' : 'personagem');
+              },
+            }}
+          />
+        )
+      );
+    }
     const common = { theme: look, onClose: close };
     switch (dialog.kind) {
-      case 'escolher': {
-        const { what } = dialog;
-        const done = (changes: Changes) => {
-          apply(changes);
-          close();
-        };
-        const field = { antecedente: 'formacao', caminho: 'subclasse' }[what as string] ?? what;
-        const guide = guideOf(values);
+      case 'escolher':
         return (
           <ChoiceDialog
             {...common}
-            key={what}
-            what={what}
+            key={dialog.what}
+            what={dialog.what}
             values={values}
-            onAncestry={(one) => done(pickAncestry(values, one))}
-            onClass={(one) =>
-              done(
-                pickClass(values, one, {
-                  id: newItemId(),
-                  values: {
-                    nome: 'Punho',
-                    auto: true,
-                    categoria: 'desarmado',
-                    atributo: 'acuidade',
-                    dado: '1d4',
-                    tipo: 'contundente',
-                    tracos: 'ágil, acuidade, não letal, desarmado',
-                  },
-                }),
-              )
-            }
-            onName={(name) =>
-              done(
-                what === 'antecedente'
-                  ? pickBackground(values, name, newItemId)
-                  : { [field]: name },
-              )
-            }
-            onWrite={(name) =>
-              done(
-                what === 'heranca' || what === 'caminho'
-                  ? { [field]: name }
-                  : withGuide(values, { [field]: name }, guide),
-              )
-            }
+            actions={choices}
           />
         );
-      }
       case 'arma':
         return (
           <PickerDialog
@@ -1679,7 +2003,9 @@ export function PathfinderSheet({
               weaponView.onPick(weapon);
               close();
             }}
-            onWrite={() => edit('Golpe', 'ataques', null, { auto: true })}
+            create={createCard('Criar uma arma', 'Dado, traços e proficiência.', 'armas', () =>
+              edit('Golpe', 'ataques', null, { auto: true }),
+            )}
           />
         );
       case 'armadura':
@@ -1694,9 +2020,14 @@ export function PathfinderSheet({
               armorView.onPick(armor);
               close();
             }}
-            onWrite={() => {
-              setTab('equipamento');
-              close();
+            create={{
+              title: 'Fazer uma armadura',
+              text: 'O nome e os números se escrevem na aba Itens.',
+              onClick: () => {
+                setTab('equipamento');
+                setGuideAt(null);
+                close();
+              },
             }}
           />
         );
@@ -1711,7 +2042,9 @@ export function PathfinderSheet({
               gearView.onPick(gear);
               close();
             }}
-            onWrite={() => edit('Item', 'equipamento', null)}
+            create={createCard('Criar um item', 'Com volume, preço e o que faz.', 'itens', () =>
+              edit('Item', 'equipamento', null),
+            )}
           />
         );
       case 'magia':
@@ -1728,23 +2061,44 @@ export function PathfinderSheet({
                   : `Pôr magia de ${dialog.rank}º círculo`
             }
             aside={
-              dialog.rank === 'foco' || !tradition
+              dialog.rank === 'foco' || dialog.rank === 0
                 ? undefined
-                : `Tradição ${textOf(values, 'tradicao')}. Magias menores entram elevadas.`
+                : 'Magias de círculo menor entram elevadas.'
+            }
+            filters={
+              dialog.rank !== 'foco' && (
+                <SchoolChips value={shownSchool} own={tradition} onChange={setSchool} />
+              )
+            }
+            footer={
+              <>
+                <button type="button" className="btn main" onClick={close}>
+                  Pronto
+                </button>
+                <span className="mut">{spellsHere(dialog.rank) || 'Escolha quantas quiser.'}</span>
+              </>
             }
             action="Pôr"
             keep={keepSpell}
             onPick={(spell) => {
               putSpell(spell, typeof dialog.rank === 'number' ? dialog.rank : spell.level);
-              close();
             }}
-            onWrite={() =>
-              edit('Magia', 'magias', null, {
-                nivel: dialog.rank === 'foco' ? 1 : dialog.rank,
-                foco: dialog.rank === 'foco',
-                preparada: true,
-              })
-            }
+            create={createCard(
+              'Criar uma magia',
+              'Dano, defesa, alcance e o que faz.',
+              'magias',
+              () =>
+                edit('Magia', 'magias', null, {
+                  nivel: dialog.rank === 'foco' ? 1 : dialog.rank,
+                  foco: dialog.rank === 'foco',
+                  preparada: true,
+                }),
+              {
+                level: dialog.rank === 'foco' ? 1 : dialog.rank,
+                focus: dialog.rank === 'foco',
+                traditions: dialog.rank === 'foco' ? '' : tradition,
+              },
+            )}
           />
         );
       case 'talento': {
@@ -1755,6 +2109,7 @@ export function PathfinderSheet({
             {...common}
             title={`${featStep(dialog.slot.kind)}, nível ${slotLevel}`}
             list="talentos"
+            own={made.talentos}
             action="Escolher"
             keep={keepFeat}
             cost={(one: FeatEntry) => one.actions}
@@ -1818,9 +2173,13 @@ export function PathfinderSheet({
               });
               close();
             }}
-            onWrite={() =>
-              edit('Talento', 'talentos', null, { nivel: slotLevel, tipo: dialog.slot.kind })
-            }
+            create={createCard(
+              'Criar um talento',
+              'O nome, quanto custa e o que faz.',
+              'talentos',
+              () => edit('Talento', 'talentos', null, { nivel: slotLevel, tipo: dialog.slot.kind }),
+              { level: slotLevel, kind: dialog.slot.kind },
+            )}
           />
         );
       }
@@ -1855,7 +2214,10 @@ export function PathfinderSheet({
     }
   };
 
-  const tabName = TABS.find(([id]) => id === tab)?.[1];
+  const tabs = TABS.filter(([id]) => id !== 'grimorio' || showsMagic || tab === 'grimorio');
+  // Os níveis são uma página dentro de Poderes.
+  const tabHere = tab === 'progressao' ? 'habilidades' : tab;
+  const tabName = TABS.find(([id]) => id === tabHere)?.[1];
   const strip = [
     ['CA', calc('ca'), false],
     ['Fort', calc('fortitude'), true],
@@ -1942,16 +2304,18 @@ export function PathfinderSheet({
                     {tabName}
                   </span>
                   <div data-mais={moreTabs}>
-                    {TABS.map(([id, name, icon], index) => (
+                    {tabs.map(([id, name, icon], index) => (
                       <button
                         key={id}
                         type="button"
                         className={index >= FIXED_TABS ? 'resto' : undefined}
                         title={name}
                         aria-label={
-                          id === 'progressao' && pending > 0 ? `${name}, falta ${pending}` : name
+                          id === 'personagem' && pending.length > 0
+                            ? `${name}, falta ${pending.length}`
+                            : name
                         }
-                        aria-current={tab === id ? 'page' : undefined}
+                        aria-current={tabHere === id ? 'page' : undefined}
                         onClick={() => {
                           setTab(id);
                           setShown(null);
@@ -1960,14 +2324,14 @@ export function PathfinderSheet({
                       >
                         <Icon name={icon} size={21} />
                         <span>{name}</span>
-                        {id === 'progressao' && pending > 0 && <em>{pending}</em>}
+                        {id === 'personagem' && pending.length > 0 && <em>{pending.length}</em>}
                       </button>
                     ))}
                     <button
                       type="button"
                       className="mais"
                       aria-expanded={moreTabs}
-                      data-aqui={TABS.findIndex(([id]) => id === tab) >= FIXED_TABS}
+                      data-aqui={tabs.findIndex(([id]) => id === tabHere) >= FIXED_TABS}
                       onClick={() => setMoreTabs(!moreTabs)}
                     >
                       <Icon name={moreTabs ? 'fechar' : 'mais'} size={21} />
@@ -1997,23 +2361,31 @@ export function PathfinderSheet({
                   {tab === 'codice' && codex}
                 </div>
                 {tab === 'progressao' && (
-                  <ProgressionView
-                    values={values}
-                    saves={has(GUIDE_FIELD)}
-                    apply={apply}
-                    onChoose={choose}
-                    onFeat={(next) => setDialog({ kind: 'talento', slot: next })}
-                    onEditFeat={(item, at) =>
-                      edit(
-                        'Talento',
-                        'talentos',
-                        item,
-                        item ? undefined : { nivel: at, tipo: 'outro' },
-                      )
-                    }
-                    onLevel={setLevel}
-                    onOpen={setTab}
-                  />
+                  <>
+                    <button
+                      type="button"
+                      className="lnk mb-4"
+                      onClick={() => setTab('habilidades')}
+                    >
+                      Voltar para Poderes
+                    </button>
+                    <ProgressionView
+                      values={values}
+                      saves={has(GUIDE_FIELD)}
+                      apply={apply}
+                      onChoose={choose}
+                      onFeat={(next) => setDialog({ kind: 'talento', slot: next })}
+                      onEditFeat={(item, at) =>
+                        edit(
+                          'Talento',
+                          'talentos',
+                          item,
+                          item ? undefined : { nivel: at, tipo: 'outro' },
+                        )
+                      }
+                      onLevel={setLevel}
+                    />
+                  </>
                 )}
               </div>
             </div>

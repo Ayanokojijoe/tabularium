@@ -42,7 +42,8 @@ export interface ClassData {
   talentos: number[];
   talentosPericia: number[];
   aumentos: number[];
-  ganhos: [number, string][];
+  /** Nível, nome e, numa classe criada, o que faz. */
+  ganhos: [number, string, string?][];
   magia?: {
     atributo: AttributeId;
     espacos: number;
@@ -53,6 +54,10 @@ export interface ClassData {
     espontanea: boolean;
   };
   subclasse?: { rotulo: string; opcoes: string[] };
+  /** De uma classe criada: a frase, o emblema de qual classe usa, e que é da pessoa. */
+  texto?: string;
+  emblema?: string;
+  own?: true;
 }
 export interface AncestryData {
   id: string;
@@ -67,6 +72,8 @@ export interface AncestryData {
   idiomas: string;
   sentidos: string;
   herancas: string[];
+  texto?: string;
+  own?: true;
 }
 export interface BackgroundData {
   nome: string;
@@ -75,6 +82,8 @@ export interface BackgroundData {
   pericia: string;
   saber: string;
   talento: string;
+  texto?: string;
+  own?: true;
 }
 
 export const CLASSES = classesFile.classes as unknown as readonly ClassData[];
@@ -246,8 +255,118 @@ export const selectedOf = (values: SheetValues, id: string): string[] => {
     : [];
 };
 
-export const classOf = (values: SheetValues): ClassData | undefined =>
-  findClass(textOf(values, 'classe'));
+// ---------- O que a pessoa criou ----------
+
+/** Fica na ficha, em JSON, dividido entre estes campos. */
+export const CREATION_FIELDS = [
+  'criacoes',
+  'criacoes_2',
+  'criacoes_3',
+  'criacoes_4',
+  'criacoes_5',
+  'criacoes_6',
+] as const;
+const FIELD_SIZE = 10_000;
+export interface Creations {
+  ancestralidades: AncestryData[];
+  antecedentes: BackgroundData[];
+  classes: ClassData[];
+  /** Do mesmo formato das listas do livro (`catalog.ts`). */
+  talentos: unknown[];
+  magias: unknown[];
+  armas: unknown[];
+  itens: unknown[];
+}
+export type CreationKind = keyof Creations;
+
+export const BLANK_ANCESTRY: AncestryData = {
+  id: '',
+  nome: '',
+  texto: '',
+  traco: '',
+  pv: 8,
+  tamanho: 'medio',
+  deslocamento: 7.5,
+  aumentos: [],
+  livres: 2,
+  falha: [],
+  idiomas: 'Comum',
+  sentidos: 'Visão normal',
+  herancas: [],
+  own: true,
+};
+export const BLANK_BACKGROUND: BackgroundData = {
+  nome: '',
+  en: '',
+  texto: '',
+  atributos: [],
+  pericia: 'atletismo',
+  saber: '',
+  talento: '',
+  own: true,
+};
+const named = (list: unknown, key: string): Record<string, unknown>[] =>
+  Array.isArray(list)
+    ? list.filter(
+        (one: unknown): one is Record<string, unknown> =>
+          !!one &&
+          typeof one === 'object' &&
+          typeof (one as Record<string, unknown>)[key] === 'string',
+      )
+    : [];
+function parseCreations(text: string): Creations {
+  let saved: Record<string, unknown> = {};
+  try {
+    saved = (JSON.parse(text) ?? {}) as Record<string, unknown>;
+  } catch {
+    // Em branco ou estragado: começa vazio.
+  }
+  const full = <T>(key: string, blank: T) =>
+    named(saved[key], 'nome').map((one) => ({ ...blank, ...one })) as T[];
+  return {
+    ancestralidades: full('ancestralidades', BLANK_ANCESTRY),
+    antecedentes: full('antecedentes', BLANK_BACKGROUND),
+    classes: full('classes', CLASSES[0] as ClassData),
+    talentos: named(saved.talentos, 'name'),
+    magias: named(saved.magias, 'name'),
+    armas: named(saved.armas, 'name'),
+    itens: named(saved.itens, 'name'),
+  };
+}
+let lastRead: { text: string; creations: Creations } | undefined;
+export function creationsOf(values: SheetValues): Creations {
+  const text = CREATION_FIELDS.map((id) => textOf(values, id)).join('');
+  if (lastRead?.text !== text) lastRead = { text, creations: parseCreations(text) };
+  return lastRead.creations;
+}
+/** Os campos com as criações, ou `null` quando não cabem mais. */
+export function writeCreations(creations: Creations): Changes | null {
+  const text = JSON.stringify(creations);
+  if (text.length > FIELD_SIZE * CREATION_FIELDS.length) return null;
+  return Object.fromEntries(
+    CREATION_FIELDS.map((id, index) => [
+      id,
+      text.slice(index * FIELD_SIZE, (index + 1) * FIELD_SIZE),
+    ]),
+  );
+}
+
+export const classOf = (values: SheetValues): ClassData | undefined => {
+  const name = textOf(values, 'classe');
+  return byName(creationsOf(values).classes, name) ?? findClass(name);
+};
+export const ancestryOf = (values: SheetValues): AncestryData | undefined => {
+  const name = textOf(values, 'ancestralidade');
+  return byName(creationsOf(values).ancestralidades, name) ?? findAncestry(name);
+};
+export const backgroundOf = (values: SheetValues): BackgroundData | undefined => {
+  const name = textOf(values, 'formacao');
+  return byName(creationsOf(values).antecedentes, name) ?? findBackground(name);
+};
+function byName<T extends { nome: string }>(list: readonly T[], name: string): T | undefined {
+  const wanted = plain(name);
+  return wanted ? list.find((entry) => plain(entry.nome) === wanted) : undefined;
+}
 export const findClass = (name: string) => {
   const wanted = plain(name);
   return wanted
@@ -731,6 +850,9 @@ export function levelGains(entry: ClassData | undefined, level: number): LevelGa
       classSlots(entry, level).some((max, index) => max !== classSlots(entry, level - 1)[index]),
   };
 }
+/** O que uma habilidade de uma classe criada faz. As do livro trazem só o nome. */
+export const featureText = (entry: ClassData | undefined, level: number, name: string) =>
+  entry?.ganhos.find(([at, title]) => at === level && title === name)?.[2] ?? '';
 /** Os talentos daquele nível que ainda faltam na ficha. */
 export function missingFeats(values: SheetValues, level: number): FeatKind[] {
   const owned = listOf(values, 'talentos').filter((feat) => itemNumber(feat, 'nivel') === level);

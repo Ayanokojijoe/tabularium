@@ -1,15 +1,14 @@
 import type { ListItem, SheetValues } from '@tabula/domain';
 import {
+  ancestryOf,
   ATTRIBUTES,
-  BACKGROUNDS,
+  backgroundOf,
   boost,
   BOOST_LEVELS,
   chooseAncestry,
   chooseClass,
   classOf,
   currentOf,
-  findAncestry,
-  findBackground,
   firstAttributes,
   freeSkills,
   levelGains,
@@ -26,6 +25,7 @@ import {
   textOf,
   type AncestryData,
   type AttributeId,
+  type BackgroundData,
   type Changes,
   type ClassData,
   type FeatKind,
@@ -117,7 +117,7 @@ export const guideOf = (values: SheetValues): Guide => savedGuide(values) ?? emp
 
 /** A ancestralidade como as escolhas a usam: com a regra alternativa, dois aumentos livres. */
 export const lineageOf = (values: SheetValues, guide: Guide): AncestryData | undefined => {
-  const ancestry = findAncestry(textOf(values, 'ancestralidade'));
+  const ancestry = ancestryOf(values);
   return ancestry && guide.twoFree ? { ...ancestry, aumentos: [], livres: 2, falha: [] } : ancestry;
 };
 
@@ -147,7 +147,7 @@ export function poolsAt(values: SheetValues, guide: Guide, level: number): Pool[
       options: ALL.filter((id) => !lineage.aumentos.includes(id)),
     });
   }
-  const background = findBackground(textOf(values, 'formacao'));
+  const background = backgroundOf(values);
   if (background) {
     const [first] = guide.boosts['1b'] ?? [];
     pools.push(
@@ -207,7 +207,7 @@ function countAttributes(values: SheetValues, guide: Guide, level: number) {
 
 /** As que a classe e o antecedente já treinam. */
 export function givenSkills(values: SheetValues): string[] {
-  const background = findBackground(textOf(values, 'formacao'));
+  const background = backgroundOf(values);
   return [
     ...new Set([
       ...(classOf(values)?.treinadas ?? []),
@@ -219,7 +219,7 @@ export function givenSkills(values: SheetValues): string[] {
 export function skillChoices(values: SheetValues, guide: Guide): number {
   const entry = classOf(values);
   if (!entry) return 0;
-  const background = findBackground(textOf(values, 'formacao'));
+  const background = backgroundOf(values);
   // A mesma perícia vinda da classe e do antecedente vira uma livre.
   const repeated = background && entry.treinadas.includes(background.pericia) ? 1 : 0;
   return freeSkills(entry, countAttributes(values, guide, 1).attributes.int) + repeated;
@@ -292,48 +292,84 @@ export function withGuide(values: SheetValues, changes: Changes, next: Guide): C
   return result;
 }
 
-export function pickAncestry(values: SheetValues, entry: AncestryData): Changes {
+/** O que vem junto de uma escolha: `extra` são as criações novas, `keep` é a mesma escolha editada. */
+export interface Along {
+  extra?: Changes;
+  keep?: boolean;
+}
+export function pickAncestry(
+  values: SheetValues,
+  entry: AncestryData,
+  { extra = {}, keep = false }: Along = {},
+): Changes {
   const guide = guideOf(values);
-  return withGuide(values, chooseAncestry(entry), {
-    ...guide,
-    boosts: { ...guide.boosts, '1a': [] },
-  });
+  return withGuide(
+    values,
+    {
+      ...extra,
+      ...chooseAncestry(entry),
+      ...(keep && { heranca: textOf(values, 'heranca') }),
+    },
+    keep ? guide : { ...guide, boosts: { ...guide.boosts, '1a': [] } },
+  );
 }
 /** O antecedente troca também a perícia, o saber e o talento que o anterior deu. */
-export function pickBackground(values: SheetValues, name: string, newId: () => string): Changes {
-  const next = BACKGROUNDS.find(({ nome }) => nome === name);
-  if (!next) return {};
-  const old = findBackground(textOf(values, 'formacao'));
+export function pickBackground(
+  values: SheetValues,
+  next: BackgroundData,
+  newId: () => string,
+  { extra = {}, keep = false }: Along = {},
+): Changes {
+  const old = backgroundOf(values);
   const guide = guideOf(values);
   const lore: ListItem = { id: newId(), values: { nome: next.saber, grau: 'treinado' } };
   return withGuide(
     values,
     {
+      ...extra,
       formacao: next.nome,
       saberes: [
         ...listOf(values, 'saberes').filter(({ values: item }) => item.nome !== old?.saber),
-        { ...lore, values: { ...lore.values, bonus: loreBonus(values, lore) } },
+        ...(next.saber
+          ? [{ ...lore, values: { ...lore.values, bonus: loreBonus(values, lore) } }]
+          : []),
       ],
       talentos: [
         ...listOf(values, 'talentos').filter(({ values: item }) => item.tipo !== 'formacao'),
-        {
-          id: newId(),
-          values: { nome: next.talento, tipo: 'formacao', nivel: 1, acoes: '', descricao: '' },
-        },
+        ...(next.talento
+          ? [
+              {
+                id: newId(),
+                values: {
+                  nome: next.talento,
+                  tipo: 'formacao',
+                  nivel: 1,
+                  acoes: '',
+                  descricao: '',
+                },
+              },
+            ]
+          : []),
       ],
     },
-    { ...guide, boosts: { ...guide.boosts, '1b': [], '1g': [] } },
+    keep ? guide : { ...guide, boosts: { ...guide.boosts, '1b': [], '1g': [] } },
   );
 }
-export function pickClass(values: SheetValues, entry: ClassData, fist: ListItem): Changes {
+export function pickClass(
+  values: SheetValues,
+  entry: ClassData,
+  fist: ListItem,
+  { extra = {}, keep = false }: Along = {},
+): Changes {
   const guide = guideOf(values);
   return withGuide(
     values,
     {
+      ...extra,
       ...chooseClass(values, entry),
       ...(listOf(values, 'ataques').length === 0 && { ataques: [fist] }),
     },
-    { ...guide, boosts: { ...guide.boosts, '1c': [] } },
+    keep ? guide : { ...guide, boosts: { ...guide.boosts, '1c': [] } },
   );
 }
 export function pickBoosts(values: SheetValues, pool: Pool, ids: AttributeId[]): Changes {
@@ -341,6 +377,54 @@ export function pickBoosts(values: SheetValues, pool: Pool, ids: AttributeId[]):
   const next = { ...guide, boosts: { ...guide.boosts, [pool.key]: ids } };
   const key = pool.key === '1c' ? ids[0] : undefined;
   return withGuide(values, key ? { atributo_chave: key } : {}, next);
+}
+/** Aumentos que combinam com a classe: o atributo dela primeiro, depois vida e defesa. */
+export function suggestBoosts(values: SheetValues, level: number): Changes {
+  const entry = classOf(values);
+  const fights = (entry?.especializacao[0] ?? 99) <= 7;
+  const order = [
+    ...new Set<AttributeId>([
+      ...(entry?.chave.slice(0, 1) ?? []),
+      ...(fights && !entry?.chave.includes('des') ? (['for'] as const) : []),
+      'con',
+      'des',
+      'sab',
+      'int',
+      'car',
+      'for',
+    ]),
+  ];
+  let now = values;
+  let changes: Changes = {};
+  const count = poolsAt(values, guideOf(values), level).length;
+  for (let index = 0; index < count; index += 1) {
+    const pool = poolsAt(now, guideOf(now), level)[index];
+    if (!pool) break;
+    const picked = [
+      ...new Set([
+        ...picksOf(guideOf(now), pool),
+        ...order.filter((id) => pool.options.includes(id)),
+      ]),
+    ].slice(0, pool.count);
+    changes = { ...changes, ...pickBoosts(now, pool, picked) };
+    now = { ...values, ...changes } as SheetValues;
+  }
+  return changes;
+}
+/** Completa as perícias do 1º nível com as dos melhores atributos. */
+export function suggestSkills(values: SheetValues): Changes {
+  const guide = guideOf(values);
+  const chosen = trainedPicks(values, guide);
+  const taken = [...givenSkills(values), ...chosen];
+  const best = SKILLS.filter(({ id }) => !taken.includes(id)).sort(
+    (a, b) => numberOf(values, b.attribute) - numberOf(values, a.attribute),
+  );
+  const missing = skillChoices(values, guide) - chosen.length;
+  return withGuide(
+    values,
+    {},
+    { ...guide, trained: [...chosen, ...best.slice(0, missing).map(({ id }) => id)] },
+  );
 }
 /** Zera os atributos e deixa distribuir tudo por aqui. As perícias ficam como estão. */
 export function restartBoosts(values: SheetValues): Changes {

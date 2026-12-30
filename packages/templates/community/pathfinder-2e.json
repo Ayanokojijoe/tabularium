@@ -2738,6 +2738,48 @@
       "description": "O que foi escolhido em cada nível, para a ficha própria."
     },
     {
+      "id": "criacoes",
+      "key": "criacoes",
+      "label": "Criações suas",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "criacoes_2",
+      "key": "criacoes_2",
+      "label": "Criações suas (2)",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "criacoes_3",
+      "key": "criacoes_3",
+      "label": "Criações suas (3)",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "criacoes_4",
+      "key": "criacoes_4",
+      "label": "Criações suas (4)",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "criacoes_5",
+      "key": "criacoes_5",
+      "label": "Criações suas (5)",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
+      "id": "criacoes_6",
+      "key": "criacoes_6",
+      "label": "Criações suas (6)",
+      "type": "longtext",
+      "description": "Guardado pela folha própria. Não mude à mão."
+    },
+    {
       "id": "tema",
       "key": "tema",
       "label": "Tema da ficha",

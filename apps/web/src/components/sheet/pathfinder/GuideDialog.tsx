@@ -101,6 +101,11 @@ export interface GuideActions {
   onFinish: () => void;
 }
 
+const showStep = (step: HTMLElement | null) => {
+  const row = step?.parentElement;
+  if (row) row.scrollLeft = step.offsetLeft - row.offsetLeft - 40;
+};
+
 /** O guia: uma pergunta por tela, do zero até pronto, ou o que muda num nível novo. */
 export function GuideDialog({
   theme,
@@ -122,9 +127,11 @@ export function GuideDialog({
 }) {
   const { apply, goTo, onClose } = actions;
   const steps = stepsOf(values).filter(
-    ({ id, done }) => !done && (saves || !['atributos', 'pericias', 'pericia'].includes(id)),
+    ({ id }) => saves || !['atributos', 'pericias', 'pericia'].includes(id),
   );
-  const missing = new Set(steps.map(screenOf));
+  const missing = new Set(steps.filter(({ done }) => !done).map(screenOf));
+  /** O que depende da classe só conta como feito depois dela. */
+  const done = (one: Screen) => !missing.has(one) && steps.some((step) => screenOf(step) === one);
   const at = levelOfScreen(screen);
   const entry = classOf(values);
 
@@ -265,7 +272,9 @@ export function GuideDialog({
             key={one}
             type="button"
             aria-current={one === screen ? 'step' : undefined}
-            data-feito={!missing.has(one) && one !== 'pronto'}
+            data-feito={done(one)}
+            // Na tela estreita, o passo atual fica à vista.
+            ref={one === screen ? showStep : undefined}
             onClick={() => goTo(one)}
           >
             {SCREENS[one as keyof typeof SCREENS][0]}
@@ -285,7 +294,7 @@ export function GuideDialog({
         )}
         {after ? (
           <button type="button" className="btn main" onClick={() => goTo(after)}>
-            {missing.has(screen) ? 'Pular' : 'Continuar'}
+            {done(screen) ? 'Continuar' : 'Pular'}
           </button>
         ) : (
           <button type="button" className="btn main" onClick={actions.onFinish}>
@@ -361,7 +370,9 @@ function FirstGear({
 }) {
   const kit = kitFor(values);
   const carried = [
-    ...listOf(values, 'ataques').map((item) => itemText(item, 'nome')),
+    ...listOf(values, 'ataques')
+      .map((item) => itemText(item, 'nome'))
+      .filter((name) => name !== 'Punho'),
     textOf(values, 'armadura'),
     ...listOf(values, 'equipamento').map((item) => itemText(item, 'nome')),
   ].filter(Boolean);

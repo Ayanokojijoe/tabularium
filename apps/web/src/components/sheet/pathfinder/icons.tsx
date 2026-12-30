@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import emblems from './emblemas.json';
 
 const Glyph = ({ size, children }: { size: number; children: ReactNode }) => (
@@ -141,7 +141,8 @@ export function ClassSigil({ id, size = 38 }: { id: string; size?: number }) {
 export function ClassCard({ id }: { id: string }) {
   const emblem = emblemOf(id);
   const color = emblem?.cor ?? '#4d574f';
-  const fill = `pf-carta-${id || 'nenhuma'}`;
+  // Cada carta com o seu: o degradê de uma carta escondida não pinta as outras.
+  const fill = `pf-carta-${useId().replace(/\W/g, '')}`;
   return (
     <svg aria-hidden viewBox="0 0 200 260" preserveAspectRatio="xMidYMid slice" className="carta">
       <defs>

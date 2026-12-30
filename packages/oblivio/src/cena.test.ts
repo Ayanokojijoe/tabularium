@@ -3,6 +3,7 @@ import { AMEACAS } from './ameacas';
 import {
   acomoda,
   alcanceDe,
+  comVelocidades,
   daAmeaca,
   daFicha,
   dePe,
@@ -18,9 +19,12 @@ import {
   passaVez,
   poeAmeaca,
   poePersona,
+  juntaFilas,
+  empurra,
   vaiPara,
 } from './cena';
 import { leMesa } from './guarda';
+import { escolheAtaque } from './instinto';
 import { contas, divideLimite, fichaNova } from './regras';
 import type { Mesa, NaCena } from './tipos';
 
@@ -132,13 +136,75 @@ describe('o palco', () => {
     ]);
   });
 
-  it('anda trocando com quem está no lugar', () => {
+  it('no combate a fila anda junto, sem buracos', () => {
+    const tres = mudaCena(mesa(), () => [um('a', 1), um('b', 1), um('c', 1), rato('r')]);
+    expect(lugares(vaiPara(tres, 'a', 3))).toEqual(['a03', 'b01', 'c02', 'r11']);
+    expect(lugares(vaiPara(tres, 'c', 1))).toEqual(['a02', 'b03', 'c01', 'r11']);
+    const luta = { ...tres, rod: 1 };
+    expect(lugares(vaiPara(luta, 'a', 4))).toEqual(['a03', 'b01', 'c02', 'r11']);
+    expect(lugares(vaiPara(luta, 'a', 0))).toEqual(['a00', 'b01', 'c02', 'r11']);
+    expect(lugares(mudaCena(luta, (ps) => ps.slice(1)))).toEqual(['b01', 'c02', 'r11']);
+    expect(lugares(empurra(luta, 'a', 1))).toEqual(['a02', 'b01', 'c03', 'r11']);
+    expect(lugares(empurra(luta, 'c', -9))).toEqual(['a02', 'b03', 'c01', 'r11']);
+    expect(empurra(luta, 'r', 2)).toBe(luta);
+  });
+
+  it('quem chega empurra os outros, e o quinto vai para a reserva', () => {
+    const cheia = mudaCena(mesa(), () => ['a', 'b', 'c', 'd'].map((id) => um(id, 1)));
+    const m = { ...cheia, ps: [...cheia.ps, { ...rato('r'), lado: 1 as const, lugar: 1 }] };
+    expect(lugares(vaiPara(m, 'r', 2, 0))).toEqual(['a01', 'b03', 'c04', 'd00', 'r02']);
+  });
+
+  it('quem caiu fica no lugar até o próximo turno, e a fila passa por cima', () => {
+    const cena = mudaCena(mesa(), () => [
+      um('a', 1),
+      { ...rato('r'), pe: 99 },
+      { ...rato('s'), n: 's' },
+    ]);
+    const depois = passaVez(cena, dePe);
+    expect(lugares(depois)).toEqual(['a01', 'r12', 's11']);
+    expect(juntaFilas(depois.ps, dePe)).toBe(depois.ps);
+  });
+
+  it('a ordem segue a Velocidade que está na ficha agora', () => {
+    const lenta = { ...fichaNova(), velOv: 1 };
+    const m = poePersona(poeAmeaca(MESA_VAZIA, { ...AMEACAS[0], vel: 4 }), 'x', lenta);
+    expect(ordemDaMesa(m)[0].ficha).toBeUndefined();
+    const agora = comVelocidades(m, ({ ficha }) => (ficha ? { ...lenta, velOv: 9 } : undefined));
+    expect(ordemDaMesa(agora)[0].ficha).toBe('x');
+  });
+
+  it('a Ameaça sozinha só ataca quem alcança e está de pé', () => {
+    const b = {
+      ...AMEACAS[0],
+      ac: [
+        { n: 'Morder', t: 'Ação' as const, d: '1d8', al: '2', te: '', x: '' },
+        { n: 'Medo', t: 'Passiva' as const, d: '', al: '', te: '', x: '' },
+      ],
+    };
+    const cena = mudaCena(mesa(), () => [
+      { ...um('a', 1), pe: 99 },
+      um('b', 1),
+      um('c', 1),
+      daAmeaca(b, 'r'),
+    ]);
+    const { quem } = noPalco(cena, [], []);
+    const eu = quem.find(({ id }) => id === 'r')!;
+    expect(escolheAtaque(b, eu, quem, () => 1)).toMatchObject({
+      acao: { n: 'Morder' },
+      alvo: { id: 'b' },
+    });
+    expect(escolheAtaque({ ...b, ac: b.ac.slice(1) }, eu, quem)).toBeNull();
+    expect(escolheAtaque(b, { ...eu, lugar: 0 }, quem)).toBeNull();
+  });
+
+  it('antes do combate, anda trocando com quem está no lugar', () => {
     const m = mudaCena(mesa(), () => [um('a', 1), um('b', 1), rato('r')]);
     expect(lugares(vaiPara(m, 'b', 1))).toEqual(['a02', 'b01', 'r11']);
     expect(lugares(vaiPara(m, 'a', 4))).toEqual(['a04', 'b02', 'r11']);
     expect(lugares(vaiPara(m, 'a', 0))).toEqual(['a00', 'b02', 'r11']);
-    // Do outro lado, quem estava no lugar vai para a reserva.
-    expect(lugares(vaiPara(m, 'a', 1, 1))).toEqual(['a11', 'b02', 'r10']);
+    // Do outro lado, quem estava no lugar dá um passo para trás.
+    expect(lugares(vaiPara(m, 'a', 1, 1))).toEqual(['a11', 'b02', 'r12']);
     expect(vaiPara(m, 'a', 9)).toBe(m);
   });
 

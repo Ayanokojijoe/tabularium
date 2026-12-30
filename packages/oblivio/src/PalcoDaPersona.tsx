@@ -123,6 +123,7 @@ export function PalcoDaPersona({ palco }: { palco: PalcoDaFicha }) {
               <div className="linha">
                 <Passos
                   um={meu}
+                  cena={cena}
                   trava={trava}
                   move={(lugar) => {
                     gasta(PA_DE_MOVER);

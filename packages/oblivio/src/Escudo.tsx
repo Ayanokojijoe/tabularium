@@ -217,6 +217,10 @@ export function Escudo({ gera }: { gera: ReactNode }) {
                 alvo, esteja onde estiver quem ataca: alcance 2 pega os lugares 1 e 2.
               </p>
               <p>Mover custa 2 PA e anda até a Velocidade.</p>
+              <p>
+                No palco, quem anda troca de lugar com a fila, e ela não deixa buraco. Quem cai vai
+                para o fim no próximo turno.
+              </p>
             </Bloco>
             <Bloco t="Turno">
               <p>

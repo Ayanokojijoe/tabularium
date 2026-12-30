@@ -5,11 +5,12 @@ import ICONES from './icones';
 import { arteDoPapel, figura } from './imagens';
 import { PAPEIS } from './papeis';
 import { MAZELAS } from './textos';
-import type { CenaNoPalco, Figurante, Lado, Medida } from './tipos';
+import type { CenaNoPalco, Figurante, Lado, Lance, Medida } from './tipos';
 import { Desenho, Figura } from './ui';
 
-/** Os cenários. O primeiro é o escuro. */
+/** Os cenários. */
 export const CENARIOS: readonly (readonly [chave: string, nome: string, desenho: string])[] = [
+  ['masmorra', 'Masmorra', 'bg_masmorra'],
   ['', 'Escuro', ''],
   ['tunel', 'Túnel', 'bg_medieval_b'],
   ['estrada', 'Estrada', 'bg_estrada2'],
@@ -83,6 +84,43 @@ export function Imagem({ um }: { um: Figurante }) {
     <img className="moldura" src={um.foto} alt="" draggable={false} />
   ) : (
     <Silhueta ic={um.ic} />
+  );
+}
+
+/** A figura do Papel olha para o outro lado, se for do lado de lá. */
+const olhaParaTras = (um: Figurante) =>
+  !!um.vira !== (um.lado === 1 && !um.corpo && !!arteDoPapel(um.ic));
+
+/** O golpe de perto: quem bate e quem leva crescem na frente de tudo, e o resto escurece. */
+function Duelo({ de, para, lance }: { de: Figurante; para: Figurante; lance: Lance }) {
+  return (
+    <div className={`duelo ${lance.t}`} aria-hidden="true">
+      {lance.g && <span className="golpeDe">{lance.g}</span>}
+      {[de, para].map((um) => (
+        <span
+          key={um.id}
+          className={`lutador l${um.lado} ${um === de ? 'bate' : 'leva'}`}
+          style={{ '--gc': um.cor } as CSSProperties}
+        >
+          <span className={`imagem${olhaParaTras(um) ? ' vira' : ''}`}>
+            <Imagem um={um} />
+          </span>
+          {um === para && <b>{lance.x}</b>}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** Que lugares da fila do alvo o alcance pega. */
+export function Casas({ al }: { al: string }) {
+  const ate = alcanceDe(al);
+  return (
+    <span className="casas" title={`Alcance ${al || 'livre'}`}>
+      {[1, 2, 3, 4].map((lugar) => (
+        <i key={lugar} className={lugar <= ate ? 'on' : ''} />
+      ))}
+    </span>
   );
 }
 
@@ -189,6 +227,9 @@ export function Palco({
   // O golpe que já estava ali quando o palco abriu não se repete.
   const [visto] = useState(lance?.n ?? 0);
   const novo = lance && lance.n !== visto ? lance : undefined;
+  const bate = quem.find(({ id }) => id === novo?.de);
+  const leva = quem.find(({ id }) => id === novo?.para);
+  const duelo = !!bate && !!leva && bate !== leva && bate.lugar * leva.lugar > 0;
   useEffect(() => {
     if (!cheio) return;
     const antes = document.body.style.overflow;
@@ -266,7 +307,13 @@ export function Palco({
       </header>
       <div className="vao">
         <div className="chao">
-          {fundo && <img className="cenario" src={fundo} alt="" />}
+          {fundo && (
+            <img
+              className={`cenario${cena.fundo === 'masmorra' ? ' claro' : ''}`}
+              src={fundo}
+              alt=""
+            />
+          )}
           {([0, 1] as const).flatMap((lado) =>
             Array.from({ length: LUGARES }, (_, i) => {
               const lugar = i + 1;
@@ -313,7 +360,7 @@ export function Palco({
                   um.id === cena.vez && 'vez',
                   um.caiu && 'caiu',
                   atacante && um.id !== atacante.id && (perto ? 'alvo' : 'longe'),
-                  novo?.de === um.id && novo.t !== 'cura' && `ataca${novo.n % 2}`,
+                  !duelo && novo?.de === um.id && novo.t !== 'cura' && `ataca${novo.n % 2}`,
                   novo?.para === um.id && novo.t === 'dano' && `treme${novo.n % 2}`,
                 ]
                   .filter(Boolean)
@@ -325,17 +372,10 @@ export function Palco({
                 {...pega(um)}
                 {...solta(um.lugar, um.lado)}
               >
-                <span
-                  className={`imagem${
-                    // A figura do Papel olha para o outro lado.
-                    !!um.vira !== (um.lado === 1 && !um.corpo && !!arteDoPapel(um.ic))
-                      ? ' vira'
-                      : ''
-                  }`}
-                >
+                <span className={`imagem${olhaParaTras(um) ? ' vira' : ''}`}>
                   <Imagem um={um} />
                 </span>
-                {novo?.para === um.id && (
+                {novo?.para === um.id && !duelo && (
                   <span key={novo.n} className={`sobe ${novo.t}`}>
                     {novo.x}
                   </span>
@@ -344,6 +384,7 @@ export function Palco({
               </button>
             );
           })}
+          {novo && duelo && <Duelo key={novo.n} de={bate} para={leva} lance={novo} />}
           {!noLugar.length && <p className="ninguem">Ninguém no palco.</p>}
         </div>
       </div>
@@ -380,29 +421,37 @@ const Miniatura = ({ ic }: { ic: string }) => {
 /** Um lugar para trás ou para a frente. */
 export const Passos = ({
   um,
+  cena,
   move,
   trava,
 }: {
   um: Figurante;
+  cena: CenaNoPalco;
   move: (lugar: number) => void;
   trava?: string | undefined;
-}) => (
-  <>
-    <button
-      className="espb largo"
-      disabled={!um.lugar || um.lugar >= LUGARES || !!trava}
-      title={trava}
-      onClick={() => move(um.lugar + 1)}
-    >
-      {um.lado ? 'Recuar ▶' : '◀ Recuar'}
-    </button>
-    <button
-      className="espb largo"
-      disabled={um.lugar === 1 || !!trava}
-      title={trava}
-      onClick={() => move(um.lugar ? um.lugar - 1 : LUGARES)}
-    >
-      {!um.lugar ? 'Entrar' : um.lado ? '◀ Avançar' : 'Avançar ▶'}
-    </button>
-  </>
-);
+}) => {
+  // No combate a fila não tem buraco: o último não tem para onde recuar.
+  const ultimo = cena.rod
+    ? Math.max(...cena.quem.filter(({ lado }) => lado === um.lado).map(({ lugar }) => lugar))
+    : LUGARES;
+  return (
+    <>
+      <button
+        className="espb largo"
+        disabled={!um.lugar || um.lugar >= ultimo || !!trava}
+        title={trava}
+        onClick={() => move(um.lugar + 1)}
+      >
+        {um.lado ? 'Recuar ▶' : '◀ Recuar'}
+      </button>
+      <button
+        className="espb largo"
+        disabled={um.lugar === 1 || !!trava}
+        title={trava}
+        onClick={() => move(um.lugar ? um.lugar - 1 : LUGARES)}
+      >
+        {!um.lugar ? 'Entrar' : um.lado ? '◀ Avançar' : 'Avançar ▶'}
+      </button>
+    </>
+  );
+};

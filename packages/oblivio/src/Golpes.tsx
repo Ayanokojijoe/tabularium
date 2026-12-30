@@ -4,7 +4,7 @@ import { escolheArquivo, leCorpo, leToken, porque } from './arquivos';
 import { regioesQueRestam } from './ameacas';
 import { custoEmPa, escudoEmGuarda, salvaguarda } from './automacao';
 import { temDado, ZONAS } from './dados';
-import type { Mira } from './Palco';
+import { Casas, type Mira } from './Palco';
 import {
   alcanceDoItem,
   armasNaMao,
@@ -85,7 +85,13 @@ export function ArmasDaPersona({
               }
             >
               <b>{cada.n}</b>
-              <span>{trava || `${cada.d} PE · Alc. ${cada.al}`}</span>
+              <span>
+                {trava || (
+                  <>
+                    {cada.d} PE <Casas al={cada.al} />
+                  </>
+                )}
+              </span>
             </button>
           );
         })}
@@ -142,13 +148,10 @@ export function AcoesDaAmeaca({
             >
               <b>{acao.n}</b>
               <span>
-                {[
-                  acao.t === 'Reação' && 'Reação',
-                  acao.d && `${acao.d} PE`,
-                  acao.al && `Alc. ${acao.al}`,
-                ]
+                {[acao.t === 'Reação' && 'Reação', acao.d && `${acao.d} PE`]
                   .filter(Boolean)
-                  .join(' · ')}
+                  .join(' · ')}{' '}
+                {acao.al && <Casas al={acao.al} />}
               </span>
             </button>
           );
@@ -165,6 +168,8 @@ export interface Sofrido {
   mazelas: string[];
   /** Quanto de Proteção perde. */
   prot: number;
+  /** Quantos lugares vai para trás, ou para a frente se for negativo. */
+  empurra?: number;
 }
 
 /** O golpe caiu em alguém: rola, escolhe a região e aplica. */
@@ -202,6 +207,7 @@ export function Recebe({
     () => guarda ?? partes[Math.floor(Math.random() * partes.length)]?.k ?? 'torso',
   );
   const [mazelas, setMazelas] = useState<string[]>([]);
+  const [empurra, setEmpurra] = useState(0);
   const { acao } = golpe;
   const citadas = MAZELAS.filter(({ n }) => acao?.x.includes(n));
   return (
@@ -282,12 +288,30 @@ export function Recebe({
             </button>
           );
         })}
+        <select
+          className="curto"
+          aria-label="Empurrar ou puxar"
+          value={empurra}
+          onChange={(evento) => setEmpurra(Number(evento.target.value))}
+        >
+          <option value={0}>fica no lugar</option>
+          {[1, 2, 3].map((n) => (
+            <option key={n} value={n}>
+              empurra {n}
+            </option>
+          ))}
+          {[1, 2, 3].map((n) => (
+            <option key={-n} value={-n}>
+              puxa {n}
+            </option>
+          ))}
+        </select>
       </div>
       <div className="linha">
         <button
           className="tbtn forte"
-          disabled={!pe && !mazelas.length && !tira}
-          onClick={() => aplica({ pe, regiao, mazelas, prot: tira ?? 0 })}
+          disabled={!pe && !mazelas.length && !tira && !empurra}
+          onClick={() => aplica({ pe, regiao, mazelas, prot: tira ?? 0, empurra })}
         >
           {tira && !pe && !mazelas.length ? 'Tirar Proteção' : 'Causar'}
         </button>

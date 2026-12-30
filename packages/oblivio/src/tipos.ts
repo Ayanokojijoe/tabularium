@@ -254,14 +254,18 @@ export interface Lance {
   de?: string | undefined;
   para?: string | undefined;
   x: string;
+  /** O nome do golpe. */
+  g?: string | undefined;
   t: 'dano' | 'protecao' | 'cura' | 'nada';
 }
 export interface Mesa {
   ps: NaCena[];
   vez: number;
   rod: number;
-  /** A ordem: a da fila, arrumada à mão, ou por Prontidão, ou por Velocidade. */
+  /** A ordem: Velocidade, Prontidão, ou a fila à mão. */
   ini?: 'fila' | 'pront' | 'vel';
+  /** Na vez dela, a Ameaça ataca sozinha. */
+  auto?: boolean;
   /** O cenário do palco: o nome de um, ou uma foto. */
   fundo?: string;
   lance?: Lance | undefined;

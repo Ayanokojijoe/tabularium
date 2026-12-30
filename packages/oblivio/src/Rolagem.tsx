@@ -49,9 +49,9 @@ interface DaRolagem {
   testa: (teste: Pick<Teste, 'n' | 'zona' | 'esp' | 'mais' | 'dona'>) => void;
   combate: (regioes: Parte[], esp: boolean, dona: Dona, alvo?: Alvo) => void;
   /** O Teste de Combate de uma Ameaça: um dado por região. Devolve quanto tira de Proteção. */
-  ataca: (nome: string, quantos: number, zona: Zona) => number;
-  /** Rola uma fórmula e devolve o total. */
-  solta: (nome: string, formula: string) => number;
+  ataca: (nome: string, quantos: number, zona: Zona, quieto?: boolean) => number;
+  /** Rola uma fórmula e devolve o total. `quieto`: sem os dados e o aviso por cima do palco. */
+  solta: (nome: string, formula: string, quieto?: boolean) => number;
 }
 
 const Contexto = createContext<DaRolagem | null>(null);
@@ -129,22 +129,25 @@ export function Rolagem({
     conta(novo);
     mostra(novo);
   };
-  const solta: DaRolagem['solta'] = (n, formula) => {
+  const solta: DaRolagem['solta'] = (n, formula, quieto) => {
     const rolada = rolaFormula(formula);
     const { t, ds } = rolada;
-    avisa?.({ titulo: n, dados: ds, soma: t - ds.reduce((soma, { valor }) => soma + valor, 0) });
+    if (!quieto)
+      avisa?.({ titulo: n, dados: ds, soma: t - ds.reduce((soma, { valor }) => soma + valor, 0) });
     setTeste(null);
-    setSolto({ id: ++contador, n, rolada });
+    setSolto(quieto ? null : { id: ++contador, n, rolada });
     return t;
   };
 
-  const ataca: DaRolagem['ataca'] = (n, quantos, zona) => {
+  const ataca: DaRolagem['ataca'] = (n, quantos, zona, quieto) => {
     const saidas = Array.from({ length: quantos }, () => dado(20));
     const t = saidas.reduce((soma, r) => soma + Math.max(0, nivelDoTeste(r, 0, zona) - 1), 0);
     const titulo = `${n}: tira ${t} de Proteção`;
-    avisa?.({ titulo, dados: saidas.map((valor) => ({ faces: 20, valor })), soma: 0 });
+    if (!quieto) avisa?.({ titulo, dados: saidas.map((valor) => ({ faces: 20, valor })), soma: 0 });
     setTeste(null);
-    setSolto({ id: ++contador, n: titulo, rolada: { t, x: saidas.join(', '), ds: [] } });
+    setSolto(
+      quieto ? null : { id: ++contador, n: titulo, rolada: { t, x: saidas.join(', '), ds: [] } },
+    );
     return t;
   };
 

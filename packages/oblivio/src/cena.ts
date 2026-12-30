@@ -17,7 +17,14 @@ import type {
   NaCena,
 } from './tipos';
 
-export const MESA_VAZIA: Mesa = { ps: [], vez: 0, rod: 0, ini: 'vel', vis: true };
+export const MESA_VAZIA: Mesa = {
+  ps: [],
+  vez: 0,
+  rod: 0,
+  ini: 'vel',
+  vis: true,
+  fundo: 'masmorra',
+};
 
 /** Uma Persona, no empate, age antes de uma Ameaça. */
 const personaAntes = (a: NaCena, b: NaCena) => Number(!!a.b) - Number(!!b.b);
@@ -53,23 +60,57 @@ export function acomoda(ps: NaCena[]): NaCena[] {
   });
 }
 
-/** Vai para um lugar do lado. Quem estava nele vai para o de quem chegou. */
+const estaDePe = (um: NaCena) => !um.b || dePe(um);
+/** Fecha os buracos de cada fila, da frente para trás. Quem caiu vai para o fim. */
+export function juntaFilas(ps: NaCena[], pode?: (um: NaCena) => boolean): NaCena[] {
+  const novo = new Map<string, number>();
+  for (const lado of [0, 1]) {
+    ps.filter((um) => ladoDe(um) === lado && um.lugar)
+      .sort((a, b) => a.lugar! - b.lugar!)
+      .sort((a, b) => (pode ? Number(!pode(a)) - Number(!pode(b)) : 0))
+      .forEach(({ id }, i) => novo.set(id, i + 1));
+  }
+  return ps.every(({ id, lugar }) => (novo.get(id) ?? lugar) === lugar)
+    ? ps
+    : ps.map((um) => ({ ...um, lugar: novo.get(um.id) ?? um.lugar }));
+}
+
+/**
+ * Vai para um lugar do lado, e a fila anda: quem estava no caminho dá um passo para onde ele saiu.
+ * Quem chega de fora empurra os outros para trás, e o que sobra vai para a reserva. No combate não
+ * ficam buracos.
+ */
 export function vaiPara(mesa: Mesa, id: string, lugar: number, lado?: Lado): Mesa {
   const quem = mesa.ps.find((um) => um.id === id);
   if (!quem || lugar < 0 || lugar > LUGARES) return mesa;
   const para = lado ?? ladoDe(quem);
-  const troca = para === ladoDe(quem) ? (quem.lugar ?? 0) : 0;
-  if (troca === lugar && para === ladoDe(quem)) return mesa;
-  return {
-    ...mesa,
-    ps: mesa.ps.map((um) =>
-      um.id === id
-        ? { ...um, lado: para, lugar }
-        : lugar > 0 && ladoDe(um) === para && um.lugar === lugar
-          ? { ...um, lugar: troca }
-          : um,
-    ),
+  const de = para === ladoDe(quem) ? (quem.lugar ?? 0) : 0;
+  if (de === lugar && para === ladoDe(quem)) return mesa;
+  const cheios = new Set(
+    mesa.ps.filter((um) => um.id !== id && ladoDe(um) === para).map((um) => um.lugar),
+  );
+  // De fora: empurra até o primeiro buraco.
+  let ate = lugar;
+  while (cheios.has(ate)) ate++;
+  const anda = (um: NaCena): number => {
+    const { lugar: tem = 0 } = um;
+    if (!tem || ladoDe(um) !== para || !cheios.has(lugar) || !lugar) return tem;
+    if (!de) return tem >= lugar && tem < ate ? (tem + 1) % (LUGARES + 1) : tem;
+    if (tem > de && tem <= lugar) return tem - 1;
+    return tem < de && tem >= lugar ? tem + 1 : tem;
   };
+  const ps = mesa.ps.map((um) =>
+    um.id === id ? { ...um, lado: para, lugar } : { ...um, lugar: anda(um) },
+  );
+  return { ...mesa, ps: mesa.rod ? juntaFilas(ps) : ps };
+}
+
+/** Empurra (ou puxa, com número negativo) alguém na fila dele, até onde ela vai. */
+export function empurra(mesa: Mesa, id: string, quanto: number): Mesa {
+  const quem = mesa.ps.find((um) => um.id === id);
+  if (!quem?.lugar || !quanto) return mesa;
+  const fila = mesa.ps.filter((um) => ladoDe(um) === ladoDe(quem)).map(({ lugar }) => lugar ?? 0);
+  return vaiPara(mesa, id, Math.max(1, Math.min(Math.max(...fila), quem.lugar + quanto)));
 }
 
 type NoLugar = Pick<Figurante, 'lado' | 'lugar'>;
@@ -146,7 +187,8 @@ export function mudaCena(
   ini: Mesa['ini'] = mesa.ini,
 ): Mesa {
   const daVez = ordemDaMesa(mesa)[mesa.vez]?.id;
-  const nova = { ...mesa, ini, ps: acomoda(muda(mesa.ps)) };
+  const ps = acomoda(muda(mesa.ps));
+  const nova = { ...mesa, ini, ps: mesa.rod ? juntaFilas(ps) : ps };
   const vez = ordemDaMesa(nova).findIndex(({ id }) => id === daVez);
   return { ...nova, vez: vez < 0 ? Math.max(0, Math.min(mesa.vez, nova.ps.length - 1)) : vez };
 }
@@ -180,17 +222,27 @@ export const moveNaFila = (mesa: Mesa, id: string, passo: 1 | -1): Mesa =>
     return nova;
   });
 
-/** O turno começa: os PA e a Proteção voltam ao máximo. */
+/** O turno começa: os PA e a Proteção voltam ao máximo, e a fila avança por cima de quem caiu. */
 export const comecaVez = (
   mesa: Mesa,
   id: string,
   cheia: (pessoa: NaCena) => number = ({ protM }) => protM,
+  pode: (pessoa: NaCena) => boolean = estaDePe,
 ): Mesa => ({
   ...mesa,
-  ps: mesa.ps.map((um) =>
+  ps: juntaFilas(mesa.ps, pode).map((um) =>
     um.id === id ? { ...um, pa: um.paM, prot: Math.max(um.prot, cheia(um)) } : um,
   ),
 });
+
+/** A Velocidade e a Prontidão de quem tem ficha são as dela, mesmo se mudaram no meio da cena. */
+export const comVelocidades = (mesa: Mesa, dona: (um: NaCena) => Ficha | undefined): Mesa =>
+  mudaCena(mesa, (ps) =>
+    ps.map((um) => {
+      const f = dona(um);
+      return f ? { ...um, vel: contas(f).velocidade, pront: f.fuga } : um;
+    }),
+  );
 
 /** Passa a vez para quem está de pé. `cheia` diz a Proteção de quem tem ficha. */
 export function passaVez(
@@ -198,8 +250,8 @@ export function passaVez(
   pode: (pessoa: NaCena) => boolean,
   cheia?: (pessoa: NaCena) => number,
 ): Mesa {
+  if (!mesa.ps.some(pode)) return mesa;
   const ordem = ordemDaMesa(mesa);
-  if (!ordem.some(pode)) return mesa;
   let vez = mesa.rod ? mesa.vez : -1;
   let rod = mesa.rod || 1;
   do {
@@ -209,7 +261,7 @@ export function passaVez(
       rod++;
     }
   } while (!pode(ordem[vez]));
-  return comecaVez({ ...mesa, vez, rod }, ordem[vez].id, cheia);
+  return comecaVez({ ...mesa, vez, rod }, ordem[vez].id, cheia, pode);
 }
 
 /** Conta o que houve, para o palco mostrar. */
@@ -222,7 +274,7 @@ export const comLance = (mesa: Mesa, lance: Omit<Lance, 'n'>): Mesa => ({
 export function golpeia(
   mesa: Mesa,
   para: string,
-  { prot, pe, de }: { prot: number; pe: number; de?: string },
+  { prot, pe, de, g }: { prot: number; pe: number; de?: string; g?: string },
 ): Mesa {
   const alvo = mesa.ps.find((um) => um.id === para);
   if (!alvo || (!prot && !pe)) return mesa;
@@ -237,7 +289,7 @@ export function golpeia(
         um.id === para ? { ...um, prot: resta, pe: um.pe + Math.max(0, sofre) } : um,
       ),
     },
-    { de, para, x: x || 'Aparou', t: !resta && pe ? 'dano' : tira ? 'protecao' : 'nada' },
+    { de, para, g, x: x || 'Aparou', t: !resta && pe ? 'dano' : tira ? 'protecao' : 'nada' },
   );
 }
 

@@ -83,6 +83,7 @@ export function stageOf(
               ...(lance.de ? { from: lance.de } : {}),
               ...(lance.para ? { to: lance.para } : {}),
               text: lance.x.slice(0, 60),
+              ...(lance.g ? { move: lance.g.slice(0, 60) } : {}),
               kind: lance.t,
             },
           }
@@ -105,7 +106,14 @@ export function sceneOf(stage: Stage, pictures: ReadonlyMap<string, string>): Ce
     rod: stage.round,
     vez: stage.activeId,
     fundo: pictures.get(BACKDROP_PICTURE) ?? stage.backdrop,
-    lance: beat && { n: beat.n, de: beat.from, para: beat.to, x: beat.text, t: beat.kind },
+    lance: beat && {
+      n: beat.n,
+      de: beat.from,
+      para: beat.to,
+      x: beat.text,
+      t: beat.kind,
+      g: beat.move,
+    },
     quem: stage.figures.map((one): Figurante => {
       const measure = (meter: StageFigure['stress']) => meter && { v: meter.value, m: meter.max };
       return {

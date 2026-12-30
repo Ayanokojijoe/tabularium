@@ -13,7 +13,16 @@ import type {
 } from './src/tipos';
 
 export type { PalcoDaFicha } from './src/ponte';
-export type { CenaNoPalco, Criado, DaMesa, Ficha, Figurante, Jogada, Mesa } from './src/tipos';
+export type {
+  CenaNoPalco,
+  Criado,
+  DaMesa,
+  Ficha,
+  Figurante,
+  Jogada,
+  Mesa,
+  NaCena,
+} from './src/tipos';
 export interface Arquivo {
   fichas: Ficha[];
   criado: Criado;

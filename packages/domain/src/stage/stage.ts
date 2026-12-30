@@ -60,6 +60,8 @@ export const StageSchema = z.object({
       from: IdSchema.optional(),
       to: IdSchema.optional(),
       text: z.string().max(60),
+      /** O golpe usado. */
+      move: z.string().max(60).optional(),
       kind: z.enum(['dano', 'protecao', 'cura', 'nada']),
     })
     .optional(),

@@ -5,7 +5,9 @@ import { FichaDaAmeaca } from './Bestiario';
 import {
   comFicha,
   comLance,
+  comVelocidades,
   dePe,
+  empurra,
   golpeia,
   ladoDe,
   LUGARES,
@@ -24,6 +26,8 @@ import {
   comMazelas,
   custoEmPa,
   peDoTurno,
+  escudoEmGuarda,
+  salvaguarda,
   semMazela,
   sofre as sofrePe,
 } from './automacao';
@@ -37,10 +41,13 @@ import {
   type Sofrido,
 } from './Golpes';
 import type { MudaFicha, MudaMesa } from './Mestre';
-import { cenario, CENARIOS, Palco, Passos } from './Palco';
+import { escolheAtaque } from './instinto';
+import { cenario, CENARIOS, Imagem, Palco, Passos } from './Palco';
 import { PorNoPalco, type Quais } from './PorNoPalco';
 import { atira } from './itens';
-import { comDanoFeito, novoId, PA_DO_ATAQUE } from './regras';
+import { dado } from './dados';
+import { regioesQueRestam } from './ameacas';
+import { comDanoFeito, novoId, PA_DO_ATAQUE, partesDe } from './regras';
 import { useRolagem } from './Rolagem';
 import { MAZELAS } from './textos';
 import type { DaMesa, Destino, Ficha, Figurante, Mesa, NaCena } from './tipos';
@@ -72,7 +79,7 @@ export function Cena({
   abre: (id: string) => void;
 }) {
   const { open, hb, setHb, toast } = usePalco();
-  const { combate, solta, fechaDados } = useRolagem();
+  const { combate, ataca, solta, fechaDados } = useRolagem();
   const [nome, setNome] = useState('');
   const [sel, setSel] = useState('');
   const [golpe, setGolpe] = useState<Golpe | null>(null);
@@ -85,9 +92,10 @@ export function Cena({
   const todas = [...fichas, ...hb.fi];
   const donaDe = ({ ficha }: Pick<NaCena, 'ficha'>) => todas.find(({ id }) => id === ficha)?.f;
   // Entre rolar e acertar, a cena pode mudar.
-  const agora = useRef({ m, donaDe });
+  const cena = noPalco(m, todas, hb.am);
+  const agora = useRef({ m, donaDe, cena });
   useEffect(() => {
-    agora.current = { m, donaDe };
+    agora.current = { m, donaDe, cena };
   });
   const mudaDona = (id: string, f: Ficha) =>
     hb.fi.some((cada) => cada.id === id)
@@ -109,18 +117,21 @@ export function Cena({
     else muda(um.id, { pa: fica });
   };
   const ordem = ordemDaMesa(m).map((um) => comFicha(um, donaDe(um)));
-  const cena = noPalco(m, todas, hb.am);
   const modo = m.ini ?? 'vel';
   const escolhido = ordem.find(({ id }) => id === sel) ?? ordem[m.vez];
   const figurante = cena.quem.find(({ id }) => id === escolhido?.id);
 
   const proximo = () => {
-    const nova = passaVez(
-      m,
-      (um) => dePe(comFicha(um, donaDe(um))),
-      (um) => comFicha(um, donaDe(um)).protM,
-    );
+    const vira = (mesa: Mesa) =>
+      passaVez(
+        mesa,
+        (um) => dePe(comFicha(um, donaDe(um))),
+        (um) => comFicha(um, donaDe(um)).protM,
+      );
+    let nova = vira(m);
     if (nova === m) return;
+    // A cada rodada a ordem é refeita com a Velocidade de agora. No meio dela, ninguém muda de lugar.
+    if (nova.rod !== m.rod) nova = vira({ ...comVelocidades(m, donaDe), vez: m.ps.length - 1 });
     set(() => nova);
     const daVez = ordemDaMesa(nova)[nova.vez];
     const f = daVez && donaDe(daVez);
@@ -140,6 +151,49 @@ export function Cena({
     setSel(daVez?.id ?? '');
     setGolpe(null);
     setCaiu(null);
+    setFeito('');
+    if (m.auto && daVez?.b) {
+      clearTimeout(espera.current);
+      espera.current = window.setTimeout(() => ageSozinha(daVez.id), 900);
+    }
+  };
+  const espera = useRef(0);
+  useEffect(() => () => clearTimeout(espera.current), []);
+
+  /** A Ameaça escolhe o ataque e o alvo, rola e causa o PE. */
+  const [feito, setFeito] = useState('');
+  const ageSozinha = (id: string) => {
+    const { m: mesa, donaDe: dona, cena: noAgora } = agora.current;
+    const um = mesa.ps.find((cada) => cada.id === id);
+    const eu = noAgora.quem.find((cada) => cada.id === id);
+    if (!um?.b || !eu || eu.caiu) return;
+    if (um.pa < PA_DO_ATAQUE) return toast(`${um.n} está sem PA.`);
+    const escolha = escolheAtaque(um.b, eu, noAgora.quem);
+    if (!escolha) return toast(`${um.n} não alcança ninguém.`);
+    const { acao, alvo } = escolha;
+    const f = dona(alvo);
+    const prot = mesa.ps.find((cada) => cada.id === alvo.id)?.prot ?? 0;
+    const zona = f?.maz.nochao || f?.maz.juramorte ? 'reduzida' : 'normal';
+    const tira = prot ? ataca(acao.n, regioesQueRestam(um.b, um.pe), zona, true) : 0;
+    const pe = tira >= prot ? solta(`${acao.n} em ${alvo.n}`, acao.d, true) : 0;
+    const partes = f ? partesDe(f) : [];
+    const escudo = f ? escudoEmGuarda(f) : -1;
+    const sofrido: Sofrido = {
+      pe: Math.max(0, pe - (f ? salvaguarda(f) : 0)),
+      regiao: escudo >= 0 ? `item:${escudo}` : (partes[dado(partes.length || 1) - 1]?.k ?? 'torso'),
+      mazelas: [],
+      prot: tira,
+    };
+    aplica({ de: id, n: acao.n, d: acao.d, al: acao.al, acao }, alvo.id, sofrido);
+    fechaDados?.();
+    const causa = [tira && `tirou ${tira} de Proteção`, pe && `causou ${sofrido.pe} PE`]
+      .filter(Boolean)
+      .join(' e ');
+    setFeito(
+      `${um.n} usou ${acao.n} em ${alvo.n}: ${causa || 'errou'}.${
+        pe && acao.x ? ` ${acao.te ? `${alvo.n} testa ${acao.te}. ` : ''}${acao.x}` : ''
+      }`,
+    );
   };
 
   /** O Teste de Combate acertou: tira Proteção e, se ela acabou, rola o dano. */
@@ -152,10 +206,10 @@ export function Cena({
     const atacante = quem && dona(quem);
     if (pe && quem?.ficha && atacante) mudaDona(quem.ficha, comDanoFeito(atacante, true));
     if (dona(alvo)) {
-      set((antes) => golpeia(antes, para, { prot, pe: 0, de: qual.de }));
+      set((antes) => golpeia(antes, para, { prot, pe: 0, de: qual.de, g: qual.n }));
       if (pe) setCaiu({ golpe: qual, para, pe });
-    } else if (prot) set((antes) => golpeia(antes, para, { prot, pe, de: qual.de }));
-    else set((antes) => comLance(antes, { de: qual.de, para, x: 'Errou', t: 'nada' }));
+    } else if (prot) set((antes) => golpeia(antes, para, { prot, pe, de: qual.de, g: qual.n }));
+    else set((antes) => comLance(antes, { de: qual.de, para, g: qual.n, x: 'Errou', t: 'nada' }));
   };
   const mira = (um: Figurante, perto: boolean) => {
     if (!golpe) return;
@@ -189,17 +243,21 @@ export function Cena({
       { n: um.n, acerta: (prot) => acerta(golpe, um.id, prot) },
     );
   };
-  const sofre = ({ pe, regiao, mazelas, prot }: Sofrido) => {
-    if (!caiu) return;
-    const { golpe: qual, para } = caiu;
-    const alvo = m.ps.find(({ id }) => id === para);
-    const de = m.ps.find(({ id }) => id === qual.de);
-    const f = alvo && donaDe(alvo);
+  const aplica = (
+    qual: Golpe,
+    para: string,
+    { pe, regiao, mazelas, prot, empurra: quanto = 0 }: Sofrido,
+  ) => {
+    const { m: mesa, donaDe: dona } = agora.current;
+    const alvo = mesa.ps.find(({ id }) => id === para);
+    const de = mesa.ps.find(({ id }) => id === qual.de);
+    const f = alvo && dona(alvo);
     if (qual.acao?.t === 'Ação' && de) mudaPa(de, -PA_DO_ATAQUE);
     if (alvo && f && alvo.ficha && (pe || mazelas.length)) {
       mudaDona(alvo.ficha, comMazelas(sofrePe(f, regiao, pe), mazelas));
     }
-    set((atual) => {
+    set((mesaDeAgora) => {
+      const atual = empurra(mesaDeAgora, para, quanto);
       const antes = prot
         ? {
             ...atual,
@@ -211,13 +269,18 @@ export function Cena({
       const lance = comLance(antes, {
         de: qual.de,
         para,
+        g: qual.n,
         x: pe
           ? `${pe} PE`
           : mazelas.length
             ? (MAZELAS.find(({ k }) => k === mazelas[0])?.n ?? '')
             : prot
               ? `−${prot} Prot.`
-              : 'Errou',
+              : quanto
+                ? quanto > 0
+                  ? 'Empurrado'
+                  : 'Puxado'
+                : 'Errou',
         t: pe || mazelas.length ? 'dano' : prot ? 'protecao' : 'nada',
       });
       if (f || !alvo) return lance;
@@ -235,7 +298,6 @@ export function Cena({
         ),
       };
     });
-    setCaiu(null);
   };
 
   const poeNoPalco = (ini: Quais, onde?: Onde) =>
@@ -307,11 +369,19 @@ export function Cena({
             f={donaDe(alvoDoGolpe)}
             prot={alvoDoGolpe.prot}
             comeca={caiu.pe ?? 0}
-            aplica={sofre}
+            aplica={(sofrido) => {
+              aplica(caiu.golpe, caiu.para, sofrido);
+              setCaiu(null);
+            }}
             desiste={() => setCaiu(null)}
           />
         ) : escolhido && figurante ? (
           <>
+            {feito && (
+              <p className="texto" role="status">
+                {feito}
+              </p>
+            )}
             {!golpe && (
               <p className="passo" role="status">
                 {!m.rod
@@ -324,6 +394,9 @@ export function Cena({
             <div className="ficante">
               <div>
                 <div className="linha">
+                  <span className="rosto" style={{ borderColor: figurante.cor }}>
+                    <Imagem um={figurante} />
+                  </span>
                   <b className="tit cresce">{escolhido.n}</b>
                   {escolhido.b && (
                     <button
@@ -353,17 +426,36 @@ export function Cena({
                     arma={arma}
                   />
                 ) : escolhido.b ? (
-                  <AcoesDaAmeaca
-                    id={escolhido.id}
-                    b={escolhido.b}
-                    pe={escolhido.pe}
-                    golpe={golpe}
-                    arma={(novo) => {
-                      arma(novo);
-                      // Sem alvo no palco: só rola.
-                      if (novo && !figurante.lugar) toast('Está na reserva: ponha no palco antes.');
-                    }}
-                  />
+                  <>
+                    <AcoesDaAmeaca
+                      id={escolhido.id}
+                      b={escolhido.b}
+                      pe={escolhido.pe}
+                      golpe={golpe}
+                      arma={(novo) => {
+                        arma(novo);
+                        // Sem alvo no palco: só rola.
+                        if (novo && !figurante.lugar)
+                          toast('Está na reserva: ponha no palco antes.');
+                      }}
+                    />
+                    <div className="linha">
+                      <button
+                        className="tbtn forte"
+                        title="Escolhe o ataque e o alvo, rola e causa o PE"
+                        onClick={() => ageSozinha(escolhido.id)}
+                      >
+                        Atacar sozinho
+                      </button>
+                      <button
+                        className={`espb largo${m.auto ? ' on' : ''}`}
+                        aria-pressed={!!m.auto}
+                        onClick={() => set((antes) => ({ ...antes, auto: !antes.auto }))}
+                      >
+                        {m.auto ? '✓ ' : ''}Monstros atacam sozinhos na vez deles
+                      </button>
+                    </div>
+                  </>
                 ) : null}
               </div>
               <div>
@@ -378,6 +470,7 @@ export function Cena({
                 <div className="linha">
                   <Passos
                     um={figurante}
+                    cena={cena}
                     move={(lugar) => set((antes) => vaiPara(antes, escolhido.id, lugar))}
                   />
                   <ImagemDoPalco
@@ -503,6 +596,10 @@ export function Cena({
                       ▼
                     </button>
                   </span>
+                ) : donaDe(um) ? (
+                  <b className="curtinho" title="Está na ficha">
+                    {modo === 'pront' ? um.pront : (um.vel ?? 0)}
+                  </b>
                 ) : modo === 'pront' ? (
                   <Numero
                     className="curtinho"

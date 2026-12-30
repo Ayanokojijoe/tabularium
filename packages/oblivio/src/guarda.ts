@@ -332,8 +332,9 @@ export function leMesa(valor: unknown): Mesa {
     ps: acomoda(ps),
     rod: numero(lido.rod, 9999),
     vez: numero(lido.vez, Math.max(0, ps.length - 1)),
-    ini: lido.ini === 'pront' || lido.ini === 'fila' ? lido.ini : 'vel',
-    fundo: imagem(lido.fundo) || texto(lido.fundo, 40),
+    ini: (['pront', 'fila'] as const).find((ini) => ini === lido.ini) ?? 'vel',
+    auto: lido.auto === true,
+    fundo: lido.fundo === undefined ? 'masmorra' : imagem(lido.fundo) || texto(lido.fundo, 40),
     vis: lido.vis !== false,
     tema: temaDe(texto(lido.tema)).k,
   };

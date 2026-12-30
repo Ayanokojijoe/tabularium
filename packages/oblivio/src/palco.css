@@ -83,7 +83,7 @@
   }
   .obl .palco .chao {
     position: relative;
-    height: clamp(300px, 40cqw, 470px);
+    height: clamp(320px, 44cqw, 540px);
     background: radial-gradient(ellipse at 50% 30%, #2b2230, #0a080c 72%);
     isolation: isolate;
   }
@@ -109,6 +109,10 @@
     z-index: -2;
     filter: brightness(0.62) saturate(0.85);
   }
+  .obl .palco .cenario.claro {
+    object-position: 50% 100%;
+    filter: none;
+  }
   .obl .palco .chao::before {
     content: '';
     position: absolute;
@@ -123,15 +127,15 @@
   .obl .palco :is(.figurante, .marca) {
     position: absolute;
     bottom: 0;
-    left: calc(var(--col) * 12.1% + var(--vao, 0%));
-    width: 12.1%;
+    left: calc(var(--col) * 11.1% + var(--vao, 0%));
+    width: 11.1%;
     height: 100%;
   }
   .obl .palco .l0 {
-    --vao: 0.6%;
+    --vao: 1.6%;
   }
   .obl .palco .l1 {
-    --vao: 2.6%;
+    --vao: 9.6%;
   }
   .obl .palco .l0.p1 {
     --col: 3;
@@ -190,6 +194,8 @@
     color: #14100a;
     background: #ffd36a;
   }
+  /* O toque é do lugar, e não da figura, que passa por cima do vizinho. */
+  .obl .palco .imagem,
   .obl .palco .imagem img {
     pointer-events: none;
   }
@@ -201,6 +207,8 @@
   .obl .palco .figurante {
     display: flex;
     flex-direction: column;
+    align-items: stretch;
+    box-shadow: none;
     justify-content: flex-end;
     gap: 2px;
     padding: 6px 2px 8px;
@@ -239,13 +247,39 @@
     max-height: 100%;
     margin: 0 -25%;
     object-fit: contain;
-    filter: drop-shadow(0 0 6px #000);
+    filter: drop-shadow(0 0 7px #000);
   }
   .obl .palco .imagem img.arte {
-    height: 80%;
-    max-width: 190%;
-    margin: 0 -45%;
+    height: 88%;
+    max-width: 215%;
+    margin: 0 -57%;
     object-position: 50% 100%;
+  }
+  /* Cada lado do mesmo tamanho, e as Personas maiores. */
+  .obl .palco .figurante .imagem img:is(.arte, .corpo) {
+    flex: none;
+    width: auto;
+    height: 94%;
+    max-width: none;
+    margin: 0 -100%;
+    object-position: 50% 100%;
+  }
+  .obl .palco .figurante .imagem img.corpo:not(.arte) {
+    max-width: 175%;
+  }
+  .obl .palco .figurante.l1 .imagem img:is(.arte, .corpo) {
+    height: 70%;
+  }
+  .obl .palco .figurante.l1 .imagem img.corpo:not(.arte) {
+    max-width: 130%;
+  }
+  .obl .palco .figurante.l1 .vulto {
+    width: 120%;
+    max-width: 200px;
+    margin: 0 -10%;
+  }
+  .obl .palco .figurante.l1 {
+    z-index: 2;
   }
   .obl .cenarios {
     display: grid;
@@ -302,9 +336,10 @@
   .obl .palco .vulto {
     position: relative;
     display: block;
-    width: 94%;
-    max-width: 190px;
-    color: color-mix(in srgb, var(--gc) 46%, #0c0a0e);
+    width: 138%;
+    max-width: 235px;
+    margin: 0 -19%;
+    color: color-mix(in srgb, var(--gc) 62%, #0c0a0e);
     filter: drop-shadow(0 0 1px var(--gc)) drop-shadow(0 0 10px #000);
   }
   .obl .palco .vulto svg {
@@ -314,8 +349,9 @@
     max-height: 250px;
   }
   .obl .palco .vulto.gente {
-    width: 74%;
-    max-width: 122px;
+    width: 86%;
+    max-width: 140px;
+    margin: 0;
   }
   .obl .palco .vulto.gente img {
     position: absolute;
@@ -340,9 +376,28 @@
   .obl .palco .figurante.vez .quem {
     color: #ffd36a;
   }
-  .obl .palco .figurante.sel .placa {
-    outline: 1px solid #ffd36a;
-    background: #1c150ee6;
+  /* As cantoneiras de quem está escolhido, e de quem pode ser alvo. */
+  .obl .palco .figurante:is(.sel, .alvo) .placa::before {
+    content: '';
+    position: absolute;
+    inset: -3px -1px 0;
+    pointer-events: none;
+    --canto: #ffd36a;
+    --l: linear-gradient(var(--canto) 0 0);
+    background:
+      var(--l) 0 0 / 14px 3px,
+      var(--l) 0 0 / 3px 14px,
+      var(--l) 100% 0 / 14px 3px,
+      var(--l) 100% 0 / 3px 14px,
+      var(--l) 0 100% / 14px 3px,
+      var(--l) 0 100% / 3px 14px,
+      var(--l) 100% 100% / 14px 3px,
+      var(--l) 100% 100% / 3px 14px;
+    background-repeat: no-repeat;
+  }
+  .obl .palco .figurante.alvo .placa::before {
+    --canto: #ff4a38;
+    animation: obl-mira 0.9s ease-in-out infinite;
   }
   .obl .palco .figurante.caiu .imagem {
     animation: none;
@@ -359,17 +414,14 @@
   .obl .palco .figurante.alvo .imagem {
     filter: drop-shadow(0 0 8px #ff4a38);
   }
-  .obl .palco .figurante.alvo .placa {
-    outline: 2px solid #ff4a38;
-    background: #2c0c09e6;
-  }
   .obl .palco .placa {
     position: relative;
     z-index: 2;
     display: grid;
     gap: 3px;
-    padding: 4px 5px 5px;
-    background: #0b090dd9;
+    padding: 5px 4px;
+    background: linear-gradient(#0000, #0009 30%);
+    text-shadow: 0 1px 3px #000;
     text-align: center;
     font-size: 14px;
     line-height: 1.05;
@@ -386,8 +438,8 @@
   .obl .palco .fita {
     position: relative;
     display: block;
-    height: 17px;
-    background: #000;
+    height: 15px;
+    background: #000c;
     border: 1px solid #5d2620;
   }
   .obl .palco .fita i {
@@ -408,7 +460,7 @@
       1px 1px 0 #000,
       -1px 0 0 #000;
     font:
-      400 17px/15px 'VT323',
+      400 17px/13px 'VT323',
       monospace;
   }
   .obl .palco .miudos {
@@ -502,6 +554,135 @@
   }
   .obl .palco .treme1 {
     animation: obl-treme1 0.45s 0.18s linear;
+  }
+  .obl .palco .duelo {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    overflow: hidden;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 50% 60%, #1a0705a6, #000000e8 75%);
+    visibility: hidden;
+    animation: obl-duelo 1.7s ease-out;
+  }
+  .obl .palco .duelo.dano::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 55%, #ff3a2499, #0000 60%);
+    opacity: 0;
+    animation: obl-clarao 1.7s linear;
+  }
+  .obl .palco .lutador {
+    position: absolute;
+    bottom: 3%;
+    width: 34%;
+    height: 94%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  .obl .palco .lutador.l0 {
+    --vao: 0;
+    --rumo: 1;
+    left: 15%;
+  }
+  .obl .palco .lutador.l1 {
+    --vao: 0;
+    --rumo: -1;
+    right: 15%;
+  }
+  .obl .palco .lutador.bate {
+    z-index: 2;
+    animation: obl-bate 1.7s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  .obl .palco .lutador.leva {
+    animation: obl-leva 1.7s ease-out;
+  }
+  .obl .palco .lutador .imagem {
+    animation: none;
+  }
+  .obl .palco .lutador .imagem img.arte {
+    height: 100%;
+  }
+  .obl .palco .lutador .vulto,
+  .obl .palco .lutador .moldura {
+    max-width: min(88%, 300px);
+  }
+  .obl .palco .lutador .vulto svg {
+    max-height: 38cqw;
+  }
+  .obl .palco .lutador > b {
+    position: absolute;
+    left: 50%;
+    top: 14%;
+    white-space: nowrap;
+    color: #ff5b45;
+    text-shadow:
+      3px 3px 0 #000,
+      -2px -2px 0 #000,
+      0 0 18px #000;
+    font:
+      400 clamp(40px, 7cqw, 78px)/1 'VT323',
+      monospace;
+    translate: -50% 0;
+    animation: obl-numero 1.7s ease-out;
+  }
+  .obl .palco .golpeDe {
+    position: absolute;
+    left: 50%;
+    top: 5%;
+    z-index: 3;
+    max-width: 80%;
+    padding: 5px 26px;
+    translate: -50% 0;
+    color: #f0d9a0;
+    text-align: center;
+    font-size: clamp(18px, 2.6cqw, 28px);
+    background: linear-gradient(90deg, #0000, #000d 20% 80%, #0000);
+  }
+  .obl .palco .duelo.protecao b {
+    color: #a9c6ee;
+  }
+  .obl .palco .duelo.nada b {
+    color: #cbbfa6;
+  }
+  .obl .casas {
+    display: inline-flex;
+    gap: 3px;
+    margin-left: 5px;
+    vertical-align: 1px;
+  }
+  .obl .casas i {
+    width: 9px;
+    height: 9px;
+    border: 1px solid #8d8577;
+    border-radius: 50%;
+  }
+  .obl .casas i.on {
+    background: #e0402f;
+    border-color: #ff8a72;
+  }
+  .obl .palco .rosto {
+    flex: none;
+    display: grid;
+    place-items: start center;
+    width: 58px;
+    height: 58px;
+    overflow: hidden;
+    background: #0a080c;
+    border: 2px solid;
+  }
+  .obl .palco .rosto :is(img, .vulto, .vulto svg) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 0;
+  }
+  .obl .palco .rosto img.arte {
+    width: 150%;
+    height: 200%;
+    object-fit: contain;
   }
   .obl .palco .reserva {
     margin: 0;
@@ -1024,6 +1205,82 @@
     }
   }
 
+  @keyframes obl-mira {
+    50% {
+      opacity: 0.45;
+    }
+  }
+  @keyframes obl-duelo {
+    0% {
+      visibility: visible;
+      opacity: 0;
+    }
+    9%,
+    84% {
+      opacity: 1;
+    }
+    100% {
+      visibility: visible;
+      opacity: 0;
+    }
+  }
+  @keyframes obl-clarao {
+    18% {
+      opacity: 0;
+    }
+    22% {
+      opacity: 1;
+    }
+    40% {
+      opacity: 0;
+    }
+  }
+  @keyframes obl-bate {
+    0% {
+      transform: translateX(calc(var(--rumo) * -55%)) scale(0.8);
+    }
+    20% {
+      transform: translateX(calc(var(--rumo) * 26%)) scale(1.1);
+    }
+    100% {
+      transform: translateX(calc(var(--rumo) * 34%)) scale(1.13);
+    }
+  }
+  @keyframes obl-leva {
+    0% {
+      transform: scale(0.8);
+    }
+    16% {
+      transform: none;
+      filter: none;
+    }
+    20% {
+      transform: translateX(calc(var(--rumo) * -14%)) rotate(calc(var(--rumo) * -5deg));
+      filter: brightness(2.2);
+    }
+    30% {
+      filter: none;
+    }
+    100% {
+      transform: translateX(calc(var(--rumo) * -20%)) rotate(calc(var(--rumo) * -4deg));
+    }
+  }
+  @keyframes obl-numero {
+    0%,
+    18% {
+      opacity: 0;
+      scale: 0.4;
+    }
+    26% {
+      opacity: 1;
+      scale: 1.25;
+    }
+    34%,
+    100% {
+      opacity: 1;
+      scale: 1;
+    }
+  }
   @keyframes obl-respira {
     50% {
       transform: scaleY(1.018);
@@ -1128,6 +1385,9 @@ aside:has(.obl .invmodal.on) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .obl .palco .duelo {
+    display: none;
+  }
   .obl .palco * {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

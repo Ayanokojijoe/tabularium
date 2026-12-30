@@ -2,74 +2,33 @@
 import { loja } from './loja';
 import { useState } from 'react';
 import { AT, relN } from './base';
-import { atT, fimCena, descansa, nAt, nBar, type F, type S } from './tipos';
+import { atT, fimCena, descansa, nAt, type F, type S } from './tipos';
 import { Dado, IB, Mod, useApp } from './ui';
-import { Zerou } from './Rolar';
+import { Usar, Vital, temUso } from './Vital';
 import { Descanso } from './Descanso';
 import { MarcasM } from './Marcas';
 import { Chips, Condi } from './Cond';
 export function Barras({ some }: { some: () => void }) {
-  const { f: f0, up, open } = useApp(),
-    f = f0!,
-    V = (k: 'pv' | 'pd', d: number) => {
-      const M = k === 'pv' ? f.pvM : f.pdM,
-        n = Math.max(0, Math.min(M, f[k] + d));
-      if (n === f[k]) return;
-      up(k, (x) => ({ ...x, [k]: n }) as F);
-      if (!n) open(<Zerou k={k} />);
-    };
+  const { f: f0, open } = useApp(),
+    f = f0!;
   return (
     <section className="fxv" aria-label="PV e PD">
-      {(['pv', 'pd'] as const).map((k) => {
-        const M = k === 'pv' ? f.pvM : f.pdM,
-          n = nBar(f, k),
-          p = M ? f[k] / M : 0;
-        if (!M) return null;
-        const B = (d: number) => (
-          <button
-            key={d}
-            aria-label={`${n}: ${d > 0 ? 'mais' : 'menos'} ${Math.abs(d)}`}
-            disabled={d < 0 ? !f[k] : f[k] === M}
-            onClick={() => V(k, d)}
-          >
-            {d > 0 ? `+${d}` : `−${-d}`}
+      <Vital k="pv" />
+      <Vital k="pd" />
+      <div className="fxa">
+        {temUso(f) && (
+          <button className="b s" onClick={() => open(<Usar />)}>
+            Usar
           </button>
-        );
-        return (
-          <div key={k} className={`fxb ${k}${p <= 0.25 ? ' mal' : ''}`}>
-            <span className="fbt">
-              {B(-5)}
-              {B(-1)}
-            </span>
-            <div className="fbm">
-              <p>
-                <b>{n}</b>
-                <i>{f[k]}</i>
-                <small>de {M}</small>
-              </p>
-              <div
-                className="fbr"
-                role="img"
-                aria-label={`${n} ${f[k]} de ${M}`}
-                style={{ ['--n' as string]: Math.min(M, 40) }}
-              >
-                <u style={{ width: `${p * 100}%` }} />
-              </div>
-            </div>
-            <span className="fbt">
-              {B(1)}
-              {B(5)}
-            </span>
-          </div>
-        );
-      })}
-      <button className={`b s${f.con.length ? ' sel' : ''}`} onClick={() => open(<Condi />)}>
-        Condições
-      </button>
-      <button className="b s" onClick={() => open(<Cena />)}>
-        Cena
-      </button>
-      <IB n="x" s={15} t="Esconder a faixa" on={some} />
+        )}
+        <button className={`b s${f.con.length ? ' sel' : ''}`} onClick={() => open(<Condi />)}>
+          Condições
+        </button>
+        <button className="b s" onClick={() => open(<Cena />)}>
+          Cena
+        </button>
+        <IB n="x" s={15} t="Esconder a faixa" on={some} />
+      </div>
       <Chips f={f} on={() => open(<Condi />)} />
     </section>
   );

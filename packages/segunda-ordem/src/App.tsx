@@ -459,9 +459,28 @@ export function SegundaOrdem({ ponte }: { ponte: Ponte }) {
       if (!l.length && !o?.mesa && !o?.campanha)
         throw new Error('Esse arquivo não tem ficha desta página.');
       if (so) {
-        const x = l.find((q) => q.t === 'a');
-        if (!x) throw new Error('Esse arquivo não tem personagem.');
-        await nova(x, false, null);
+        const g = l.filter((q) => q.t === 'a');
+        if (!g.length) throw new Error('Esse arquivo não tem personagem.');
+        if (g.length === 1) await nova(g[0], false, null);
+        else
+          setModal(
+            <Mod t="Qual personagem?" w={520}>
+              <div className="mnu">
+                {g.map((x, i) => (
+                  <button
+                    key={i}
+                    className="b"
+                    onClick={() => {
+                      close();
+                      void nova(x, false, null);
+                    }}
+                  >
+                    {x.nome || 'Sem nome'}
+                  </button>
+                ))}
+              </div>
+            </Mod>,
+          );
         return;
       }
       if (o.mesa) setMesa(() => lerMesa(o.mesa));
@@ -823,7 +842,7 @@ export function SegundaOrdem({ ponte }: { ponte: Ponte }) {
                 o={
                   [
                     ['folha', 'Folha'],
-                    ['cartao', 'Celular'],
+                    ['cartao', 'Painel'],
                   ] as const
                 }
                 v={ver}

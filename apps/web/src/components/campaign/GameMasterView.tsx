@@ -61,6 +61,7 @@ import { DND_TEMPLATE_ID } from '@/components/sheet/dnd/template-id';
 import { PATHFINDER_TEMPLATE_ID } from '@/components/sheet/pathfinder/rules';
 import { SacramentoBand, SacramentoDuel } from '../sheet/sacramento/lazy';
 import { SACRAMENTO_TEMPLATE_ID } from '../sheet/sacramento/template-id';
+import { SegundaOrdemTable } from '../sheet/segunda-ordem/lazy';
 import { SEGUNDA_ORDEM_TEMPLATE_ID } from '../sheet/segunda-ordem/template-id';
 import { VACUO_TEMPLATE_ID } from '@/components/sheet/vacuo/rules';
 import { VacuoTable } from '@/components/sheet/vacuo/VacuoTable';
@@ -144,7 +145,8 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
     tab === 'calendario' ||
     (tab === 'acervo' && collection === 'documentos');
   // Os monstros têm a própria rodada: não precisam do painel ao lado nem em sessão.
-  const wide = tab === 'monstros' || (roomy && !active);
+  const creatures = isSegundaOrdem && tab === 'consulta' && reference === 'bestiario';
+  const wide = tab === 'monstros' || creatures || (roomy && !active);
   // No computador, o combate e as rolagens não são abas: o painel ao lado mostra a mesa.
   const main: CampaignSectionId = side ? 'mesa' : tab;
   const playing = active && live.music?.playing === true;
@@ -344,7 +346,10 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
                 active={reference}
                 onChange={(part) => navigate(campaignPath(campaign.id, 'consulta', part))}
               />
-              {reference === 'bestiario' && (
+              {creatures && (
+                <SegundaOrdemTable campaign={campaign} template={template} open="criaturas" />
+              )}
+              {reference === 'bestiario' && !isSegundaOrdem && (
                 <CampaignBestiary campaign={campaign} template={template} />
               )}
               {reference === 'npcs' && (

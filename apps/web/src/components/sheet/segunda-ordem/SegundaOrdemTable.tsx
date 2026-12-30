@@ -24,15 +24,19 @@ import { useKit, useTableRolls } from './use-kit';
 /** A mesa do Mestre de Segunda Ordem: cena em três fases, pistas, missões, criaturas e o criador. */
 export function SegundaOrdemTable({
   campaign,
+  open,
 }: {
   campaign: Campaign;
   template: SystemTemplate | undefined;
+  /** Por onde começar. Sem isto, onde a pessoa parou. */
+  open?: 'criaturas';
 }) {
   const { campaigns, session, device } = useServices();
   const live = useLiveSession();
   const kit = useKit(campaign.id);
   useTableRolls(kit, { campaignId: campaign.id, secret: true });
   const file = useRef<HTMLInputElement>(null);
+  const [started, setStarted] = useState(false);
   const active = live.kind === 'mestre' && live.campaignId === campaign.id;
   const players = active ? live.players : null;
 
@@ -49,6 +53,10 @@ export function SegundaOrdemTable({
   }, [kit, players, memories]);
 
   if (!kit) return <Opening />;
+  if (open === 'criaturas' && !started) {
+    kit.abaDoMestre('cri');
+    setStarted(true);
+  }
 
   const changePlayer = (sheetId: string, sheet: Ficha) => {
     const now = players?.find((player) => player.sheetId === sheetId)?.sheet?.values;

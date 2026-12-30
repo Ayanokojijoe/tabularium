@@ -39,6 +39,7 @@ export interface Ponte {
 
 export function SegundaOrdem(props: { ponte: Ponte }): ReactNode;
 export function ligaMesa(recebe: ((rolagem: Rolagem) => void) | null): void;
+export function abaDoMestre(aba: string): void;
 /** `antes` é o texto que estava guardado: dele voltam os nomes das artes que faltam aqui. */
 export function emTexto(ficha: Ficha, antes?: string): string;
 export function doTexto(texto: string, retrato: string, vida: Partial<Vida>): Ficha | null;

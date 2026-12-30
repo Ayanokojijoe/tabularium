@@ -1987,6 +1987,11 @@
     display: none;
   }
 }
+@media (max-width: 1360px) {
+  .so2 .dsk.lgo {
+    display: none;
+  }
+}
 .so2 .l3,
 .so2 .l5 {
   --fn: 'IM Fell English SC', serif;

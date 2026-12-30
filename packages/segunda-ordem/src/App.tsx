@@ -153,7 +153,7 @@ export function SegundaOrdem({ ponte }: { ponte: Ponte }) {
     [msg, setMsg] = useState(''),
     [cheio, setCh] = useState(false),
     [nh, setNh] = useState(0),
-    [tela, setTela] = useState<Tela>(() => (so && !ponte.ficha ? 'criar' : so ? 'bib' : 'mesa')),
+    [tela, setTela] = useState<Tela>(() => (so ? 'bib' : 'mesa')),
     [mesa, setMesaS] = useState<Mesa>(() => lerMesa(G('op2:mesa', MESA0))),
     [lado, setLado] = useState<Lado>('frente'),
     [escolha, setVer] = useState<'folha' | 'cartao' | null>(null),
@@ -850,6 +850,11 @@ export function SegundaOrdem({ ponte }: { ponte: Ponte }) {
               />
               <span className="flex-1" />
               <IB n="volta" t="Desfazer" d={!nh} on={undo} />
+              {so && !soVer && (
+                <button className="b s dsk lgo" onClick={() => ir('bib')}>
+                  Criar e prontos
+                </button>
+              )}
               <button className="b s dsk" onClick={pedePng}>
                 Salvar PNG
               </button>
@@ -884,7 +889,7 @@ export function SegundaOrdem({ ponte }: { ponte: Ponte }) {
                   <b>Só para ver.</b> O que você mexer aqui não fica salvo.
                 </p>
                 <button className="b s" onClick={() => nova(f, false, null)}>
-                  Copiar para as minhas
+                  {so ? 'Usar este personagem' : 'Copiar para as minhas'}
                 </button>
                 {!s && (
                   <button
@@ -981,7 +986,7 @@ export function SegundaOrdem({ ponte }: { ponte: Ponte }) {
                   so
                     ? ([
                         ...(minha.current ? [[EU, 'Ficha'] as const] : []),
-                        ['bib', 'Prontos'],
+                        ['bib', 'Personagens'],
                         ['criar', 'Criar'],
                         ['habs', 'Habilidades'],
                         ['regras', 'Regras'],
@@ -1216,7 +1221,11 @@ function Bib({
               <b aria-hidden="true">II</b>
               <em>Ficha de fã</em>
             </h1>
-            <p>Ficha de fã para os playtests: Ídolo de Pedra, A Vigília e A Noite do Krampus.</p>
+            <p>
+              {so
+                ? 'Crie o seu personagem passo a passo, ou use um dos prontos dos playtests, logo abaixo.'
+                : 'Ficha de fã para os playtests: Ídolo de Pedra, A Vigília e A Noite do Krampus.'}
+            </p>
             <div className="lin">
               <button className="nvp" onClick={() => ir('criar')}>
                 <Etq v={2}>Criar personagem</Etq>

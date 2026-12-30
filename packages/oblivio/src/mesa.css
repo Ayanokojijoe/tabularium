@@ -851,9 +851,6 @@
   }
 
   @media (max-width: 760px) {
-    .obl .resumo {
-      display: none;
-    }
     .obl .fam,
     .obl .cenagrade {
       grid-template-columns: minmax(0, 1fr);
@@ -861,13 +858,17 @@
     .obl .fam .foto.grande {
       max-width: 170px;
     }
-    .obl .g4,
-    .obl .g5 {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .obl .g5 .cnt button {
-      min-height: 34px;
-    }
+  }
+
+  .obl:where([data-largura~='palma']) .resumo {
+    display: none;
+  }
+  .obl:where([data-largura~='palma']) .g4,
+  .obl:where([data-largura~='palma']) .g5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .obl:where([data-largura~='palma']) .g5 .cnt button {
+    min-height: 34px;
   }
 }
 /* Os títulos na letra do tema, e não na que o app dá ao sistema. */
@@ -898,29 +899,9 @@
 
 /* Abaixo do topo do app, que no celular fica preso à tela. */
 @media (max-width: 767px) {
-  .obl .g2 > .grid {
-    grid-template-columns: minmax(0, 1fr);
-    min-width: 0;
-  }
   .obl .topobar {
     top: var(--topo-app, 3.5rem);
     margin-inline: -5px;
-  }
-  .obl .g2 :is(.attr, .asp) {
-    gap: 4px;
-    padding-inline: 5px;
-  }
-  .obl .g2 :is(.attr, .asp) .aicon {
-    width: 26px;
-    height: 26px;
-  }
-  .obl .g2 :is(.attr, .asp) .nm {
-    min-width: 0;
-    font-size: 13px;
-    letter-spacing: 0;
-  }
-  .obl .g2 :is(.attr input, .asp .aspin) {
-    width: 30px;
   }
   /* O chat do app fica no canto direito: os botões do guia vão para o esquerdo. */
   .obl .guia .rodape {
@@ -930,4 +911,24 @@
   .obl .guia .rodape .fraco {
     order: 1;
   }
+}
+.obl:where([data-largura~='palma']) .g2 > .grid {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.obl:where([data-largura~='palma']) .g2 :is(.attr, .asp) {
+  gap: 4px;
+  padding-inline: 5px;
+}
+.obl:where([data-largura~='palma']) .g2 :is(.attr, .asp) .aicon {
+  width: 26px;
+  height: 26px;
+}
+.obl:where([data-largura~='palma']) .g2 :is(.attr, .asp) .nm {
+  min-width: 0;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.obl:where([data-largura~='palma']) .g2 :is(.attr input, .asp .aspin) {
+  width: 30px;
 }

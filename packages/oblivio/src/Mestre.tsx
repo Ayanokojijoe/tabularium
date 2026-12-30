@@ -25,6 +25,8 @@ export function MesaDeQuemNarra({
   mostravel,
   acoes,
   ini = 'am',
+  aoIr,
+  guardadas = [],
 }: {
   m: Mesa;
   set: MudaMesa;
@@ -36,9 +38,17 @@ export function MesaDeQuemNarra({
   mostravel?: boolean | undefined;
   acoes?: ReactNode;
   ini?: string | undefined;
+  /** Mudou de aba. */
+  aoIr?: ((aba: string) => void) | undefined;
+  /** As fichas do app, que entram na cena como cópia. */
+  guardadas?: DaMesa[] | undefined;
 }) {
   const { hb, open } = usePalco();
-  const [aba, setAba] = useState(ini);
+  const [aba, mudaAba] = useState(ini);
+  const setAba = (qual: string) => {
+    mudaAba(qual);
+    aoIr?.(qual);
+  };
   const poe = (b: Ameaca) => set((antes) => poeAmeaca(antes, b));
   const poeFicha = (id: string, f: Ficha) => set((antes) => poePersona(antes, id, f));
   return (
@@ -100,6 +110,7 @@ export function MesaDeQuemNarra({
           aoMudarFicha={aoMudarFicha}
           mostravel={mostravel}
           ir={setAba}
+          guardadas={guardadas}
           abre={abre}
         />
       )}

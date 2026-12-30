@@ -83,7 +83,7 @@
   }
   .obl .palco .chao {
     position: relative;
-    height: clamp(320px, 44cqw, 540px);
+    height: clamp(290px, 44cqw, 540px);
     background: radial-gradient(ellipse at 50% 30%, #2b2230, #0a080c 72%);
     isolation: isolate;
   }
@@ -128,9 +128,11 @@
   }
   .obl .palco .l0 {
     --alto: min(100cqh - 104px, var(--cabe0) * 1cqw);
+    --teto: calc(100cqh - 98px);
   }
   .obl .palco .l1 {
-    --alto: min((100cqh - 104px) * 0.8, var(--cabe1) * 1cqw);
+    --alto: min((100cqh - 104px) * 0.9, var(--cabe1) * 1cqw);
+    --teto: calc(100cqh - 98px);
   }
   .obl .palco .marca {
     display: grid;
@@ -200,6 +202,13 @@
     transform-origin: 50% 100%;
     animation: obl-respira 4s ease-in-out infinite;
   }
+  /* Quem voa: a sombra fica no chão. */
+  .obl .palco .figurante .imagem {
+    bottom: calc(var(--sobe, 0) * 1cqh);
+  }
+  .obl .palco .figurante .imagem::after {
+    bottom: calc(-7px - var(--sobe, 0) * 1cqh);
+  }
   .obl .palco .figurante:nth-child(2n) .imagem {
     animation-delay: -2s;
   }
@@ -231,7 +240,7 @@
   .obl .palco .figurante .imagem img:is(.arte, .corpo) {
     flex: none;
     width: auto;
-    height: calc(var(--alto) * var(--tam, 1));
+    height: min(var(--alto) * var(--tam, 1), var(--teto));
     max-width: none;
     max-height: none;
     margin: 0 -100%;
@@ -383,7 +392,7 @@
   .obl .palco .imagem img.caida {
     flex: none;
     width: 112%;
-    max-width: calc(var(--alto) * var(--tam, 1) * 0.95);
+    max-width: calc(var(--alto) * var(--tam, 1) * 1.1);
     max-height: calc(var(--alto) * 0.7);
     object-fit: contain;
     object-position: 50% 100%;
@@ -671,6 +680,20 @@
     padding: 7px 10px;
     background: #0008;
   }
+  .obl .deFora {
+    margin: 0 0 8px;
+  }
+  .obl .ajuste {
+    display: grid;
+    grid-template-columns: auto minmax(90px, 1fr) 46px;
+    align-items: center;
+    gap: 4px 10px;
+    margin: 8px 0;
+  }
+  .obl .ajuste input {
+    width: 100%;
+    accent-color: var(--moth);
+  }
   .obl .palco .miraDe {
     margin: 0;
     padding: 7px 10px;
@@ -755,7 +778,26 @@
     font-family: inherit;
   }
 
-  @container (max-width: 640px) {
+  @container (max-width: 760px) {
+    /* Numa fila só, com as placas mais juntas. */
+    .obl .palco .marca:not(.vaga) {
+      color: #0000;
+    }
+    .obl .palco .miudos {
+      flex-wrap: wrap;
+      gap: 2px 4px;
+    }
+    .obl .palco .pas i {
+      width: 5px;
+      height: 5px;
+    }
+    .obl .palco .vaga b {
+      width: 26px;
+      height: 26px;
+      font-size: 20px;
+    }
+  }
+  @container (max-width: 460px) {
     /* Estreito: as Ameaças em cima e as Personas embaixo, com a frente à esquerda. */
     .obl .palco .chao {
       height: 500px;
@@ -770,9 +812,11 @@
     }
     .obl .palco .l0 {
       --alto: min(50cqh - 84px, var(--cabee0) * 1cqw);
+      --teto: calc(50cqh - 80px);
     }
     .obl .palco .l1 {
-      --alto: min((50cqh - 84px) * 0.9, var(--cabee1) * 1cqw);
+      --alto: min((50cqh - 84px) * 0.78, var(--cabee1) * 1cqw);
+      --teto: calc(50cqh - 80px);
     }
     .obl .palco .l1 {
       bottom: 50%;

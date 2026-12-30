@@ -288,7 +288,11 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
       <div
         className={cn(
           'grid grid-cols-1 items-start gap-4',
-          !wide && 'lg:grid-cols-[minmax(0,1fr)_24rem] xl:grid-cols-[22rem_minmax(0,1fr)]',
+          !wide &&
+            // O palco é largo: as duas fileiras ficam lado a lado.
+            (active && isOblivio
+              ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]'
+              : 'lg:grid-cols-[minmax(0,1fr)_24rem] xl:grid-cols-[22rem_minmax(0,1fr)]'),
         )}
       >
         <div

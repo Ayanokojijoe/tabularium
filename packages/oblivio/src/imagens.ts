@@ -13,13 +13,16 @@ export const arteNoPalco = (nome: string) => figura(`palco_${nome}`) || arteDe(n
 export const arteCaida = (nome: string) => figura(`caido_${nome}`);
 /** As que olham para a esquerda. As outras olham para a direita. */
 const PARA_A_ESQUERDA = [
+  'boneca_de_osso',
   'cacador_de_lanterna',
+  'cao_magro',
   'cobra_de_cordas',
   'enforcado',
   'juiz_sem_rosto',
   'mae_de_cera',
   'moscaria',
   'o_banquete',
+  'rato_cego',
 ];
 export const olhaParaAEsquerda = (nome: string) => PARA_A_ESQUERDA.includes(nome);
 /** O desenho de um item: do catálogo, ou a foto que a pessoa pôs. */

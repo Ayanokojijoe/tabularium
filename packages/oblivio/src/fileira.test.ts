@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { AMEACAS, desenhoDaAmeaca } from './ameacas';
+import { poeDePe } from './automacao';
 import { corpoDe, divideFileira, parteNossa, tamanhoDe } from './fileira';
+import { contas, fichaNova, torsoCheio } from './regras';
 
 describe('a fileira', () => {
   it('dá a cada figura o espaço do corpo dela, sem um cobrir o outro', () => {
@@ -41,6 +43,23 @@ describe('a arte da Ameaça', () => {
   });
   it('sai se a pessoa pôs uma foto, e não existe para todas', () => {
     expect(desenhoDaAmeaca({ ...carrasco, img: 'data:x' })).toBe(carrasco.ic);
-    expect(desenhoDaAmeaca(rato)).toBe(rato.ic);
+    expect(desenhoDaAmeaca({ ...rato, n: 'Rato do porto' })).toBe(rato.ic);
+  });
+});
+
+describe('levantar quem caiu', () => {
+  const s = fichaNova();
+  s.estresse.torso = { ...s.estresse.torso, c: 8, m: 8 };
+  it('deixa o torso com metade, e a Persona de pé', () => {
+    expect(torsoCheio(s)).toBe(true);
+    const de = poeDePe(s);
+    expect(de.estresse.torso.c).toBe(4);
+    expect(torsoCheio(de)).toBe(false);
+    expect(contas(de).pe).toBeLessThan(contas(de).total);
+  });
+  it('não machuca quem está bem', () => {
+    const bem = fichaNova();
+    bem.estresse.torso = { ...bem.estresse.torso, c: 1, m: 8 };
+    expect(poeDePe(bem).estresse.torso.c).toBe(1);
   });
 });

@@ -352,6 +352,8 @@ export function noPalco(
         corpo: um.corpo ?? f?.corpo ?? criada?.corpo,
         foto: f?.portrait || criada?.img,
         vira: um.vira,
+        esc: um.esc,
+        alt: um.alt,
         ficha: um.ficha,
         pe: { v: um.pe, m: um.lim },
         prot: { v: um.prot, m: Math.max(um.prot, um.protM) },

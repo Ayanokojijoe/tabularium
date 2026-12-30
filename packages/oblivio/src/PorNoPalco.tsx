@@ -1,9 +1,10 @@
 /* Pôr alguém no palco com um toque: quem joga, uma Persona guardada ou uma Ameaça. */
-import { useState, type CSSProperties } from 'react';
-import { Retrato } from './Bestiario';
+import { Fragment, useState, type CSSProperties } from 'react';
+import { CriadorDeAmeaca, Retrato } from './Bestiario';
 import { AMEACAS, COR_DO_GRAU, GRAUS } from './ameacas';
 import { poeAmeaca, poePersona, type Onde } from './cena';
 import { geraAmeaca } from './gerador';
+import { GeradorDeAmeaca } from './Geradores';
 import { arteDe } from './imagens';
 import { papelDe } from './regras';
 import type { MudaMesa } from './Mestre';
@@ -14,6 +15,7 @@ export type Quais = 'gente' | 'ameacas';
 
 export function PorNoPalco({
   fichas,
+  guardadas,
   naCena,
   set,
   onde,
@@ -21,6 +23,8 @@ export function PorNoPalco({
 }: {
   /** Quem joga agora. */
   fichas: DaMesa[];
+  /** As fichas do app neste aparelho. A cena usa uma cópia. */
+  guardadas: readonly DaMesa[];
   /** As fichas que já estão na cena. */
   naCena: readonly (string | undefined)[];
   set: MudaMesa;
@@ -28,7 +32,7 @@ export function PorNoPalco({
   onde?: Onde | undefined;
   ini: Quais;
 }) {
-  const { hb, close, toast } = usePalco();
+  const { hb, setHb, open, close, toast } = usePalco();
   const [parte, setParte] = useState(ini);
   const [busca, setBusca] = useState('');
   const [nivel, setNivel] = useState(0);
@@ -41,16 +45,24 @@ export function PorNoPalco({
     set((antes) => poeAmeaca(antes, b, onde));
     fim(b.n);
   };
+  /** As que ainda não têm cópia nem dona na mesa. */
+  const doApp = guardadas.filter(({ id }) => ![...fichas, ...hb.fi].some((uma) => uma.id === id));
   const persona = ({ id, f }: Guardada) => {
+    // A cópia tem o mesmo id: se a dona entrar na sessão, o lugar passa a ser dela.
+    if (doApp.some((uma) => uma.id === id)) {
+      setHb((antes) => ({ ...antes, fi: [...antes.fi, { id, f }] }));
+    }
     set((antes) => poePersona(antes, id, f, onde));
     setPostas([...postas, id]);
     fim(f.nome || 'Sem nome');
   };
   const faltam = fichas.filter(({ id }) => !postas.includes(id));
-  const achadas = [...hb.am, ...AMEACAS].filter(
-    (b) => (!nivel || b.g === nivel) && acha(busca, b.n, b.tp),
-  );
-  const gente = (titulo: string, quais: Guardada[], vazio: string) => {
+  const serve = (b: Ameaca) => (!nivel || b.g === nivel) && acha(busca, b.n, b.tp);
+  const grupos = [
+    ['As que você criou', hb.am],
+    ['Prontas', AMEACAS],
+  ] as const;
+  const gente = (titulo: string, quais: readonly Guardada[], vazio: string) => {
     const aqui = quais.filter(({ f }) => acha(busca, f.nome, papelDe(f.papel).n));
     return (
       <>
@@ -132,6 +144,14 @@ export function PorNoPalco({
             </button>
           )}
           {gente('Quem joga', fichas, 'Ninguém na mesa agora. Quem entrar na sessão aparece aqui.')}
+          {doApp.length > 0 && (
+            <>
+              {gente('Fichas deste aparelho', doApp, '')}
+              <p className="texto fraco">
+                Entra uma cópia da ficha: o que acontece na cena não muda a original.
+              </p>
+            </>
+          )}
           {gente('Personas guardadas', hb.fi, 'Nenhuma. Crie na aba Personas.')}
         </>
       ) : (
@@ -155,27 +175,42 @@ export function PorNoPalco({
               Sortear um novo
             </button>
           </div>
-          <div className="ameacas">
-            {achadas.map((b) => (
-              <button
-                key={b.id}
-                className="ameaca"
-                style={{ '--gc': COR_DO_GRAU[b.g - 1] } as CSSProperties}
-                onClick={() => ameaca(b)}
-              >
-                <span className="foto">
-                  <Retrato b={b} s={52} />
-                </span>
-                <span className="diz">
-                  <b>{b.n}</b>
-                  <small className="grau">
-                    Nível {b.g} · {b.tp}
-                  </small>
-                </span>
-              </button>
-            ))}
+          <div className="linha">
+            <button className="tbtn forte" onClick={() => open(<CriadorDeAmeaca cena={ameaca} />)}>
+              Criar monstro
+            </button>
+            <button className="tbtn" onClick={() => open(<GeradorDeAmeaca cena={ameaca} />)}>
+              Gerar monstro
+            </button>
           </div>
-          {!achadas.length && <p className="texto fraco">Nada com esse nome.</p>}
+          {grupos.map(([titulo, quais]) => (
+            <Fragment key={titulo}>
+              <div className="sub">{titulo}</div>
+              {!quais.length && (
+                <p className="texto fraco">Nenhuma ainda. O que você criar fica guardado aqui.</p>
+              )}
+              <div className="ameacas">
+                {quais.filter(serve).map((b) => (
+                  <button
+                    key={b.id}
+                    className="ameaca"
+                    style={{ '--gc': COR_DO_GRAU[b.g - 1] } as CSSProperties}
+                    onClick={() => ameaca(b)}
+                  >
+                    <span className="foto">
+                      <Retrato b={b} s={52} />
+                    </span>
+                    <span className="diz">
+                      <b>{b.n}</b>
+                      <small className="grau">
+                        Nível {b.g} · {b.tp}
+                      </small>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </Fragment>
+          ))}
         </>
       )}
     </Janela>

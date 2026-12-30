@@ -244,6 +244,9 @@ export interface NaCena {
   lugar?: number;
   /** A imagem olha para o outro lado. */
   vira?: boolean;
+  /** O ajuste no palco, em centésimos: o tamanho e quanto sobe do chão. */
+  esc?: number | undefined;
+  alt?: number | undefined;
   /** A imagem de corpo inteiro só desta cena. */
   corpo?: string;
 }
@@ -293,6 +296,8 @@ export interface Figurante {
   /** O retrato, que vai numa moldura. */
   foto?: string | undefined;
   vira?: boolean | undefined;
+  esc?: number | undefined;
+  alt?: number | undefined;
   /** De quem joga. */
   ficha?: string | undefined;
   /** Sem os números, vale o estado. */

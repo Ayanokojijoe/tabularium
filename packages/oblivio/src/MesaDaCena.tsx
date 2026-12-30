@@ -1,5 +1,5 @@
 /* A cena de Quem Narra: o palco, o painel de quem está escolhido e a fila. */
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { escolheArquivo, leFundo, porque } from './arquivos';
 import { FichaDaAmeaca } from './Bestiario';
 import {
@@ -16,6 +16,7 @@ import {
   noPalco,
   ordemDaMesa,
   passaVez,
+  poePersona,
   vaiPara,
   type Onde,
 } from './cena';
@@ -26,6 +27,7 @@ import {
   comMazelas,
   custoEmPa,
   peDoTurno,
+  poeDePe,
   escudoEmGuarda,
   salvaguarda,
   semMazela,
@@ -68,6 +70,7 @@ export function Cena({
   mostravel,
   ir,
   abre,
+  guardadas,
 }: {
   m: Mesa;
   set: MudaMesa;
@@ -75,6 +78,7 @@ export function Cena({
   aoMudarFicha: MudaFicha;
   mostravel?: boolean | undefined;
   ir: (aba: string) => void;
+  guardadas: readonly DaMesa[];
   /** Abre a folha de uma Persona guardada. */
   abre: (id: string) => void;
 }) {
@@ -120,6 +124,14 @@ export function Cena({
   const modo = m.ini ?? 'vel';
   const escolhido = ordem.find(({ id }) => id === sel) ?? ordem[m.vez];
   const figurante = cena.quem.find(({ id }) => id === escolhido?.id);
+
+  const levanta = (um: NaCena) => {
+    const f = donaDe(um);
+    if (f && um.ficha) mudaDona(um.ficha, poeDePe(f));
+    else muda(um.id, { pe: Math.floor(um.lim / 2) });
+  };
+  /** Quem está na mesa e ainda não entrou. */
+  const deFora = fichas.filter(({ id }) => !m.ps.some(({ ficha }) => ficha === id));
 
   const proximo = () => {
     const vira = (mesa: Mesa) =>
@@ -304,6 +316,7 @@ export function Cena({
     open(
       <PorNoPalco
         fichas={fichas}
+        guardadas={guardadas}
         naCena={m.ps.map(({ ficha }) => ficha)}
         set={set}
         ini={ini}
@@ -313,6 +326,20 @@ export function Cena({
   const alvoDoGolpe = caiu && ordem.find(({ id }) => id === caiu.para);
   return (
     <div className="cena">
+      {deFora.length > 0 && (
+        <div className="linha deFora" role="group" aria-label="Quem joga e está fora da cena">
+          <span className="fraco">Fora da cena:</span>
+          {deFora.map(({ id, f }) => (
+            <button
+              key={id}
+              className="tbtn forte"
+              onClick={() => set((antes) => poePersona(antes, id, f))}
+            >
+              + {f.nome || 'Sem nome'}
+            </button>
+          ))}
+        </div>
+      )}
       <Palco
         cena={cena}
         sel={escolhido?.id ?? ''}
@@ -495,6 +522,49 @@ export function Cena({
                     Tirar da cena
                   </button>
                 </div>
+                <div className="linha" role="group" aria-label="A figura no palco">
+                  <button
+                    className={`espb largo${escolhido.vira ? ' on' : ''}`}
+                    aria-pressed={!!escolhido.vira}
+                    onClick={() => muda(escolhido.id, { vira: !escolhido.vira })}
+                  >
+                    ⇄ Inverter
+                  </button>
+                  {figurante.caiu && (
+                    <button
+                      className="espb largo forte"
+                      title="Tira metade do PE que o derrubou"
+                      onClick={() => levanta(escolhido)}
+                    >
+                      ↑ Levantar
+                    </button>
+                  )}
+                </div>
+                <div className="ajuste">
+                  {(
+                    [
+                      ['esc', 'Tamanho', 50, 200, 100],
+                      ['alt', 'Altura do chão', 0, 50, 0],
+                    ] as const
+                  ).map(([chave, rotulo, min, max, normal]) => (
+                    <Fragment key={chave}>
+                      <span>{rotulo}</span>
+                      <input
+                        type="range"
+                        aria-label={`${rotulo} de ${escolhido.n}`}
+                        min={min}
+                        max={max}
+                        step={5}
+                        value={escolhido[chave] ?? normal}
+                        onChange={({ target }) => {
+                          const v = Number(target.value);
+                          muda(escolhido.id, { [chave]: v === normal ? undefined : v });
+                        }}
+                      />
+                      <span>{escolhido[chave] ?? normal}%</span>
+                    </Fragment>
+                  ))}
+                </div>
                 <Dobra t="Mais opções" className="solta">
                   <Medidor
                     parte="mais"
@@ -528,13 +598,6 @@ export function Cena({
                       }
                     >
                       Trocar de lado
-                    </button>
-                    <button
-                      className="espb largo"
-                      aria-pressed={!!escolhido.vira}
-                      onClick={() => muda(escolhido.id, { vira: !escolhido.vira })}
-                    >
-                      Virar
                     </button>
                   </div>
                   <Texto

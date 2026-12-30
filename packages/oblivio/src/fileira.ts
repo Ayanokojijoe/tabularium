@@ -3,7 +3,9 @@
 /** O corpo de cada arte: a largura, em alturas dela, e onde fica o meio, de 0 a 1. */
 const CORPOS: Record<string, readonly [largura: number, meio: number]> = {
   aquilo_que_apaga: [0.56, 0.5],
+  boneca_de_osso: [0.59, 0.6],
   cacador_de_lanterna: [0.52, 0.5],
+  cao_magro: [1.7, 0.5],
   carrasco: [0.5, 0.48],
   carroca_de_dentes: [1.14, 0.5],
   cobra_de_cordas: [0.58, 0.51],
@@ -16,6 +18,7 @@ const CORPOS: Record<string, readonly [largura: number, meio: number]> = {
   moscaria: [0.64, 0.49],
   o_banquete: [0.79, 0.5],
   penitente: [0.46, 0.48],
+  rato_cego: [1.4, 0.5],
   quem_age: [1, 0.5],
   quem_comanda: [0.63, 0.52],
   quem_cuida: [0.47, 0.46],
@@ -32,24 +35,27 @@ const DE_PE = [0.55, 0.5] as const;
 /** O tamanho de cada Ameaça perto de uma pessoa, pela arte ou pela silhueta. */
 const TAMANHOS: Record<string, number> = {
   aquilo_que_apaga: 1.25,
+  boneca_de_osso: 0.82,
   cacador_de_lanterna: 1.05,
+  cao_magro: 0.68,
   carrasco: 1.12,
   carroca_de_dentes: 1.2,
   cobra_de_cordas: 1.15,
   guarda_oco: 1.15,
-  javali_costurado: 0.85,
+  javali_costurado: 0.95,
   juiz_sem_rosto: 1.25,
   mae_de_cera: 1.1,
-  mao_perdida: 0.5,
-  moscaria: 0.85,
+  mao_perdida: 0.66,
+  moscaria: 0.95,
   o_banquete: 1.2,
+  rato_cego: 0.6,
   saqueador: 0.95,
   sineiro: 1.15,
   viuva_do_poco: 1.1,
   // As silhuetas dos bichos que não ficam de pé.
-  rato: 0.45,
-  lobo: 0.65,
-  esq: 0.8,
+  rato: 0.6,
+  lobo: 0.75,
+  esq: 0.85,
 };
 export const tamanhoDe = (desenho: string) => TAMANHOS[desenho] ?? 1;
 /** Quem caiu: deitado, cabe num lugar um pouco mais largo. */
@@ -88,5 +94,5 @@ export function divideFileira(larguras: readonly number[]): { vagas: Vaga[]; cab
 /** Quanto da largura do palco vai para o nosso lado. As figuras de lá são um pouco menores. */
 export function parteNossa(nossas: readonly number[], outras: readonly number[]) {
   const [nos, eles] = [nossas, outras].map((fila) => 100 / divideFileira(fila).cabe);
-  return Math.min(0.62, Math.max(0.42, nos! / (nos! + eles! * 0.8)));
+  return Math.min(0.62, Math.max(0.42, nos! / (nos! + eles! * 0.9)));
 }

@@ -273,12 +273,10 @@
   .obl .botoesDoCorpo {
     justify-content: center;
   }
-  @media (max-width: 760px) {
-    .obl .gradeDaMochila {
-      grid-auto-rows: 68px;
-    }
-    .obl .peca {
-      font-size: 12px;
-    }
+  .obl:where([data-largura~='palma']) .gradeDaMochila {
+    grid-auto-rows: 68px;
+  }
+  .obl:where([data-largura~='palma']) .peca {
+    font-size: 12px;
   }
 }

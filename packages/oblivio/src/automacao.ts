@@ -113,6 +113,15 @@ export function curaIgual(s: Ficha, pe: number, naProtese = false): Partilha {
 export const cura = (s: Ficha, vai: Partilha): Ficha =>
   REGIOES.reduce((ficha, [k]) => (vai[k] ? comPe(ficha, k, -(vai[k] ?? 0)) : ficha), s);
 
+/** Levanta quem caiu: o torso fica com metade do limite dele. */
+export function poeDePe(s: Ficha): Ficha {
+  const { c, m } = s.estresse.torso;
+  const de = alivia(s, 'torso', Math.max(0, c - Math.floor(m / 2)));
+  // O corpo todo no limite também derruba.
+  const { pe, total } = contas(de);
+  return pe < total ? de : cura(de, curaIgual(de, pe - Math.floor(total / 2), true));
+}
+
 export const feridasDe = (s: Ficha) => (s.maz.ferida ? Math.max(1, s.feridas ?? 1) : 0);
 /** Uma Ferida a menos. */
 export function curaFerida(s: Ficha): Ficha {

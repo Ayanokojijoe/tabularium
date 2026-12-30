@@ -2,6 +2,7 @@ import {
   acabaTurnoSozinho,
   comecaTurno,
   feridaDoNpc,
+  fichaNova,
   jogaNoPalco,
   MesaDeOblivio,
   ordemDaMesa,
@@ -13,9 +14,10 @@ import type { Campaign } from '@tabula/domain';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useServices } from '@/app/services-context';
+import { useCombatSheets } from '@/components/live/combat-sheets';
 import { useLiveSession } from '@/components/live/use-live-session';
 import { Opening } from '../Opening';
-import { changesFrom } from '../saved-sheet';
+import { changesFrom, savedSheet } from '../saved-sheet';
 import { useTableRoll } from '../use-table-roll';
 import { SheetMemory } from './memory';
 import { changesOf, TOO_BIG } from './saving';
@@ -47,9 +49,20 @@ export function OblivioTable({
         const memory = memories.get(sheetId) ?? new SheetMemory();
         memories.set(sheetId, memory);
         const read = memory.read(sheet.values, sheet.portrait?.src ?? '');
-        return read ? [{ id: sheetId, f: read }] : [];
+        // Quem ainda não abriu a folha também tem lugar na cena.
+        return [{ id: sheetId, f: read ?? { ...fichaNova(), nome: sheet.name } }];
       }),
     [players, memories],
+  );
+
+  const stored = useCombatSheets(campaign);
+  const saved = useMemo(
+    () =>
+      stored.flatMap(({ id, values, portrait }): DaMesa[] => {
+        const read = new SheetMemory().read(values, portrait?.src ?? '');
+        return read ? [{ id, f: read }] : [];
+      }),
+    [stored],
   );
 
   /** As Personas guardadas também podem estar na cena. */
@@ -72,11 +85,13 @@ export function OblivioTable({
     // Quem termina o turno sofre as Mazelas, e quem começa recupera os PA.
     const last = table.rod ? ordemDaMesa(table)[table.vez] : undefined;
     const done = present.find(({ id }) => id === last?.ficha)?.f;
+    const hasBegun = (id: string) =>
+      !!savedSheet(players?.find(({ sheetId }) => sheetId === id)?.sheet?.values ?? {});
     const seated = (id: string | undefined) => players?.some(({ sheetId }) => sheetId === id);
     const ended = done && acabaTurnoSozinho(done);
     const turn = ordemDaMesa(next)[next.vez];
     const sheet = present.find(({ id }) => id === turn?.ficha)?.f;
-    if (turn?.ficha && sheet && seated(turn.ficha)) {
+    if (turn?.ficha && sheet && seated(turn.ficha) && hasBegun(turn.ficha)) {
       apply.current?.changePlayer(turn.ficha, comecaTurno(sheet));
     }
     if (
@@ -114,6 +129,11 @@ export function OblivioTable({
   const changePlayer = (sheetId: string, sheet: Ficha) => {
     const now = players?.find((player) => player.sheetId === sheetId)?.sheet?.values;
     if (!now) return;
+    // Escrever numa folha em branco tiraria de quem joga a escolha de como começar.
+    if (!savedSheet(now)) {
+      toast.error('Quem joga ainda não começou esta ficha');
+      return;
+    }
     const next = changesOf(sheet);
     if (!next) {
       toast.error('A ficha ficou grande demais', TOO_BIG);
@@ -162,6 +182,7 @@ export function OblivioTable({
         mesa: table,
         aoMudarMesa: changeTable,
         fichas: sheets,
+        guardadas: saved,
         aoMudarFicha: changePlayer,
         criado: made,
         aoCriar: saveMade,

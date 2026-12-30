@@ -326,6 +326,8 @@ export function leMesa(valor: unknown): Mesa {
       lado: item.lado === 0 || item.lado === 1 ? item.lado : undefined,
       lugar: item.lugar === undefined ? undefined : numero(item.lugar, LUGARES),
       vira: item.vira === true,
+      ...(item.esc ? { esc: Math.max(50, numero(item.esc, 200)) } : {}),
+      ...(item.alt ? { alt: numero(item.alt, 50) } : {}),
       ...(imagem(item.corpo) ? { corpo: imagem(item.corpo) } : {}),
     }));
   return {

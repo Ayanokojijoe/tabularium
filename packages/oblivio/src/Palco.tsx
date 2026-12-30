@@ -114,7 +114,7 @@ const olhaParaTras = (um: Figurante, deitado = false) =>
     (deitado ? um.lado === 1 : olhaParaAEsquerda(um.ic) === (um.lado === 0)));
 
 /** A imagem que alguém pôs fica do tamanho de uma pessoa. */
-const tamanho = (um: Figurante) => (um.corpo ? 1 : tamanhoDe(um.ic));
+const tamanho = (um: Figurante) => (um.corpo ? 1 : tamanhoDe(um.ic)) * ((um.esc ?? 100) / 100);
 const temCaida = (um: Figurante) => um.caiu && !um.corpo && !!arteCaida(um.ic);
 
 /** A largura e o meio do corpo de cada um. `medidas` são as das imagens que alguém pôs. */
@@ -437,6 +437,7 @@ export function Palco({
                     ...pedaco(um.lado, um.lugar),
                     '--gc': um.cor,
                     '--tam': tamanho(um),
+                    '--sobe': um.caiu ? 0 : (um.alt ?? 0),
                     '--meio': 0.5 - corpoNoPalco(um, medidas)[1],
                     zIndex: LUGARES + 1 - um.lugar,
                   } as CSSProperties

@@ -29,6 +29,9 @@ const StageFigureSchema = z.object({
   color: z.string().regex(/^#[0-9a-f]{6}$/i),
   /** A imagem olha para o outro lado. */
   flipped: z.boolean().optional(),
+  /** O ajuste do Mestre, em centésimos: o tamanho dela e quanto ela sobe do chão. */
+  scale: z.number().int().min(50).max(200).optional(),
+  lift: z.number().int().min(0).max(50).optional(),
   /** Do jogador: assim ele reconhece o personagem dele. */
   sheetId: IdSchema.optional(),
   /** Só dos personagens. */

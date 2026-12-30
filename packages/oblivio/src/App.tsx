@@ -20,6 +20,25 @@ const DESFAZER = 60;
 const SEM_CRIADO: Criado = { am: [], fi: [] };
 const nada = () => undefined;
 
+/** Diz ao estilo a largura do lugar onde a folha está: a tela toda, ou um painel de lado. */
+const LARGURAS = [
+  ['media', 1040],
+  ['palma', 700],
+  ['estreita', 540],
+] as const;
+function medeLargura(onde: HTMLElement | null) {
+  if (!onde) return;
+  const mede = () => {
+    onde.dataset.largura = LARGURAS.filter(([, ate]) => onde.clientWidth <= ate)
+      .map(([nome]) => nome)
+      .join(' ');
+  };
+  mede();
+  const olho = new ResizeObserver(mede);
+  olho.observe(onde);
+  return () => olho.disconnect();
+}
+
 /** Um recado que some sozinho. */
 function useRecado() {
   const [recado, setRecado] = useState('');
@@ -169,6 +188,7 @@ export function FolhaDeOblivio({ ponte }: { ponte: PonteDaFicha }) {
   const [guia, setGuia] = useState(false);
   const [toast, recado] = useRecado();
   const topo = useRef<HTMLDivElement>(null);
+  useEffect(() => medeLargura(topo.current), []);
   const sobe = () => topo.current?.scrollIntoView();
   const c = useMemo(() => contas(s ?? fichaNova()), [s]);
   const palco = {
@@ -380,6 +400,7 @@ export function MesaDeOblivio({ ponte }: { ponte: PonteDaMesa }) {
       value={{ open: setTela, close: () => setTela(null), toast, hb, setHb }}
     >
       <div
+        ref={medeLargura}
         className={`obl obl-mesa${ponte.inicio === 'ce' ? ' obl-lado' : ''}`}
         {...aparencia(
           persona ? persona.f : { tema: tema.k, acc: '', aj: {} },
@@ -397,10 +418,7 @@ export function MesaDeOblivio({ ponte }: { ponte: PonteDaMesa }) {
                   fi: antes.fi.map((cada) => (cada.id === persona.id ? { ...cada, f } : cada)),
                 }))
               }
-              aoVoltar={() => {
-                setParte('fi');
-                setAberta('');
-              }}
+              aoVoltar={() => setAberta('')}
             />
           ) : (
             <MesaDeQuemNarra
@@ -410,6 +428,8 @@ export function MesaDeOblivio({ ponte }: { ponte: PonteDaMesa }) {
               aoMudarFicha={ponte.aoMudarFicha}
               mostravel={ponte.mostravel}
               ini={parte}
+              aoIr={setParte}
+              guardadas={ponte.guardadas}
               abre={(qual) => {
                 const id = qual || novoId();
                 if (!qual) {

@@ -1372,152 +1372,150 @@
     gap: 16px;
     align-items: start;
   }
-  @media (max-width: 1180px) {
-    .obl .wrap {
-      grid-template-columns: 1fr;
-      max-width: 560px;
-    }
+  /* A largura é a do lugar onde a folha está, e não a da janela. */
+  .obl:where([data-largura~='media']) .wrap {
+    grid-template-columns: 1fr;
+    max-width: 560px;
   }
-  @media (max-width: 560px) {
-    .obl {
-      padding: 8px 5px 28px;
-    }
-    .obl .gtitle {
-      font-size: 40px !important;
-      line-height: 1;
-    }
-    .obl h2 {
-      font-size: 22px !important;
-    }
-    .obl .gsub {
-      font-size: 12px;
-    }
-    .obl .toolbar {
-      gap: 5px;
-      margin-bottom: 9px;
-    }
-    .obl .tbtn {
-      font-size: 12px;
-      padding: 5px 7px;
-      letter-spacing: 0;
-    }
-    .obl .tbico {
-      width: 16px;
-      height: 16px;
-      margin-right: 4px;
-    }
-    .obl .wrap {
-      gap: 11px;
-    }
-    .obl .card {
-      padding: 2px;
-    }
-    .obl .card > .in {
-      padding: 8px 8px 9px;
-    }
-    .obl .rule {
-      margin: 5px 0;
-    }
-    .obl .stage {
-      min-height: 470px;
-    }
-    .obl .rg {
-      width: 116px;
-    }
-    .obl .rg .rnm {
-      font-size: 11px;
-      letter-spacing: 0;
-    }
-    .obl .rg[data-k='bdir'],
-    .obl .rg[data-k='pdir'] {
-      left: -4px;
-    }
-    .obl .rg[data-k='besq'],
-    .obl .rg[data-k='pesq'] {
-      right: -4px;
-    }
-    .obl .prosbtn {
-      width: 18px;
-      height: 18px;
-    }
-    .obl .cnt {
-      margin: 3px;
-    }
-    .obl .attr {
-      padding: 4px 7px;
-      gap: 7px;
-    }
-    .obl .attr .nm {
-      font-size: 13px;
-    }
-    .obl .attr input {
-      width: 40px;
-      font-size: 22px;
-    }
-    .obl .asp {
-      padding: 4px 7px;
-    }
-    .obl .asp .nm {
-      font-size: 12px;
-    }
-    .obl .asp .vl {
-      font-size: 22px;
-    }
-    .obl .asp .aspin {
-      width: 38px;
-      font-size: 22px;
-    }
-    .obl .aicon {
-      width: 30px;
-      height: 30px;
-    }
-    .obl .zona {
-      gap: 4px;
-    }
-    .obl .zona .zb {
-      font-size: 12px;
-      padding: 5px 2px;
-    }
-    .obl .foa .bx img {
-      height: 38px;
-    }
-    .obl .i-invgrid {
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-    }
-    .obl .tabs {
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
-    }
-    .obl .tabs::-webkit-scrollbar {
-      display: none;
-    }
-    .obl .tabs button {
-      white-space: nowrap;
-      flex: 0 0 auto;
-      font-size: 14px;
-      padding: 6px 9px;
-    }
-    .obl .thememenu {
-      min-width: 158px;
-      max-height: 62vh;
-    }
-    .obl .portrait {
-      width: 108px;
-      height: 108px;
-    }
-    .obl .prole {
-      gap: 7px;
-      padding: 5px 6px;
-    }
-    .obl .prole img {
-      width: 38px;
-      height: 38px;
-    }
-    .obl .invmbox {
-      max-width: 94vw;
-    }
+
+  .obl:where([data-largura~='estreita']) {
+    padding: 8px 5px 28px;
+  }
+  .obl:where([data-largura~='estreita']) .gtitle {
+    font-size: 40px !important;
+    line-height: 1;
+  }
+  .obl:where([data-largura~='estreita']) h2 {
+    font-size: 22px !important;
+  }
+  .obl:where([data-largura~='estreita']) .gsub {
+    font-size: 12px;
+  }
+  .obl:where([data-largura~='estreita']) .toolbar {
+    gap: 5px;
+    margin-bottom: 9px;
+  }
+  .obl:where([data-largura~='estreita']) .tbtn {
+    font-size: 12px;
+    padding: 5px 7px;
+    letter-spacing: 0;
+  }
+  .obl:where([data-largura~='estreita']) .tbico {
+    width: 16px;
+    height: 16px;
+    margin-right: 4px;
+  }
+  .obl:where([data-largura~='estreita']) .wrap {
+    gap: 11px;
+  }
+  .obl:where([data-largura~='estreita']) .card {
+    padding: 2px;
+  }
+  .obl:where([data-largura~='estreita']) .card > .in {
+    padding: 8px 8px 9px;
+  }
+  .obl:where([data-largura~='estreita']) .rule {
+    margin: 5px 0;
+  }
+  .obl:where([data-largura~='estreita']) .stage {
+    min-height: 470px;
+  }
+  .obl:where([data-largura~='estreita']) .rg {
+    width: 116px;
+  }
+  .obl:where([data-largura~='estreita']) .rg .rnm {
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+  .obl:where([data-largura~='estreita']) .rg[data-k='bdir'],
+  .obl:where([data-largura~='estreita']) .rg[data-k='pdir'] {
+    left: -4px;
+  }
+  .obl:where([data-largura~='estreita']) .rg[data-k='besq'],
+  .obl:where([data-largura~='estreita']) .rg[data-k='pesq'] {
+    right: -4px;
+  }
+  .obl:where([data-largura~='estreita']) .prosbtn {
+    width: 18px;
+    height: 18px;
+  }
+  .obl:where([data-largura~='estreita']) .cnt {
+    margin: 3px;
+  }
+  .obl:where([data-largura~='estreita']) .attr {
+    padding: 4px 7px;
+    gap: 7px;
+  }
+  .obl:where([data-largura~='estreita']) .attr .nm {
+    font-size: 13px;
+  }
+  .obl:where([data-largura~='estreita']) .attr input {
+    width: 40px;
+    font-size: 22px;
+  }
+  .obl:where([data-largura~='estreita']) .asp {
+    padding: 4px 7px;
+  }
+  .obl:where([data-largura~='estreita']) .asp .nm {
+    font-size: 12px;
+  }
+  .obl:where([data-largura~='estreita']) .asp .vl {
+    font-size: 22px;
+  }
+  .obl:where([data-largura~='estreita']) .asp .aspin {
+    width: 38px;
+    font-size: 22px;
+  }
+  .obl:where([data-largura~='estreita']) .aicon {
+    width: 30px;
+    height: 30px;
+  }
+  .obl:where([data-largura~='estreita']) .zona {
+    gap: 4px;
+  }
+  .obl:where([data-largura~='estreita']) .zona .zb {
+    font-size: 12px;
+    padding: 5px 2px;
+  }
+  .obl:where([data-largura~='estreita']) .foa .bx img {
+    height: 38px;
+  }
+  .obl:where([data-largura~='estreita']) .i-invgrid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .obl:where([data-largura~='estreita']) .tabs {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .obl:where([data-largura~='estreita']) .tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .obl:where([data-largura~='estreita']) .tabs button {
+    white-space: nowrap;
+    flex: 0 0 auto;
+    font-size: 14px;
+    padding: 6px 9px;
+  }
+  .obl:where([data-largura~='estreita']) .thememenu {
+    min-width: 158px;
+    max-height: 62vh;
+  }
+  .obl:where([data-largura~='estreita']) .portrait {
+    width: 108px;
+    height: 108px;
+  }
+  .obl:where([data-largura~='estreita']) .prole {
+    gap: 7px;
+    padding: 5px 6px;
+  }
+  .obl:where([data-largura~='estreita']) .prole img {
+    width: 38px;
+    height: 38px;
+  }
+  .obl:where([data-largura~='estreita']) .invmbox {
+    max-width: 94vw;
   }
   .obl .col {
     display: flex;

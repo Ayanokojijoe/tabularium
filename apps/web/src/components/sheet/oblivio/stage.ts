@@ -60,6 +60,8 @@ export function stageOf(
       down: one.caiu,
       ...(one.lugar ? { place: one.lugar } : {}),
       ...(one.vira ? { flipped: true } : {}),
+      ...(one.esc ? { scale: one.esc } : {}),
+      ...(one.alt ? { lift: one.alt } : {}),
       ...(seated && one.ficha ? { sheetId: one.ficha } : {}),
       ...(one.pe && one.prot && one.pa && (seated || one.lado === 0)
         ? { stress: meter(one.pe), armor: meter(one.prot), points: meter(one.pa) }
@@ -126,6 +128,8 @@ export function sceneOf(stage: Stage, pictures: ReadonlyMap<string, string>): Ce
         corpo: pictures.get(one.id),
         foto: pictures.get(one.id + FACE),
         vira: one.flipped,
+        esc: one.scale,
+        alt: one.lift,
         ficha: one.sheetId,
         pe: measure(one.stress),
         prot: measure(one.armor),

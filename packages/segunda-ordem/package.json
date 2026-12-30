@@ -13,6 +13,10 @@
       "types": "./arte.d.ts",
       "default": "./src/arte.ts"
     },
+    "./capa": {
+      "types": "./capa.d.ts",
+      "default": "./src/capa.ts"
+    },
     "./loja": {
       "types": "./loja.d.ts",
       "default": "./src/loja.ts"

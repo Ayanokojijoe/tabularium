@@ -1,7 +1,12 @@
+// @vitest-environment jsdom
+import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { arte, lePacote, nomeDaArte, poePacote } from './arte';
 import { sorteia } from './dados-mesa';
 import { cheio, doTexto, emTexto, leveza } from './guarda';
+import { capaDe } from './capa';
+import { poeR, useR } from './Rascunho';
+import { vazia } from './tipos';
 import { abreLoja, loja } from './loja';
 import { OFI } from './oficiais';
 import { duas } from './teste';
@@ -121,4 +126,47 @@ it('a loja avisa cada mudança a quem guarda', () => {
     ['b', '2'],
     ['a', null],
   ]);
+});
+
+it('cada ficha tem o próprio rascunho', () => {
+  const nada = () => undefined;
+  const { result, rerender } = renderHook(() => useR());
+  abreLoja([], nada);
+  act(() => poeR({ f: { ...vazia('Executor'), nome: 'Zeca' }, k: 'kra', p: 2 }));
+  expect(result.current?.f.nome).toBe('Zeca');
+  const doZeca = loja.getItem('op2:rasc') ?? '';
+  abreLoja([], nada);
+  rerender();
+  expect(result.current).toBeNull();
+  abreLoja([['op2:rasc', doZeca]], nada);
+  rerender();
+  expect(result.current).toMatchObject({ p: 2, f: { nome: 'Zeca' } });
+});
+
+describe('a capa na lista de fichas', () => {
+  const capa = (vis: object, resto: object = {}) => capaDe(JSON.stringify({ ...resto, vis }));
+  it('usa a cor e a letra que a pessoa escolheu', () => {
+    expect(capa({ l: 6, cor: '#1f7dff' })).toMatchObject({
+      cor: '#1f7dff',
+      letra: 'Shippori Mincho',
+      tinge: true,
+    });
+    expect(capa({ l: 6, fn: 'cin' }).letra).toBe('Cinzel');
+  });
+  it('sem cor escolhida, vale a do tema ou a do perfil', () => {
+    expect(capa({ l: 7 })).toMatchObject({ cor: '#c89250', tinge: false });
+    expect(capa({ l: 1 }, { perf: 'Analista' }).cor).not.toBe(capa({ l: 1 }).cor);
+  });
+  it('o cenário fica com as cores dele', () => {
+    const rua = capa({ l: 1, cen: 'rua', cor: '#1f7dff' });
+    expect(rua.tinge).toBe(false);
+    expect(rua.fundo).not.toBe(capa({ l: 1 }).fundo);
+  });
+  it('ficha em branco ou estragada tem a capa comum', () => {
+    const comum = capaDe('');
+    expect(comum.fundo).toBeTruthy();
+    for (const ruim of ['{', 'null', '{"vis":{"l":99,"cen":"toString","fn":"constructor"}}'])
+      expect(capaDe(ruim)).toEqual(comum);
+    expect(capa({ l: 1, cor: 'red;}', bg: 'https://fora.example/x.png' })).toEqual(comum);
+  });
 });

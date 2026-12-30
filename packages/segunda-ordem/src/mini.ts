@@ -1,6 +1,6 @@
 /* Miniaturas dos temas e fundo dos cartões da biblioteca. */
 import { arte } from './arte';
-import { NF, lum } from './folhas';
+import { FU, NF, NO, lum } from './vestes';
 import type { F, Vis } from './tipos';
 import { CENAS, cenaDe } from './cenas';
 export const mini = (k: string) => arte(k) || arte(k.replace(/^[mv]-/, 'k-'));
@@ -28,46 +28,6 @@ export const NOL: Record<number, [string, string]> = {
 export const OFL: L[] = [1, 2, 3],
   PEL: L[] = [6, 19, 7, 14, 13],
   MOL: L[] = [15, 5, 8, 9, 10, 11, 16, 17, 18, 4];
-const FU: Record<number, string> = {
-    1: '#070606',
-    2: '#000000',
-    3: '#050b0e',
-    4: '#070606',
-    5: '#050b0e',
-    6: '#150b0d',
-    7: '#2c1e12',
-    14: '#22152f',
-    15: '#0d0704',
-    16: '#14121e',
-    17: '#04090f',
-    18: '#dcc9a0',
-    8: '#d9d5c3',
-    9: '#060a0b',
-    10: '#dcc698',
-    11: '#0e0b06',
-    13: '#080c18',
-    19: '#030607',
-  },
-  NO: Record<number, string> = {
-    1: 'gup',
-    2: 'phi',
-    3: 'fell',
-    4: 'gup',
-    5: 'fell',
-    6: 'min',
-    7: 'cin',
-    14: 'mes',
-    15: 'phi',
-    16: 'cin',
-    17: 'spe',
-    18: 'ult',
-    8: 'spe',
-    9: 'vt',
-    10: 'fell',
-    11: 'cin',
-    13: 'vt',
-    19: 'got',
-  };
 /** O cartão da biblioteca se veste igual à folha. */
 export const veste = (f: F) => {
   const v = f.vis,

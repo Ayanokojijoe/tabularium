@@ -1,5 +1,5 @@
 /* O que está sendo criado. Fica guardado até virar ficha, e funciona igual a uma ficha aberta. */
-import { loja } from './loja';
+import { loja, vezDaLoja } from './loja';
 import { useSyncExternalStore, type ReactNode } from 'react';
 import { lerF, type C, type F, type S } from './tipos';
 import { Ctx, useApp } from './ui';
@@ -12,7 +12,7 @@ export interface Rs<T extends F> {
 function faz<T extends F>(K: string, t: T['t']) {
   const ouve = new Set<() => void>(),
     hist: T[] = [];
-  let r: Rs<T> | null = (() => {
+  const le = (): Rs<T> | null => {
     try {
       const o = JSON.parse(loja.getItem(K) ?? 'null'),
         f = o && lerF(o.f);
@@ -27,9 +27,19 @@ function faz<T extends F>(K: string, t: T['t']) {
     } catch {
       return null;
     }
-  })();
+  };
+  let r: Rs<T> | null = null,
+    vez = -1;
+  /** Outra ficha aberta: o rascunho é o dela. */
+  const confere = () => {
+    if (vez === vezDaLoja()) return;
+    vez = vezDaLoja();
+    r = le();
+    hist.length = 0;
+  };
   const avisa = () => ouve.forEach((g) => g());
   const poe = (n: Rs<T> | null) => {
+    confere();
     if (n && r && n.f !== r.f) {
       hist.push(r.f);
       if (hist.length > 40) hist.shift();
@@ -56,7 +66,10 @@ function faz<T extends F>(K: string, t: T['t']) {
           ouve.delete(g);
         };
       },
-      () => r,
+      () => {
+        confere();
+        return r;
+      },
     );
   function Dentro({ children }: { children: ReactNode }): ReactNode {
     const app = useApp(),

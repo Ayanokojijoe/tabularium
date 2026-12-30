@@ -55,6 +55,8 @@ import {
 import { itensG } from './motor';
 import { medeRel, relG } from './relac';
 import { CENAS, cenaDe } from './cenas';
+import { NF, lum } from './vestes';
+export { NF, lum };
 import { ritH } from './dados-rit';
 import { vultoDe } from './vulto';
 import { folha3, verso3, folhaL } from './vigilia';
@@ -142,29 +144,6 @@ export const mix = (a: string, b: string, k: number) =>
         .padStart(2, '0'),
     )
     .join('');
-export const lum = (c: string) =>
-  (parseInt(c.slice(1, 3), 16) * 0.3 +
-    parseInt(c.slice(3, 5), 16) * 0.59 +
-    parseInt(c.slice(5, 7), 16) * 0.11) /
-  255;
-/** Letras para o nome: família, peso e aperto. */
-export const NF: Record<string, [string, number, number, string]> = {
-  gup: ['Gupter', 700, 0.68, 'Cartaz'],
-  phi: ['Philosopher', 700, 1, 'Clássica'],
-  fell: ['IM Fell English SC', 400, 1, 'Antiga'],
-  spe: ['Special Elite', 400, 0.86, 'Máquina'],
-  kro: ['Krona One', 400, 0.62, 'Bloco'],
-  fed: ['Federo', 400, 0.95, 'Art déco'],
-  cin: ['Cinzel', 400, 0.9, 'Pedra'],
-  ale: ['Alegreya Sans SC', 900, 0.86, 'Forte'],
-  min: ['Shippori Mincho', 800, 0.94, 'Mincho'],
-  mes: ['El Messiri', 700, 1, 'Areia'],
-  ult: ['Ultra', 400, 0.84, 'Pesada'],
-  vt: ['VT323', 400, 1.1, 'Fita'],
-  fet: ['IM Fell English', 400, 1, 'Livro'],
-  got: ['UnifrakturCook', 700, 1, 'Gótica'],
-  arc: ['Metamorphous', 400, 0.86, 'Arcana'],
-};
 export const nfDe = (f: F, d: string) => NF[f.vis.fn] ?? NF[d];
 /** A barra de espaços de uma habilidade, se ela tiver. */
 export const barDe = (s: S, h: Hx) =>

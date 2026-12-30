@@ -6,7 +6,7 @@ export type Kit = typeof SegundaOrdem;
 const PREFIX = 'segunda-ordem:';
 const ART = `${PREFIX}arte`;
 /** Estas são de cada mesa (ou de cada ficha); o resto vale para o aparelho inteiro. */
-const LOCAL = /^op2:(lista$|f:|mesa$)/;
+const LOCAL = /^op2:(lista$|f:|mesa$|rascC?$)/;
 const WRITE_DELAY_MS = 250;
 
 /** Escritas à espera, para não gravar a cada tecla. */
@@ -37,8 +37,10 @@ export async function openKit(device: DeviceRepository, owner: string): Promise<
   const mine = `${PREFIX}${owner}/`;
   const data: [string, string][] = [];
   for (const [key, value] of saved) {
-    if (key.startsWith(`${PREFIX}op2:`)) data.push([key.slice(PREFIX.length), value]);
-    else if (key.startsWith(mine)) data.push([key.slice(mine.length), value]);
+    const shared = key.slice(PREFIX.length);
+    if (shared.startsWith('op2:')) {
+      if (!LOCAL.test(shared)) data.push([shared, value]);
+    } else if (key.startsWith(mine)) data.push([key.slice(mine.length), value]);
   }
   abreLoja(data, (key, value) => {
     waiting.set(LOCAL.test(key) ? mine + key : PREFIX + key, value);

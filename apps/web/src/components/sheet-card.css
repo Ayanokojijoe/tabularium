@@ -199,6 +199,48 @@ a:hover .cartao-figura :is(.op-cena, .m-cena) * {
   animation: none;
 }
 
+/* Segunda Ordem: a cor, a letra e o cenário da folha do personagem */
+.cartao-segunda,
+.cartao-segunda .cartao-figura {
+  background: #0d0c0c;
+}
+.cartao-segunda h3 {
+  color: var(--so-cor);
+  /* Uma cor escura demais clareia, para o nome continuar legível. */
+  color: oklch(from var(--so-cor) max(l, 0.62) c h);
+  font-family: var(--so-letra), var(--font-heading);
+  font-weight: var(--so-peso);
+  text-transform: uppercase;
+}
+.cartao-segunda .cartao-cena {
+  position: absolute;
+  inset: 0;
+  background: center / cover;
+}
+.cartao-segunda .cartao-cena[data-tinge] {
+  background-color: var(--so-cor);
+  background-blend-mode: luminosity;
+}
+/* Um clarão na cor do personagem atrás dele, e a sombra embaixo que leva ao nome. */
+.cartao-segunda .cartao-cena::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(transparent 62%, #0d0c0c),
+    radial-gradient(
+      circle at 50% 42%,
+      color-mix(in srgb, var(--so-cor) 55%, transparent),
+      transparent 68%
+    );
+}
+.cartao-segunda .cartao-retrato > img {
+  filter: drop-shadow(0 0 0.6rem color-mix(in srgb, var(--so-cor) 60%, transparent));
+}
+.cartao-segunda .cartao-inicial {
+  background: var(--so-cor);
+}
+
 /* No celular, mais baixo: cabem mais fichas na tela. */
 @media (max-width: 40rem) {
   .cartao-figura {

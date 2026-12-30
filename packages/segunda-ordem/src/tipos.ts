@@ -1,5 +1,6 @@
 /* O que a ficha guarda, e a leitura segura dos arquivos. */
 import { simb, type Sim } from './simbolos';
+import { VERDE, corL, corP } from './vestes';
 import { APB } from './dados-casa';
 import {
   DDC,
@@ -291,32 +292,13 @@ export const IMG0: Img = {
     hp: 0,
   },
   ROT0: Rot = { f: '', m: '', e: '', pv: '', pd: '' };
-export const corP = (p: string) => PERF.find((q) => q[0] === p)?.[1] ?? '#b83417',
-  corE = (e: string) => achaE(e)?.c ?? '#b3201c';
+export const corE = (e: string) => achaE(e)?.c ?? '#b3201c';
 /** Cor de verdade: a escolhida ou a do modelo da folha. */
 export const corF = (f: F) =>
-  f.vis.cor ||
-  (f.vis.l === 3
-    ? '#a9a693'
-    : f.vis.l === 6
-      ? '#c8102e'
-      : f.vis.l === 7
-        ? '#c89250'
-        : f.vis.l === 14
-          ? '#dba545'
-          : f.vis.l === 13
-            ? '#35d0c4'
-            : f.vis.l === 19
-              ? '#1fb8a6'
-              : f.vis.l === 5 && f.modo === 'vigilia'
-                ? '#2f7f8a'
-                : f.vis.l === 2
-                  ? '#c08b4f'
-                  : f.t === 'c'
-                    ? corE(f.ele)
-                    : corP(f.perf));
+  f.vis.cor || corL(f.vis.l, f.modo) || (f.t === 'c' ? corE(f.ele) : corP(f.perf));
 /** Cor para os botões da tela: na Vigília o osso vira verde de musgo. */
-export const corU = (f: F) => (!f.vis.cor && f.vis.l === 3 ? '#4f8a86' : corF(f));
+export const corU = (f: F) => (!f.vis.cor && f.vis.l === 3 ? VERDE : corF(f));
+export { corP };
 const per0 = () => Object.fromEntries(PER.map((p) => [p[0], 4])) as Record<string, Dd>;
 const base0 = (modo: Modo = 'playtest'): Base => ({
   v: 1,

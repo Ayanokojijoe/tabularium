@@ -634,6 +634,7 @@ export function SegundaOrdem({ ponte }: { ponte: Ponte }) {
       grava();
       abre(i);
     },
+    ver: verF,
   };
   /* tocar na folha */ const toca = (a: string) => {
     const [k, v, w] = a.split(':'),

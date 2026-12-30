@@ -849,6 +849,9 @@ export function VerC({ c }: { c: C }) {
       w={1080}
       foot={
         <>
+          <button className="b" onClick={() => app.ver(c)}>
+            Só ver a ficha
+          </button>
           <button className="b" onClick={() => nova({ ...c, pv: c.pvM, pd: c.pdM }, false, null)}>
             Copiar para as minhas
           </button>

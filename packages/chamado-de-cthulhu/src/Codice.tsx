@@ -185,8 +185,8 @@ export function Codice({ ini = 'reg' }: { ini?: string }) {
             </p>
             <p>
               Figuras de game-icons.net, por Lorc, Delapouite e outros, licença CC BY 3.0. Símbolos
-              de Vida, Sanidade, Magia e Sorte e desenhos das características de Oliver. Fontes com
-              licença SIL OFL. Fundos próprios.
+              de Vida, Sanidade, Magia e Sorte e desenhos das características feitos com IA por
+              Oliver. Fontes com licença SIL OFL. Fundos próprios.
             </p>
           </div>
         )}

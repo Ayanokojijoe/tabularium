@@ -45,8 +45,9 @@ reescritos, no formato da ficha avulsa. Com o sistema instalado, entram em **Fic
 
 O `chamado-de-cthulhu.json` é uma ficha de fãs, grátis, para a 7ª edição. Segue a [Política de Material de
 Fãs da Chaosium](https://www.chaosium.com/fan-use-and-licensing-q-a/): aviso na descrição, nenhuma cobrança
-e nenhum trecho dos livros, só resumos com palavras próprias. Os ícones são de game-icons.net (CC BY 3.0). É
-outro sistema, com outro `id`, separado do `chamado-cthulhu-7e-fan`, que usa a ficha comum do app.
+e nenhum trecho dos livros, só resumos com palavras próprias. Os ícones são de game-icons.net (CC BY 3.0); os
+desenhos das barras e das características foram feitos com IA por quem criou a ficha. É outro sistema, com
+outro `id`, separado do `chamado-cthulhu-7e-fan`, que usa a ficha comum do app.
 
 Os testes em `src/community.test.ts` passam cada arquivo pelas mesmas regras da publicação
 (`prepareSubmission`).

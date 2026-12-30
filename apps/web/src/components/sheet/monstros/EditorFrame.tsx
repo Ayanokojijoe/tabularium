@@ -17,6 +17,7 @@ export function EditorFrame({
   onUndo,
   onBack,
   onEncounter,
+  onFight,
   onCopy,
   onRemove,
 }: {
@@ -27,6 +28,8 @@ export function EditorFrame({
   onUndo: (undo: (() => void) | undefined) => void;
   onBack: () => void;
   onEncounter: () => void;
+  /** Põe na iniciativa. Só com a sessão aberta. */
+  onFight?: ((creature: Creature) => void) | undefined;
   onCopy: (creature: Creature, version: Version) => void;
   onRemove: () => void;
 }) {
@@ -70,6 +73,15 @@ export function EditorFrame({
         <button type="button" className="b" onClick={() => void draft.save().then(onEncounter)}>
           <Glyph name="espadas" size={18} /> Ao encontro
         </button>
+        {onFight && (
+          <button
+            type="button"
+            className="b"
+            onClick={() => void draft.save().then(() => onFight(creature))}
+          >
+            <Glyph name="espadas" size={18} /> Pôr no combate
+          </button>
+        )}
         <button
           type="button"
           className={cn('b', writing && 'max-lg:hidden!')}

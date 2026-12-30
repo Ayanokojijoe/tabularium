@@ -10,10 +10,11 @@ import {
 } from '@tabula/domain';
 import { describe, expect, it } from 'vitest';
 import dualidade from '../community/dualidade.json';
+import masmorras from '../community/masmorras-5e.json';
 import pathfinder from '../community/pathfinder-2e.json';
 import { BUILTIN_TEMPLATES, RETIRED_TEMPLATES } from './index';
 
-const COMMUNITY: SystemTemplate[] = [dualidade as SystemTemplate, pathfinder as SystemTemplate];
+const COMMUNITY = [dualidade, masmorras, pathfinder] as SystemTemplate[];
 
 describe.each(COMMUNITY.map((template) => [template.id, template] as const))(
   'sistema da comunidade %s',
@@ -243,3 +244,29 @@ describe('Pathfinder 2e (fã)', () => {
 function bonus(id: string, name: string, targets: Bonus['targets']): Bonus {
   return { id, name, kind: 'outro', active: true, targets };
 }
+
+describe('D&D 5e, ficha do Estúdio (SRD)', () => {
+  const template = masmorras as SystemTemplate;
+
+  it('traz a atribuição do SRD 5.1 e não usa o id do sistema do app', () => {
+    expect(template.description).toContain(
+      'Creative Commons Attribution 4.0 International License',
+    );
+    expect(template.description).toContain('SRD 5.1');
+    expect(template.id).not.toBe('dnd5e-srd');
+  });
+
+  it('bestiário: só do Mestre, sem repetição e com o que o combate precisa', () => {
+    const creatures = template.bestiary ?? [];
+    expect(template.bestiaryForPlayers ?? false).toBe(false);
+    expect(creatures.length).toBeGreaterThan(150);
+    expect(new Set(creatures.map(({ id }) => id)).size).toBe(creatures.length);
+    for (const creature of creatures) {
+      const labels = creature.stats?.map(({ label }) => label) ?? [];
+      expect(new Set(labels).size).toBe(labels.length);
+      expect(labels).toEqual(expect.arrayContaining(['CA', 'ND', 'FOR']));
+      expect(creature.hp).toBeGreaterThan(0);
+      expect(creature.initiative).toMatch(/^[+−-]\d+$/);
+    }
+  });
+});

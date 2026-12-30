@@ -157,18 +157,20 @@ export function MonsterStudio({ campaign, system }: { campaign: Campaign; system
       });
     return saved.ok;
   };
-  const toCombat = async () => {
-    if (!active || adding) return;
+  /** Rola a iniciativa de cada um e põe na ordem da mesa. */
+  const toCombat = async (list: readonly Line[]) => {
+    if (!active || adding) return false;
     const already = live.initiative?.combatants.length ?? live.players.length;
+    const count = list.reduce((sum, line) => sum + line.count, 0);
     if (already + count > COMBATANT_LIMIT) {
       toast.error(`O combate aceita até ${COMBATANT_LIMIT} participantes`);
-      return;
+      return false;
     }
     setAdding(true);
     try {
       const created: Combatant[] = [];
-      for (const line of lines) {
-        if (!(await settle(line))) return;
+      for (const line of list) {
+        if (!(await settle(line))) return false;
         const { creature } = line;
         // Se já há "Lobo 1" e "Lobo 2" no combate, os novos seguem do 3.
         const taken = new Set(live.initiative?.combatants.map(({ name }) => name));
@@ -185,7 +187,7 @@ export function MonsterStudio({ campaign, system }: { campaign: Campaign; system
           });
           if (!rolled.ok) {
             toast.error('Não foi possível rolar', { description: rolled.error.message });
-            return;
+            return false;
           }
           created.push({
             id: crypto.randomUUID(),
@@ -215,15 +217,23 @@ export function MonsterStudio({ campaign, system }: { campaign: Campaign; system
         ),
       );
       if (result.ok) {
-        // Quem já está no combate sai da lista, para não entrar duas vezes.
-        setDraft((now) => ({ ...now, entries: [] }));
         toast.success('No combate', { description: created.map(({ name }) => name).join(', ') });
       } else {
         toast.error('Não foi possível alterar o combate', { description: result.error.message });
       }
+      return result.ok;
     } finally {
       setAdding(false);
     }
+  };
+  /** Um monstro sozinho, direto para a iniciativa. */
+  const fight = async (
+    origin: CreatureOrigin,
+    creature: Creature,
+    kind: Version = 'normal',
+    count = 1,
+  ) => {
+    if (await toCombat([{ origin, id: creature.id, kind, count, creature }])) go('encontro');
   };
   const draw = (grade: string, wantedKind: string) => {
     const pool = ready.filter((one) => !wantedKind || one.kind === wantedKind);
@@ -408,6 +418,7 @@ export function MonsterStudio({ campaign, system }: { campaign: Campaign; system
               onUndo={onUndo}
               onBack={() => go('galeria')}
               onEncounter={() => toEncounter('campanha', editing)}
+              onFight={active ? (creature) => void fight('campanha', creature) : undefined}
               onCopy={(creature, to) => void keep(fresh(adjusted(creature, to)))}
               onRemove={() => setRemoving(editing)}
             />
@@ -508,6 +519,17 @@ export function MonsterStudio({ campaign, system }: { campaign: Campaign; system
                       >
                         Ao encontro
                       </button>
+                      {active && (
+                        <button
+                          type="button"
+                          className="b g s"
+                          disabled={adding}
+                          aria-label={`Pôr ${one.creature.name} no combate`}
+                          onClick={() => void fight('campanha', one.creature)}
+                        >
+                          <Glyph name="espadas" size={18} />
+                        </button>
+                      )}
                       <span className="flex">
                         <button
                           type="button"
@@ -547,6 +569,19 @@ export function MonsterStudio({ campaign, system }: { campaign: Campaign; system
               }
               full={full}
               onKeep={keep}
+              onFight={
+                active
+                  ? async (creature, portrait) => {
+                      const saved = await campaigns.saveCreature(campaign.id, creature, portrait);
+                      if (saved.ok) await fight('campanha', creature);
+                      else {
+                        toast.error('Não foi possível guardar', {
+                          description: saved.error.message,
+                        });
+                      }
+                    }
+                  : undefined
+              }
             />
           )}
 
@@ -619,7 +654,12 @@ export function MonsterStudio({ campaign, system }: { campaign: Campaign; system
               fromTable={seated.length > 0 && draft.players === null && draft.level === null}
               adding={adding}
               onCount={change}
-              onCombat={() => void toCombat()}
+              onCombat={() =>
+                void toCombat(lines).then((done) => {
+                  // Quem já está no combate sai da lista, para não entrar duas vezes.
+                  if (done) setDraft((now) => ({ ...now, entries: [] }));
+                })
+              }
               onDraw={draw}
               rollFor={rollFor}
               onGallery={() => go('galeria')}
@@ -698,6 +738,16 @@ export function MonsterStudio({ campaign, system }: { campaign: Campaign; system
               Pôr no encontro
             </button>
           </div>
+          {active && (
+            <button
+              type="button"
+              className="b flex-[1_1_100%]"
+              disabled={adding}
+              onClick={() => void fight('sistema', shownCreature, version, amount)}
+            >
+              <Glyph name="espadas" size={18} /> Pôr no combate com a iniciativa rolada
+            </button>
+          )}
         </div>
       </>
     );

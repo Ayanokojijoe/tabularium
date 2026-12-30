@@ -142,6 +142,22 @@ a:hover .cartao-figura :is(.op-cena, .m-cena) * {
   height: 100%;
 }
 
+/* D&D: a cor do tema e o desenho da classe */
+.cartao-ficha.dnd-cores {
+  background: var(--pan);
+  color: var(--ink);
+}
+.cartao-ficha.dnd-cores .cartao-figura {
+  background: radial-gradient(var(--bg2), var(--bg));
+}
+.cartao-ficha.dnd-cores h3 {
+  font-family: Cinzel, var(--font-display);
+}
+.cartao-ficha.dnd-cores .cartao-retrato > svg {
+  margin: auto;
+  color: var(--ac);
+}
+
 /* Ordem Paranormal 2: o corte e o círculo ritual */
 .cartao-ordem,
 .cartao-ordem .cartao-figura {

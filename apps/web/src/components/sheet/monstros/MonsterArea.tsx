@@ -1,18 +1,25 @@
 import type { Campaign, SystemTemplate } from '@tabula/domain';
 import { useMemo } from 'react';
+import { DndMonsters } from '../dnd/lazy';
+import { DND_TEMPLATE_ID } from '../dnd/template-id';
 import { pathfinderMonsters } from '../pathfinder/monster-system';
 import { PATHFINDER_TEMPLATE_ID } from '../pathfinder/rules';
 import { vacuoMonsters } from '../vacuo/monster-system';
 import { MonsterStudio } from './Studio';
 
-/** A área de monstros do sistema da campanha. */
-export function MonsterArea({
-  campaign,
-  template,
-}: {
+interface Props {
   campaign: Campaign;
   template: SystemTemplate | undefined;
-}) {
+}
+/** A área de monstros do sistema da campanha. */
+export const MonsterArea = (props: Props) =>
+  props.campaign.templateRef.id === DND_TEMPLATE_ID ? (
+    <DndMonsters {...props} />
+  ) : (
+    <OwnMonsters {...props} />
+  );
+
+function OwnMonsters({ campaign, template }: Props) {
   const system = useMemo(
     () =>
       campaign.templateRef.id === PATHFINDER_TEMPLATE_ID

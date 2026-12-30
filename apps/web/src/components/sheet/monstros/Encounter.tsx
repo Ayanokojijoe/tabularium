@@ -85,7 +85,11 @@ export function Encounter({
       sum + system.encounter.weight(system.levelOf(creature), group) * count,
     0,
   );
-  const { name, text } = system.encounter.describe(total, group);
+  const { name, text } = system.encounter.describe(
+    total,
+    group,
+    lines.reduce((sum, { count }) => sum + count, 0),
+  );
   const find = ({ creature }: Combatant) => {
     if (!creature) return undefined;
     const list = creature.origin === 'campanha' ? campaign.bestiary : system.template?.bestiary;

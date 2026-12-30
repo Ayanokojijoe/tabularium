@@ -1,4 +1,5 @@
 import { spendActions, type CreatureAttack, type TurnSpent } from '@tabula/domain';
+import { DND_TEMPLATE_ID } from '@/components/sheet/dnd/template-id';
 import { PATHFINDER_TEMPLATE_ID } from '@/components/sheet/pathfinder/rules';
 import { VACUO_TEMPLATE_ID } from '@/components/sheet/vacuo/rules';
 
@@ -30,6 +31,7 @@ const KITS: Readonly<Record<string, TurnKit>> = {
     penalty: ({ notes = '' }, made) =>
       made === 0 ? 0 : -Math.min(2, made) * (/(^|[^\p{L}])ágil/iu.test(notes) ? 4 : 5),
   },
+  [DND_TEMPLATE_ID]: { actions: ['Ação', 'Ação bônus'], strikes: 1, reaction: true },
   [VACUO_TEMPLATE_ID]: {
     actions: ['Ação lenta', 'Ação rápida'],
     strikes: 1,

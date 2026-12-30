@@ -1,6 +1,10 @@
+import { dificuldade } from './automacao';
 import { useRolagem } from './Rolagem';
 import { CONHECIMENTOS } from './textos';
 import { Desenho, useFicha } from './ui';
+
+/** Os testes que a Náusea atrapalha. */
+const FISICOS = ['esforco', 'reflexos'];
 
 export function Conhecimentos() {
   const ficha = useFicha();
@@ -30,6 +34,8 @@ export function Conhecimentos() {
       </div>
       {CONHECIMENTOS.map(({ k, n, cor, x }) => {
         const on = !!s.conh[k];
+        const tipo = FISICOS.includes(k) ? 'fisico' : 'outro';
+        const { por } = dificuldade(s, tipo);
         /** O Sabe-tudo num que já sabia. */
         const mais = s.habil.filter((hab) => hab.n === `Sabe-tudo: ${n} +1`).length;
         return (
@@ -59,7 +65,9 @@ export function Conhecimentos() {
                 className="nm rola"
                 style={{ color: cor }}
                 aria-label={`Rolar ${n}`}
-                onClick={() => testa({ n, zona: s.zona, esp: on, mais, dona: ficha })}
+                onClick={() =>
+                  testa({ n, zona: dificuldade(s, tipo).zona, esp: on, mais, dona: ficha })
+                }
               >
                 {n}
               </button>
@@ -67,7 +75,10 @@ export function Conhecimentos() {
                 +{(on ? 2 : 0) + mais}
               </span>
             </div>
-            <div className="condesc">{x}</div>
+            <div className="condesc">
+              {por && <b className="warn">Mais difícil: {por}. </b>}
+              {x}
+            </div>
           </div>
         );
       })}

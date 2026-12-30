@@ -72,8 +72,8 @@ export function AtributosEAspectos() {
             {c.protecao}
             <Numero
               className="bonusprot"
-              aria-label="Bônus de Proteção do equipamento"
-              title="Bônus de equipamento"
+              aria-label="Outro bônus de Proteção"
+              title={`Já conta +${c.doEquipamento} do equipamento. Aqui vai outro bônus.`}
               min={-20}
               v={s.protbonus}
               on={(protbonus) => up('campo prot', (antes) => ({ ...antes, protbonus }))}

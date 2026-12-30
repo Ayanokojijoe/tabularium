@@ -293,30 +293,36 @@ function PersonaGuardada({
   const { up, desfaz, tem } = useDesfazer(ficha, aoMudar);
   const [guia, setGuia] = useState(false);
   const c = useMemo(() => contas(ficha), [ficha]);
+  const mesa = usePalco();
+  /** As janelas da folha abrem aqui dentro, onde a ficha está. */
+  const [tela, setTela] = useState<ReactNode>(null);
   return (
-    <ContextoDaFicha.Provider value={{ s: ficha, c, up }}>
-      <div className="linha barra">
-        <button className="tbtn" onClick={aoVoltar}>
-          ‹ Voltar à mesa
-        </button>
-        <b className="cresce nomeNaCena">{ficha.nome || 'Sem nome'}</b>
-        <button className="tbtn" aria-label="Desfazer" disabled={!tem} onClick={desfaz}>
-          ↶
-        </button>
-      </div>
-      {guia ? (
-        <Criador fim={() => setGuia(false)} />
-      ) : (
-        <>
-          <Ferramentas
-            s={ficha}
-            aoGuia={() => setGuia(true)}
-            aoCarregar={(nova) => up('arquivo', () => nova)}
-          />
-          <Folha />
-        </>
-      )}
-    </ContextoDaFicha.Provider>
+    <ContextoDoPalco.Provider value={{ ...mesa, open: setTela, close: () => setTela(null) }}>
+      <ContextoDaFicha.Provider value={{ s: ficha, c, up }}>
+        <div className="linha barra">
+          <button className="tbtn" onClick={aoVoltar}>
+            ‹ Voltar à mesa
+          </button>
+          <b className="cresce nomeNaCena">{ficha.nome || 'Sem nome'}</b>
+          <button className="tbtn" aria-label="Desfazer" disabled={!tem} onClick={desfaz}>
+            ↶
+          </button>
+        </div>
+        {guia ? (
+          <Criador fim={() => setGuia(false)} />
+        ) : (
+          <>
+            <Ferramentas
+              s={ficha}
+              aoGuia={() => setGuia(true)}
+              aoCarregar={(nova) => up('arquivo', () => nova)}
+            />
+            <Folha />
+          </>
+        )}
+        {tela}
+      </ContextoDaFicha.Provider>
+    </ContextoDoPalco.Provider>
   );
 }
 

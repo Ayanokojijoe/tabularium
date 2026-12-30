@@ -24,13 +24,6 @@ export function comKit(s: Ficha): Ficha {
   const novos = kitDe(s.papel)
     .filter((nome) => !s.inv.some(({ n }) => n === nome))
     .flatMap((nome) => TODOS.filter(({ n }) => n === nome))
-    .map((item) => ({
-      item: { ...doCatalogo(item), eq: item.st.startsWith('Estr') },
-      prot: Number(/Prot \+(\d)/.exec(item.st)?.[1] ?? 0),
-    }));
-  return {
-    ...s,
-    inv: [...s.inv, ...novos.map(({ item }) => item)],
-    protbonus: s.protbonus + novos.reduce((soma, { prot }) => soma + prot, 0),
-  };
+    .map((item) => ({ ...doCatalogo(item), eq: item.st.startsWith('Estr') }));
+  return { ...s, inv: [...s.inv, ...novos] };
 }

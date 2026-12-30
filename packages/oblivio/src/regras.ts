@@ -1,5 +1,17 @@
 /* A ficha vazia e as contas dela. */
 import { PAPEIS } from './papeis';
+import {
+  alcanceDoItem,
+  camposDoCatalogo,
+  danoDoItem,
+  espacosDosItens,
+  naMao,
+  ocupa,
+  protecaoDosItens,
+  quebrado,
+  regioesMinimas,
+  tirosDoItem,
+} from './itens';
 import type { Atributo, Equipamento, Estresse, Ficha, Item, Membro, Parte, Regiao } from './tipos';
 import { PE_DA_COMPANHIA } from './usos';
 
@@ -75,10 +87,11 @@ export const fichaNova = (): Ficha => ({
   tema: '',
   acc: '',
   aj: {},
+  equipa: true,
 });
 
 export const papelDe = (chave: string) => PAPEIS.find(({ k }) => k === chave) ?? PAPEIS[0];
-const metade = (valor: number) => Math.floor(valor / 2);
+export const metade = (valor: number) => Math.floor(valor / 2);
 
 /** Quantas vezes tem a habilidade, entre as adquiridas. */
 export const vezesQueTem = ({ habil }: Ficha, nome: string) =>
@@ -136,15 +149,14 @@ export function partesDe(s: Ficha): NoCorpo[] {
 /** A Companhia, que é só de Quem Comanda. */
 export const companhiaDe = ({ papel, companhia }: Ficha) =>
   papel === 'quem_comanda' ? companhia : undefined;
-/** No corpo ou à mão, não ocupa espaço. */
-const naMao = ({ eq, em, amparo }: Item) => eq || !!em || !!amparo;
-
 export function contas(s: Ficha) {
   const papel = papelDe(s.papel);
   /** O que o tipo da Companhia soma. */
   const da = (tipo: string) => (companhiaDe(s)?.t === tipo ? 1 : 0);
   const coragem = metade(s.determinacao + s.mente) + da('Hábil');
-  const velocidade = metade(s.fuga + s.determinacao) + da('Devota');
+  /** Lentidão: a Prontidão vale metade. */
+  const fuga = s.maz.lentidao ? Math.max(1, metade(s.fuga)) : s.fuga;
+  const velocidade = metade(fuga + s.determinacao) + da('Devota');
   const partes = partesDe(s);
   const daCarne = partes.filter(({ k }) => k !== 'amparo' && k !== 'companhia' && deCarne(s, k));
   const soma = (quais: NoCorpo[]) => quais.reduce((total, { m }) => total + m, 0);
@@ -152,15 +164,20 @@ export function contas(s: Ficha) {
   /** O que próteses, Amparo e Companhia aguentam, fora do limite da Persona. */
   const extra = soma(partes) - distribuido;
   const aprimorado = 4 * vezesQueTem(s, 'Aprimoramento de Estresse');
-  const limite = papel.lim + Math.max(s.carne, s.determinacao) + aprimorado;
+  const limite =
+    papel.lim + Math.max(s.carne, s.determinacao) + aprimorado - (s.fardos.reducao ? 1 : 0);
   const defensivo = temHabilidade(s, 'Cálculo Defensivo') ? Math.max(0, 5 - partes.length) : 0;
+  const doEquipamento = protecaoDosItens(s);
+  const cheia = metade(s.carne + fuga) + s.protbonus + doEquipamento + defensivo + da('Guardiã');
   // O que só reforça um Conhecimento não dá especialidade nova.
   const sabeTudo = s.habil.filter(({ n }) => /^sabe-tudo(?!.*\+1$)/i.test(n)).length;
   return {
     papel,
     folego: metade(s.carne + s.determinacao),
-    dor: metade(s.forca + s.fuga),
-    protecao: metade(s.carne + s.fuga) + s.protbonus + defensivo + da('Guardiã'),
+    dor: metade(s.forca + fuga),
+    /** Sem Reação zera a Proteção. */
+    protecao: s.maz.semreacao ? 0 : cheia,
+    doEquipamento,
     /** O valor da conta e o que está valendo. */
     coragemBase: coragem,
     coragem: s.corOv ?? coragem,
@@ -175,8 +192,9 @@ export function contas(s: Ficha) {
     total: limite + extra,
     pe: partes.reduce((total, { c }) => total + c, 0),
     especialidades: 3 + metade(s.mente) + s.espbonus + sabeTudo,
-    espacos: 5 + Math.max(s.carne, s.forca),
-    usados: s.inv.reduce((total, item) => total + (naMao(item) ? 0 : item.t), 0),
+    espacos: 5 + Math.max(s.carne, s.forca) + espacosDosItens(s),
+    usados: s.inv.reduce((total, item) => total + ocupa(item), 0),
+    prontidao: fuga,
   };
 }
 export type Contas = ReturnType<typeof contas>;
@@ -224,6 +242,16 @@ export function divideLimite(s: Ficha): Ficha {
   const cada = Math.floor(limite / tem.length);
   return tem.reduce(
     (ficha, k) => comLimite(ficha, k, k === 'torso' ? limite - cada * (tem.length - 1) : cada),
+    s,
+  );
+}
+
+/** Põe no corpo o limite que falta, sem mexer no que a pessoa já dividiu. */
+export function completaLimite(s: Ficha): Ficha {
+  const { limite, distribuido } = contas(s);
+  const vai = partilhaIgual(s, undefined, Math.max(0, limite - distribuido));
+  return REGIOES.reduce(
+    (ficha, [k]) => comLimite(ficha, k, ficha.estresse[k].m + (vai[k] ?? 0)),
     s,
   );
 }
@@ -344,19 +372,7 @@ export const itemNovo = (item: Partial<Item> = {}): Item => ({
   pros: false,
   ...item,
 });
-/** Do catálogo para a mochila: a durabilidade é o "Estr" dele. */
-export const doCatalogo = (item: Equipamento): Item => {
-  const dm = Number(/Estr\s*(\d+)/i.exec(item.st)?.[1] ?? 0);
-  return itemNovo({
-    n: item.n,
-    t: item.esp,
-    ef: `${item.st} · ${item.ef}`,
-    img: item.img,
-    dm,
-    dc: dm,
-    pros: item.n === 'Prótese',
-  });
-};
+export const doCatalogo = (item: Equipamento): Item => itemNovo(camposDoCatalogo(item));
 /** A regra que o grupo do catálogo diz, entre parênteses. */
 export const podeUsar = (grupo: string, { carne, forca }: Ficha) =>
   /Pesada/.test(grupo)
@@ -366,16 +382,35 @@ export const podeUsar = (grupo: string, { carne, forca }: Ficha) =>
       : /Proteções Médias/.test(grupo)
         ? carne >= 6
         : true;
-export const quebrado = (item: Item) => item.dm > 0 && item.dc <= 0;
-/** Os dados de PE que o texto de uma arma diz. */
-export const danoDoItem = (item: Item) => /(\d*d\d+(?:\+\d+)?) PE/i.exec(item.ef)?.[1] ?? '';
 /** As armas à mão: carregadas, ou no corpo, e inteiras. */
 export const armasDe = ({ inv }: Ficha) =>
   inv.filter((item) => naMao(item) && !quebrado(item) && danoDoItem(item));
+/** Quanto custa atacar. */
+export const PA_DO_ATAQUE = 2;
+/** As armas à mão, com o lugar de cada uma na mochila. */
+export const armasNaMao = (s: Ficha) => {
+  const armas = armasDe(s);
+  return s.inv.map((item, i) => ({ item, i })).filter(({ item }) => armas.includes(item));
+};
+/** Por que não dá para atacar com ela agora. */
+export function travaDaArma(item: Item, regioes: number) {
+  if (tirosDoItem(item)?.resta === 0) return `${item.n} precisa recarregar.`;
+  const minimo = regioesMinimas(item);
+  return regioes < minimo ? `${item.n} pede ${minimo} regiões arriscadas.` : '';
+}
+/** Voracidade: o primeiro dano da Cena de Combate dobra a Dor. */
+export const temVoracidade = (s: Ficha) =>
+  !!s.tensao && s.papel === 'quem_age' && !s.usos?.Voracidade;
+/** Depois de rolar o dano. */
+export const comDanoFeito = (s: Ficha, tensao = !!s.tensao): Ficha =>
+  temVoracidade({ ...s, tensao }) ? { ...s, usos: { ...s.usos, Voracidade: 1 } } : s;
 /** O que soma ao dano: a Dor e, de perto, o Peso Pesado. Sem item, de mãos vazias. */
 export const somaDoDano = (s: Ficha, item?: Item) => {
   const perto = !item || alcanceDoItem(item).startsWith('1');
-  return contas(s).dor + (perto && temHabilidade(s, 'Peso Pesado') ? metade(s.carne) : 0);
+  return (
+    contas(s).dor * (temVoracidade(s) ? 2 : 1) +
+    (perto && temHabilidade(s, 'Peso Pesado') ? metade(s.carne) : 0)
+  );
 };
-/** O alcance que o texto de uma arma diz. */
-export const alcanceDoItem = (item: Item) => /Alc ([\d/]+)/i.exec(item.ef)?.[1] ?? '1';
+
+export { alcanceDoItem, danoDoItem, quebrado } from './itens';

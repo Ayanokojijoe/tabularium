@@ -1,4 +1,6 @@
 /* O texto da ficha: o mesmo formato do arquivo JSON da página dela. */
+import { MODIFICACOES } from './equipamento';
+import { catalogoDe, protecaoDosItens } from './itens';
 import { ACHA_AMEACA } from './ameacas';
 import { acomoda, LUGARES } from './cena';
 import { ZONAS } from './dados';
@@ -92,8 +94,29 @@ function leEscolhas(lido: Record<string, unknown>): Pick<Ficha, 'quais' | 'usos'
   };
 }
 
+/**
+ * Fichas de antes: a prótese da mochila se liga ao membro, e o bônus de Proteção que a pessoa punha à
+ * mão pelo equipamento sai, porque agora ele entra na conta.
+ */
+function acerta(s: Ficha, nova: boolean): Ficha {
+  const inv = [...s.inv];
+  for (const k of MEMBROS) {
+    if (!s.pros[k] || inv.some(({ em }) => em === k)) continue;
+    const i = inv.findIndex(({ pros, em, n }) => pros && !em && (n || 'Prótese') === s.pros[k]);
+    if (i >= 0) inv[i] = { ...inv[i], eq: false, em: k };
+  }
+  const doEquipamento = protecaoDosItens({ ...s, inv });
+  const repetido = !nova && s.protbonus > 0 && s.protbonus === doEquipamento;
+  return { ...s, inv, equipa: true, ...(repetido ? { protbonus: 0 } : {}) };
+}
+
 /** Lê uma ficha. `null` se não for uma. */
 export function leFicha(valor: unknown): Ficha | null {
+  const lida = leCampos(valor);
+  return lida && acerta(lida, 'equipa' in solto(valor));
+}
+
+function leCampos(valor: unknown): Ficha | null {
   const lido = solto(valor);
   // A página não põe o nome dela no arquivo: estas chaves são só dela.
   if (!('habsel' in lido) || !('estresse' in lido)) return null;
@@ -139,9 +162,23 @@ export function leFicha(valor: unknown): Ficha | null {
     ),
     habil: soltos(lido.habil).map((item) => ({ n: texto(item.n, 120), e: texto(item.e, 2000) })),
     ...leEscolhas(lido),
+    ...(numero(lido.curado, 999) ? { curado: numero(lido.curado, 999) } : {}),
+    ...(lido.tensao === true ? { tensao: true } : {}),
+    ...(numero(lido.feridas, 99) > 1 ? { feridas: numero(lido.feridas, 99) } : {}),
     inv: soltos(lido.inv).map((item) => {
       const dm = numero(item.dm, 99);
       const em = MEMBROS.find((k) => k === item.em);
+      const mods = (Array.isArray(item.mods) ? item.mods : [])
+        .map((mod) => texto(mod, 40))
+        .filter((mod) => MODIFICACOES.some(({ n }) => n === mod));
+      const conta = (chave: 'u' | 'q' | 'ac' | 'fe', quanto: unknown) =>
+        numero(quanto, 99) ? { [chave]: numero(quanto, 99) } : {};
+      const cat = catalogoDe({
+        cat: texto(item.cat, 60),
+        n: texto(item.n, 120),
+        ef: texto(item.ef, 2000),
+        img: texto(item.img).replace(/\.png$/, ''),
+      })?.item.n;
       return itemNovo({
         n: texto(item.n, 120),
         t: numero(item.t, 99),
@@ -153,6 +190,13 @@ export function leFicha(valor: unknown): Ficha | null {
         pros: item.pros === true,
         ...(em && texto(pros[em]) ? { em } : {}),
         ...(item.amparo === true && dm > 0 ? { amparo: true } : {}),
+        ...conta('u', item.u),
+        ...conta('q', item.q),
+        ...conta('ac', item.ac),
+        ...conta('fe', item.fe),
+        ...(item.gu === true ? { gu: true } : {}),
+        ...(mods.length ? { mods } : {}),
+        ...(cat ? { cat } : {}),
       });
     }),
     foa: numero(lido.foa, 3),

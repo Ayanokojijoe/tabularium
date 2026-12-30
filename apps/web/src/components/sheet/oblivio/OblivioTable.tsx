@@ -1,4 +1,6 @@
 import {
+  acabaTurnoSozinho,
+  comecaTurno,
   feridaDoNpc,
   jogaNoPalco,
   MesaDeOblivio,
@@ -67,11 +69,24 @@ export function OblivioTable({
     const next = followTracker(table, initiative, present, players ?? []);
     if (next === table) return;
     saveTable(next);
-    // Quem começa o turno recupera os PA.
+    // Quem termina o turno sofre as Mazelas, e quem começa recupera os PA.
+    const last = table.rod ? ordemDaMesa(table)[table.vez] : undefined;
+    const done = present.find(({ id }) => id === last?.ficha)?.f;
+    const seated = (id: string | undefined) => players?.some(({ sheetId }) => sheetId === id);
+    const ended = done && acabaTurnoSozinho(done);
     const turn = ordemDaMesa(next)[next.vez];
     const sheet = present.find(({ id }) => id === turn?.ficha)?.f;
-    if (turn?.ficha && sheet && players?.some(({ sheetId }) => sheetId === turn.ficha)) {
-      apply.current?.changePlayer(turn.ficha, { ...sheet, pa: { c: sheet.pa.m, m: sheet.pa.m } });
+    if (turn?.ficha && sheet && seated(turn.ficha)) {
+      apply.current?.changePlayer(turn.ficha, comecaTurno(sheet));
+    }
+    if (
+      last?.ficha &&
+      last.ficha !== turn?.ficha &&
+      ended &&
+      ended !== done &&
+      seated(last.ficha)
+    ) {
+      apply.current?.changePlayer(last.ficha, ended);
     }
   }, [initiative, saveTable]);
 

@@ -16,8 +16,9 @@ import {
 import { Evolucoes, PontosDeAtributo } from './Evoluir';
 import { GERAIS, PAPEIS } from './papeis';
 import { ACOES, CONHECIMENTOS, MENOS_REGIOES } from './textos';
-import { comUsos, PERIODOS, recomeca, usosDe } from './usos';
-import { Area, Campo, Cartao, Conta, Dobra, Numero, Texto, useFicha, usePalco } from './ui';
+import { comUsos, usosDe } from './usos';
+import { Turno, UsarHabilidade } from './Vida';
+import { Area, Campo, Cartao, Conta, Dobra, Numero, Texto, useFicha } from './ui';
 
 const TODAS = new Map<string, string>([
   ...PAPEIS.map(({ ini }) => ini),
@@ -237,6 +238,7 @@ function DaUnica({ nome, texto }: { nome: string; texto: string }) {
   return (
     <>
       <Usos n={nome} />
+      <UsarHabilidade n={nome} />
       {(opcoes.length > 0 || v) && (
         <Qual
           l={`${nome}: qual`}
@@ -267,7 +269,6 @@ function DaUnica({ nome, texto }: { nome: string; texto: string }) {
 
 export function AcoesEHabilidades() {
   const { s, c, up } = useFicha();
-  const { toast } = usePalco();
   const aumento = s.habil.findIndex(({ n }) => n.startsWith('Aumento de Atributo'));
   const mudaHab = (i: number, parte: Partial<{ n: string; e: string }>) =>
     up(`campo hab ${i}`, (antes) => ({
@@ -297,26 +298,13 @@ export function AcoesEHabilidades() {
           </div>
         ))}
       </Dobra>
-      <div className="z usos" role="group" aria-label="Devolver os usos">
-        <span className="fraco">Usos voltam:</span>
-        {PERIODOS.map((periodo) => (
-          <button
-            key={periodo}
-            className="espb largo"
-            onClick={() => {
-              up('usos', (antes) => recomeca(antes, periodo));
-              toast(`Usos por ${periodo} de volta`);
-            }}
-          >
-            {periodo === 'Descanso' ? 'Descansar' : `Nova ${periodo}`}
-          </button>
-        ))}
-      </div>
+      <Turno />
       <div className="sub z">Habilidade Inicial (do Papel)</div>
       <div className="z i-habinicial">
         <b>{c.papel.ini[0]}</b>
         <div>{c.papel.ini[1]}</div>
         <Usos n={c.papel.ini[0]} />
+        <UsarHabilidade n={c.papel.ini[0]} />
         <Companhia />
       </div>
       <div className="sub z">Habilidades Únicas do Papel</div>
@@ -375,6 +363,7 @@ export function AcoesEHabilidades() {
                 on={(e) => mudaHab(i, { e })}
               />
               <Usos n={hab.n} />
+              <UsarHabilidade n={hab.n} />
               {soSoma(hab.n) && (
                 <div className="usos">
                   <span className="fraco">Vezes que pegou, até {maximoDe(hab.n)}</span>

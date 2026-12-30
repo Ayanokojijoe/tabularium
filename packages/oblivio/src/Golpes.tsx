@@ -1,17 +1,26 @@
 /* O que quem está escolhido no palco pode fazer: atacar, e o que o alvo sofre. */
 import { useState } from 'react';
 import { escolheArquivo, leCorpo, porque } from './arquivos';
+import { custoEmPa, escudoEmGuarda } from './automacao';
 import { temDado } from './dados';
 import type { Mira } from './Palco';
-import { alcanceDoItem, armasDe, danoDoItem, partesDe, somaDoDano } from './regras';
+import {
+  alcanceDoItem,
+  armasNaMao,
+  danoDoItem,
+  PA_DO_ATAQUE,
+  partesDe,
+  somaDoDano,
+  travaDaArma,
+} from './regras';
 import { useRolagem } from './Rolagem';
 import { MAZELAS } from './textos';
-import type { AcaoDaAmeaca, Ameaca, Ficha, Parte } from './tipos';
+import type { AcaoDaAmeaca, Ameaca, Destino, Ficha, Parte } from './tipos';
 import { Numero, usePalco } from './ui';
+import { OpcoesDeDestino } from './Vida';
 import { useArriscar } from './ZonaDeAcerto';
 
-/** Quanto custa atacar, e quanto custa andar. */
-export const PA_DO_ATAQUE = 2;
+/** Quanto custa andar. */
 export const PA_DE_MOVER = 2;
 export const faltaPa = (tem: number, custa: number) =>
   tem < custa ? `Precisa de ${custa} PA.` : undefined;
@@ -22,13 +31,15 @@ export interface Golpe extends Mira {
   d: string;
   /** Com o que a Persona arrisca. */
   risco?: { regioes: Parte[]; esp: boolean };
+  /** O lugar da arma na mochila, para contar a munição. */
+  item?: number;
   acao?: AcaoDaAmeaca;
 }
 
 /** As armas de uma Persona: escolhe as regiões, depois a arma, depois o alvo. */
 export function ArmasDaPersona({
   id,
-  f,
+  f: ficha,
   golpe,
   arma,
 }: {
@@ -37,11 +48,16 @@ export function ArmasDaPersona({
   golpe: Golpe | null;
   arma: (golpe: Golpe | null) => void;
 }) {
+  // No palco é sempre combate.
+  const f = { ...ficha, tensao: true };
   const { arriscadas, esp, botoes } = useArriscar(f);
-  const semPa = faltaPa(f.pa.c, PA_DO_ATAQUE);
+  const custo = custoEmPa(f, PA_DO_ATAQUE);
+  const semPa = faltaPa(f.pa.c, custo);
   const armas = [
-    { n: 'Sem arma', d: String(somaDoDano(f)), al: '1' },
-    ...armasDe(f).map((item) => ({
+    { n: 'Sem arma', d: String(somaDoDano(f)), al: '1', trava: '' },
+    ...armasNaMao(f).map(({ item, i }) => ({
+      item: i,
+      trava: travaDaArma(item, arriscadas.length),
       n: item.n,
       d: `${danoDoItem(item)}+${somaDoDano(f, item)}`,
       al: alcanceDoItem(item),
@@ -49,26 +65,24 @@ export function ArmasDaPersona({
   ];
   return (
     <div>
-      <div className="sub">Atacar ({PA_DO_ATAQUE} PA): arrisque regiões e escolha a arma</div>
+      <div className="sub">Atacar ({custo} PA): arrisque regiões e escolha a arma</div>
       {botoes}
       <div className="linha">
-        {armas.map((cada, i) => {
+        {armas.map(({ trava, ...cada }, i) => {
           const armada = golpe?.de === id && golpe.n === cada.n;
           return (
             <button
               key={i}
               className={`golpe${armada ? ' on' : ''}`}
               aria-pressed={armada}
-              disabled={!arriscadas.length || !!semPa}
-              title={semPa}
+              disabled={!arriscadas.length || !!semPa || !!trava}
+              title={semPa ?? (trava || undefined)}
               onClick={() =>
                 arma(armada ? null : { de: id, ...cada, risco: { regioes: arriscadas, esp } })
               }
             >
               <b>{cada.n}</b>
-              <span>
-                {cada.d} PE · Alc. {cada.al}
-              </span>
+              <span>{trava || `${cada.d} PE · Alc. ${cada.al}`}</span>
             </button>
           );
         })}
@@ -134,7 +148,7 @@ export function AcoesDaAmeaca({
 /** O que o alvo sofre, e em que região. */
 export interface Sofrido {
   pe: number;
-  regiao: Parte;
+  regiao: Destino;
   mazelas: string[];
 }
 
@@ -159,8 +173,10 @@ export function Recebe({
   const { solta } = useRolagem();
   const [pe, setPe] = useState(comeca);
   const partes = f ? partesDe(f) : [];
-  const [regiao, setRegiao] = useState<Parte>(
-    () => partes[Math.floor(Math.random() * partes.length)]?.k ?? 'torso',
+  const escudo = f ? escudoEmGuarda(f) : -1;
+  const guarda: Destino | undefined = escudo >= 0 ? `item:${escudo}` : undefined;
+  const [regiao, setRegiao] = useState<Destino>(
+    () => guarda ?? partes[Math.floor(Math.random() * partes.length)]?.k ?? 'torso',
   );
   const [mazelas, setMazelas] = useState<string[]>([]);
   const { acao } = golpe;
@@ -192,13 +208,9 @@ export function Recebe({
             className="curto"
             aria-label="Onde acerta"
             value={regiao}
-            onChange={(evento) => setRegiao(evento.target.value as Parte)}
+            onChange={(evento) => setRegiao(evento.target.value as Destino)}
           >
-            {partes.map(({ k, curto, c, m }) => (
-              <option key={k} value={k}>
-                {curto} {c}/{m}
-              </option>
-            ))}
+            <OpcoesDeDestino s={f} />
           </select>
         )}
         {citadas.map(({ k, n }) => {

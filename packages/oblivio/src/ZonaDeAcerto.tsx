@@ -1,6 +1,19 @@
 import { useState } from 'react';
 import { faixas, NIVEIS, ZONAS } from './dados';
-import { armasDe, danoDoItem, partesDe, somaDoDano, temHabilidade } from './regras';
+import { custoEmPa, dificuldade } from './automacao';
+import { atira } from './itens';
+import {
+  armasNaMao,
+  comDanoFeito,
+  danoDoItem,
+  PA_DO_ATAQUE,
+  partesDe,
+  somaDoDano,
+  temHabilidade,
+  temVoracidade,
+  travaDaArma,
+} from './regras';
+import { useAcao } from './Vida';
 import { useRolagem } from './Rolagem';
 import type { Ficha, Parte } from './tipos';
 import { Cartao, useFicha } from './ui';
@@ -100,40 +113,76 @@ export function useArriscar(s: Ficha) {
   return { arriscadas, esp, botoes };
 }
 
-/** Escolhe as regiões a arriscar, rola tudo de uma vez e rola o dano. */
+/** Escolhe a arma e as regiões, rola tudo de uma vez e rola o dano. */
 function TesteDeCombate() {
   const ficha = useFicha();
-  const { s } = ficha;
+  const { s, up } = ficha;
   const { combate, solta } = useRolagem();
+  const acao = useAcao();
+  const [qual, setQual] = useState(-1);
   const { arriscadas, esp, botoes } = useArriscar(s);
-  const armas = armasDe(s);
+  const armas = armasNaMao(s);
+  const arma = armas.find(({ i }) => i === qual);
+  const { zona, por } = dificuldade(s, 'combate');
+  const trava = arma && travaDaArma(arma.item, arriscadas.length);
+  const dano = arma
+    ? `${danoDoItem(arma.item)}+${somaDoDano(s, arma.item)}`
+    : String(somaDoDano(s));
+  const n = arma?.item.n ?? 'sem arma';
   return (
     <div className="z combate">
       <div className="sub">Teste de Combate</div>
+      <div className="linha" role="group" aria-label="Arma">
+        {[{ i: -1, n: 'Sem arma' }, ...armas.map(({ item, i }) => ({ i, n: item.n }))].map(
+          (cada) => {
+            const on = cada.i === (arma?.i ?? -1);
+            return (
+              <button
+                key={cada.i}
+                className={`espb largo${on ? ' on' : ''}`}
+                aria-pressed={on}
+                onClick={() => setQual(cada.i)}
+              >
+                {cada.n}
+              </button>
+            );
+          },
+        )}
+      </div>
       {botoes}
+      {por && (
+        <p className="texto warn">
+          {por}: a Zona vai para {ZONAS.find(([k]) => k === zona)?.[1]}.
+        </p>
+      )}
+      {trava && <p className="texto warn">{trava}</p>}
       <div className="linha">
         <button
           className="tbtn forte"
-          disabled={!arriscadas.length}
-          onClick={() => combate(arriscadas, esp, ficha)}
+          disabled={!arriscadas.length || !!trava}
+          onClick={() => {
+            if (acao('atacar', PA_DO_ATAQUE, (antes) => (arma ? atira(antes, arma.i) : antes))) {
+              combate(arriscadas, esp, ficha);
+            }
+          }}
         >
-          Rolar {arriscadas.length}d20
+          Rolar {arriscadas.length}d20{s.tensao ? ` (${custoEmPa(s, PA_DO_ATAQUE)} PA)` : ''}
         </button>
-        <button className="tbtn" onClick={() => solta('Dano, sem arma', String(somaDoDano(s)))}>
-          Dor {somaDoDano(s)}
+        <button
+          className="tbtn"
+          onClick={() => {
+            solta(`Dano, ${n}`, dano);
+            up('dano', comDanoFeito);
+          }}
+        >
+          Dano {dano}
         </button>
-        {armas.map((item, i) => (
-          <button
-            key={i}
-            className="tbtn"
-            onClick={() => solta(`Dano, ${item.n}`, `${danoDoItem(item)}+${somaDoDano(s, item)}`)}
-          >
-            {item.n} {danoDoItem(item)}+{somaDoDano(s, item)}
-          </button>
-        ))}
       </div>
+      {temVoracidade(s) && (
+        <div className="fraco miudo">Voracidade: este primeiro dano já conta a Dor em dobro.</div>
+      )}
       {!armas.length && (
-        <div className="fraco miudo">Marque uma arma como Carregada para rolar o dano dela.</div>
+        <div className="fraco miudo">Carregue uma arma, em Itens, para atacar com ela.</div>
       )}
     </div>
   );

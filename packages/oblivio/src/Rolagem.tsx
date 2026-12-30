@@ -1,6 +1,8 @@
 /* As rolagens: o teste, o combate e o dano, com forçar e comprar sucesso. */
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { dado, NIVEIS, nivelDoTeste, rolaFormula, type Rolada } from './dados';
+import { dificuldade, falhaNaRegiao, destinosDe } from './automacao';
+import { comPeNoItem } from './itens';
 import { comPe, contas, NOME_DA_REGIAO, partesDe } from './regras';
 import type { DaFicha } from './ui';
 import type { Parte, Rolagem as DaMesa, Zona } from './tipos';
@@ -117,7 +119,7 @@ export function Rolagem({
       id: ++contador,
       n: alvo ? `Atacar ${alvo.n}` : 'Teste de Combate',
       alvo,
-      zona: dona.s.zona,
+      zona: dificuldade(dona.s, 'combate').zona,
       esp,
       combate: true,
       dona,
@@ -266,19 +268,42 @@ function FimDoCombate({
   const { protecao, pe } = saldo(teste);
   const total = pe.reduce((soma, cada) => soma + cada, 0);
   const { alvo } = teste;
+  const [onde, setOnde] = useState('');
   const sofre = () =>
     teste.dona?.up('combate', (antes) =>
-      teste.ds.reduce(
-        (ficha, { regiao }, i) => (regiao ? comPe(ficha, regiao, pe[i]) : ficha),
-        antes,
-      ),
+      teste.ds.reduce((ficha, um, i) => {
+        const { regiao } = um;
+        if (!regiao) return ficha;
+        const falhou = nivelDe(teste, um) === 0 ? falhaNaRegiao(ficha, regiao) : ficha;
+        return onde.startsWith('item:')
+          ? comPeNoItem(falhou, Number(onde.slice(5)), pe[i])
+          : comPe(falhou, regiao, pe[i]);
+      }, antes),
     );
+  /** O PE das falhas fica nas regiões, ou vai para o que a Persona carrega. */
+  const itens = teste.dona && total > 0 && !teste.sofreu ? destinosDe(teste.dona.s).itens : [];
+  const quemSofre = itens.length > 0 && (
+    <select
+      className="curto"
+      aria-label="Quem sofre o PE das falhas"
+      value={onde}
+      onChange={(evento) => setOnde(evento.target.value)}
+    >
+      <option value="">nas regiões</option>
+      {itens.map(({ k, nome, c, m }) => (
+        <option key={k} value={k}>
+          em {nome} {c}/{m}
+        </option>
+      ))}
+    </select>
+  );
   if (alvo) {
     return (
       <div className="linha">
         <span>
           Tira <b>{protecao}</b> de Proteção{total ? ` e você sofre ${total} PE` : ''}.
         </span>
+        {quemSofre}
         <button
           className="espb largo forte"
           onClick={() => {
@@ -297,6 +322,7 @@ function FimDoCombate({
       <span>
         Tira <b>{protecao}</b> de Proteção do alvo.
       </span>
+      {quemSofre}
       {total > 0 && !teste.sofreu && (
         <button
           className="espb largo forte"
@@ -308,7 +334,7 @@ function FimDoCombate({
           Sofrer {total} PE das falhas
         </button>
       )}
-      {teste.sofreu && <span className="fraco">PE marcado no corpo.</span>}
+      {teste.sofreu && <span className="fraco">PE marcado.</span>}
     </div>
   );
 }

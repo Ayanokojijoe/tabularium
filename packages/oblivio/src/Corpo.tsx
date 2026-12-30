@@ -4,6 +4,7 @@ import { figuraDoItem } from './imagens';
 import {
   comAmparo,
   comLimite,
+  completaLimite,
   comPe,
   companhiaDe,
   comProtese,
@@ -23,6 +24,8 @@ import {
   REGIOES,
   temHabilidade,
 } from './regras';
+import { foraDeAcao } from './automacao';
+import { BotoesDoCorpo } from './Vida';
 import type { Equipamento, Item, Membro, Regiao } from './tipos';
 import { Cartao, Conta, Desenho, Janela, Numero, useFicha, usePalco } from './ui';
 
@@ -64,7 +67,9 @@ export function Corpo() {
               aria-label={`Fora de Ação, ${texto}`}
               aria-pressed={i < s.foa}
               onClick={() =>
-                up('foa', (antes) => ({ ...antes, foa: antes.foa === i + 1 ? i : i + 1 }))
+                up('foa', (antes) =>
+                  antes.foa === i + 1 ? { ...antes, foa: i } : foraDeAcao({ ...antes, foa: i }),
+                )
               }
             >
               <Desenho n={`foa${i + 1}`} className={i < s.foa ? 'on' : ''} />
@@ -98,6 +103,11 @@ export function Corpo() {
                   ? `Faltam ${c.limite - c.distribuido} nas regiões`
                   : `Passou ${c.distribuido - c.limite} nas regiões`}
               </span>
+              {c.distribuido > 0 && c.distribuido < c.limite && (
+                <button className="espb largo" onClick={() => up('limite', completaLimite)}>
+                  Completar
+                </button>
+              )}
               <button className="espb largo" onClick={() => up('limite', divideLimite)}>
                 Dividir
               </button>
@@ -128,6 +138,7 @@ export function Corpo() {
       </div>
       <Amparo />
       <PeDaCompanhia />
+      <BotoesDoCorpo />
       <div className="hint z">
         Clique no membro pra perdê-lo (Guilhotina): o limite dele vai para o resto do corpo. No
         lugar dá para pôr uma prótese, no ⚙.

@@ -1,6 +1,7 @@
 /* O catálogo de equipamentos, numa janela com busca e filtros. */
 import { useState } from 'react';
 import { EQUIPAMENTOS, MODIFICACOES } from './equipamento';
+import { comItem, faltaPara, quantosDe } from './itens';
 import { contas, doCatalogo } from './regras';
 import { acha, Desenho, Janela, useFicha, usePalco } from './ui';
 
@@ -67,7 +68,8 @@ export function Catalogo() {
           </h4>
           <div className="catGrade">
             {itens.map((item) => {
-              const tenho = s.inv.filter(({ n }) => n === item.n).length;
+              const falta = faltaPara(s, doCatalogo(item));
+              const tenho = quantosDe(s, item.n);
               return (
                 <article key={item.n} className="catItem">
                   <Desenho n={item.img} />
@@ -84,19 +86,20 @@ export function Catalogo() {
                           <span key={cada} className={/ PE$/.test(cada) ? 'dano' : ''}>
                             {cada
                               .replace(/^Alc /, 'Alcance ')
-                              .replace(/^Estr /, 'Durabilidade ')
+                              .replace(/^Estr /, 'Estresse ')
                               .replace(/^Prot /, 'Proteção ')
                               .replace(/\((\d)PA\)/, '($1 PA)')}
                           </span>
                         ))}
                     </div>
+                    {falta && <p className="warn">{falta}. Você não tem.</p>}
                     <p>{item.ef}</p>
                   </div>
                   <button
                     className="tbtn forte"
                     aria-label={`Pôr na mochila: ${item.n}`}
                     onClick={() => {
-                      up('item', (antes) => ({ ...antes, inv: [...antes.inv, doCatalogo(item)] }));
+                      up('item', (antes) => comItem(antes, doCatalogo(item)));
                       toast(`${item.n} na mochila`);
                     }}
                   >

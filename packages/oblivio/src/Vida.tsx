@@ -1,0 +1,567 @@
+/* O que muda a ficha num toque: o turno, sofrer, curar e usar as Habilidades. */
+import { useState } from 'react';
+import {
+  comCoragem,
+  comecaOutra,
+  cura,
+  curaDaVolta,
+  curaIgual,
+  custoEmPa,
+  destinosDe,
+  escudoEmGuarda,
+  espalha,
+  feridasDe,
+  foraDeAcao,
+  paga,
+  peDoTurno,
+  peQueChega,
+  proximoTurno,
+  quantoCura,
+  semMazela,
+  sofre,
+  sofreEm,
+  volta,
+} from './automacao';
+import { comPe, deCarne, metade, perdeu, REGIOES, type Partilha } from './regras';
+import { useRolagem } from './Rolagem';
+import { MAZELAS } from './textos';
+import type { Destino, Ficha } from './tipos';
+import { Conta, Desenho, Janela, Numero, useFicha, usePalco } from './ui';
+import { comUsos, PERIODOS, usosDe } from './usos';
+
+/** Faz algo que custa PA. Fora de tensão é de graça; sem PA, avisa e não faz. */
+export function useAcao() {
+  const { s, up } = useFicha();
+  const { toast } = usePalco();
+  return (motivo: string, pa: number, muda: (antes: Ficha) => Ficha, recado?: string) => {
+    if (!paga(s, pa)) {
+      toast(`Precisa de ${custoEmPa(s, pa)} PA. Você tem ${s.pa.c}.`);
+      return false;
+    }
+    up(motivo, (antes) => {
+      const pagou = paga(antes, pa);
+      return pagou ? muda(pagou) : antes;
+    });
+    const gastou = s.tensao && pa ? ` (${custoEmPa(s, pa)} PA)` : '';
+    if (recado) toast(recado + gastou);
+    return true;
+  };
+}
+
+/** Reparte PE pelas regiões: para curar, ou para sofrer. */
+export function Reparte({
+  t,
+  pe,
+  modo,
+  texto,
+  naProtese,
+  aplica,
+}: {
+  t: string;
+  pe: number;
+  modo: 'cura' | 'dano';
+  texto?: string;
+  /** Também cura prótese. */
+  naProtese?: boolean;
+  aplica: (vai: Partilha) => void;
+}) {
+  const { s } = useFicha();
+  const { close } = usePalco();
+  const curando = modo === 'cura';
+  const [partilha, setPartilha] = useState(() =>
+    curando ? curaIgual(s, pe, naProtese) : espalha(s, pe),
+  );
+  const resta = pe - Object.values(partilha).reduce((soma, valor) => soma + valor, 0);
+  const quais = REGIOES.filter(([k]) => !perdeu(s, k) && (!curando || naProtese || deCarne(s, k)));
+  return (
+    <Janela
+      t={t}
+      pe={
+        <>
+          <button className="tbtn" onClick={close}>
+            Cancelar
+          </button>
+          <button
+            className="tbtn forte"
+            onClick={() => {
+              close();
+              aplica(partilha);
+            }}
+          >
+            {curando ? 'Curar' : 'Sofrer'} {pe - resta} PE
+          </button>
+        </>
+      }
+    >
+      <p className="texto">
+        {texto && `${texto} `}
+        {resta > 0
+          ? curando
+            ? `Sobram ${resta} PE de cura.`
+            : `Faltam ${resta} PE.`
+          : 'Já dividido. Mude se quiser.'}
+      </p>
+      <div className="grid">
+        {quais.map(([k, nome]) => {
+          const { c, m } = s.estresse[k];
+          const vai = partilha[k] ?? 0;
+          return (
+            <div key={k} className="attr">
+              <Desenho n={`it_${k}`} className="aicon" />
+              <span className="nm">{nome}</span>
+              <span className="fraco">
+                {c}/{m} → {curando ? c - vai : c + vai}/{m}
+              </span>
+              <Conta
+                l={nome}
+                v={vai}
+                max={Math.min(vai + resta, curando ? c : m - c)}
+                on={(valor) => setPartilha({ ...partilha, [k]: valor })}
+              />
+            </div>
+          );
+        })}
+      </div>
+    </Janela>
+  );
+}
+
+/** Cura em si, repartindo, ou só gasta quando é em outra pessoa. */
+export function useCura() {
+  const { s } = useFicha();
+  const { open } = usePalco();
+  const acao = useAcao();
+  return ({
+    t,
+    pe,
+    pa,
+    gasta,
+    alimento,
+    naProtese,
+    soEmMim,
+  }: {
+    t: string;
+    pe: number;
+    pa: number;
+    /** O que a ficha gasta: o uso, o item. */
+    gasta: (antes: Ficha) => Ficha;
+    alimento?: boolean;
+    naProtese?: boolean;
+    soEmMim?: boolean;
+  }) => {
+    const emMim = quantoCura(s, pe, alimento);
+    const reparte = (
+      <Reparte
+        t={t}
+        pe={emMim}
+        modo="cura"
+        {...(naProtese ? { naProtese } : {})}
+        {...(emMim < pe ? { texto: 'A Fome corta a cura pela metade.' } : {})}
+        aplica={(vai) =>
+          acao('cura', pa, (antes) => {
+            const curada = cura(gasta(antes), vai);
+            return alimento ? semMazela(curada, 'fome') : curada;
+          })
+        }
+      />
+    );
+    open(
+      soEmMim ? (
+        reparte
+      ) : (
+        <Janela t={t}>
+          <p className="texto">Recupera {pe} PE. Em quem?</p>
+          <div className="linha">
+            <button className="tbtn forte" onClick={() => open(reparte)}>
+              Em mim
+            </button>
+            <EmOutra
+              pe={pe}
+              aplica={() =>
+                acao(
+                  'cura',
+                  pa,
+                  (antes) => {
+                    const depois = gasta(antes);
+                    return { ...depois, curado: (depois.curado ?? 0) + pe };
+                  },
+                  `Diga à mesa: recupera ${pe} PE`,
+                )
+              }
+            />
+          </div>
+        </Janela>
+      ),
+    );
+  };
+}
+function EmOutra({ pe, aplica }: { pe: number; aplica: () => void }) {
+  const { close } = usePalco();
+  return (
+    <button
+      className="tbtn"
+      title={`A outra Persona marca ${pe} PE a menos na ficha dela`}
+      onClick={() => {
+        aplica();
+        close();
+      }}
+    >
+      Em outra Persona
+    </button>
+  );
+}
+
+/** As opções de onde o PE cai: o corpo e o equipamento. */
+export function OpcoesDeDestino({ s }: { s: Ficha }) {
+  const { corpo, itens } = destinosDe(s);
+  return (
+    <>
+      <optgroup label="Corpo">
+        {corpo.map(({ k, curto, c, m }) => (
+          <option key={k} value={k}>
+            {curto} {c}/{m}
+          </option>
+        ))}
+      </optgroup>
+      {itens.length > 0 && (
+        <optgroup label="Equipamento">
+          {itens.map(({ k, nome, c, m }) => (
+            <option key={k} value={k}>
+              {nome} {c}/{m}
+            </option>
+          ))}
+        </optgroup>
+      )}
+    </>
+  );
+}
+
+/** Sofre dano: quanto, e em que parte do corpo ou equipamento. */
+function SofreDano() {
+  const { s, up } = useFicha();
+  const { close, toast } = usePalco();
+  const { corpo, itens } = destinosDe(s);
+  const [pe, setPe] = useState(1);
+  const guarda = escudoEmGuarda(s);
+  const [onde, setOnde] = useState<Destino>(guarda >= 0 ? `item:${guarda}` : 'torso');
+  const chega = peQueChega(s, pe);
+  const qual = [...corpo, ...itens].find(({ k }) => k === onde);
+  const passa = qual ? Math.max(0, qual.c + chega - qual.m) : 0;
+  return (
+    <Janela
+      t="Sofrer dano"
+      pe={
+        <>
+          <button className="tbtn" onClick={close}>
+            Cancelar
+          </button>
+          <button
+            className="tbtn forte"
+            disabled={!pe || !qual}
+            onClick={() => {
+              up('dano', (antes) => sofre(antes, onde, pe));
+              toast(`${qual?.nome}: ${chega} PE`);
+              close();
+            }}
+          >
+            Sofrer {chega} PE
+          </button>
+        </>
+      }
+    >
+      <div className="linha">
+        <Conta l="Quanto PE" v={pe} on={setPe} max={99}>
+          <Numero className="curtinho" aria-label="Quanto PE" v={pe} on={setPe} />
+        </Conta>
+        <button
+          className="espb largo"
+          onClick={() => {
+            const vivas = corpo.filter(({ c, m }) => c < m);
+            const sorteada = vivas[Math.floor(Math.random() * vivas.length)];
+            if (sorteada) setOnde(sorteada.k);
+          }}
+        >
+          Sortear a região
+        </button>
+      </div>
+      {[
+        { l: 'Corpo', quais: corpo },
+        { l: 'Equipamento carregado', quais: itens },
+      ].map(
+        ({ l, quais }) =>
+          quais.length > 0 && (
+            <div key={l} role="group" aria-label={l}>
+              <div className="sub">{l}</div>
+              <div className="alvos">
+                {quais.map(({ k, nome, c, m }) => (
+                  <button
+                    key={k}
+                    className={`alvo${onde === k ? ' on' : ''}`}
+                    aria-pressed={onde === k}
+                    onClick={() => setOnde(k)}
+                  >
+                    <b>{nome}</b>
+                    <span>
+                      {c}/{m}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ),
+      )}
+      {s.maz.carnefraca && <p className="texto warn">Carne Fraca: o dano dobra, e ela acaba.</p>}
+      {passa > 0 && (
+        <p className="texto warn">
+          Passa {passa} do limite dessa parte. O que sobra não entra: ponha em outra.
+        </p>
+      )}
+    </Janela>
+  );
+}
+
+/** Sofrer, curar com Coragem, cair e voltar. */
+export function BotoesDoCorpo() {
+  const { s, c, up } = useFicha();
+  const { open, toast } = usePalco();
+  const curar = useCura();
+  const cheio = c.pe >= c.total && c.total > 0;
+  const caiu = s.foa > 0 && !!s.maz.semreacao && !!s.maz.nochao;
+  return (
+    <div className="z linha botoesDoCorpo">
+      <button className="tbtn forte" onClick={() => open(<SofreDano />)}>
+        Sofrer dano
+      </button>
+      <button
+        className="tbtn"
+        disabled={!c.coragem || !c.pe}
+        title={`Gasta 1 Coragem e recupera ${c.folego} PE`}
+        onClick={() =>
+          curar({
+            t: 'Recuperar com Coragem',
+            pe: c.folego,
+            pa: 0,
+            gasta: (antes) => comCoragem(antes, -1),
+            soEmMim: true,
+          })
+        }
+      >
+        1 Coragem: curar {c.folego}
+      </button>
+      {cheio && !caiu && s.foa < 3 && (
+        <button
+          className="tbtn"
+          onClick={() => {
+            up('foa', foraDeAcao);
+            toast('Fora de Ação: No Chão e Sem Reação. Role um Fardo.');
+          }}
+        >
+          Cair Fora de Ação
+        </button>
+      )}
+      {caiu && s.foa < 3 && (
+        <button
+          className="tbtn"
+          onClick={() =>
+            open(
+              <Reparte
+                t="Voltar a si"
+                pe={curaDaVolta(s)}
+                modo="cura"
+                texto={`Recupera ${curaDaVolta(s)} PE e levanta.`}
+                aplica={(vai) => up('foa', (antes) => volta(antes, vai))}
+              />,
+            )
+          }
+        >
+          Voltar a si
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Combate ligado ou não, o próximo turno, e o que recomeça. */
+export function Turno() {
+  const { s, up } = useFicha();
+  const { open, toast } = usePalco();
+  const pe = peDoTurno(s);
+  const passa = () => {
+    const avisa = () => toast('Turno novo');
+    if (!pe) {
+      up('turno', proximoTurno);
+      avisa();
+      return;
+    }
+    const porque = [
+      feridasDe(s) > 0 && `Ferida ${feridasDe(s) * 3}`,
+      s.maz.pegandofogo && 'Pegando Fogo 2',
+    ].filter(Boolean);
+    open(
+      <Reparte
+        t="Fim do turno"
+        pe={pe}
+        modo="dano"
+        texto={`${porque.join(' + ')}.`}
+        aplica={(vai) => {
+          up('turno', (antes) => proximoTurno(sofreEm(antes, vai)));
+          avisa();
+        }}
+      />,
+    );
+  };
+  return (
+    <div className="z usos turno" role="group" aria-label="Turno e descanso">
+      <button
+        className={`espb largo${s.tensao ? ' on' : ''}`}
+        aria-pressed={!!s.tensao}
+        title="Em Combate ou Tensão, cada ação gasta PA"
+        onClick={() => up('tensao', (antes) => ({ ...antes, tensao: !antes.tensao }))}
+      >
+        {s.tensao ? 'Em combate' : 'Fora de combate'}
+      </button>
+      {s.tensao && (
+        <button className="espb largo forte" onClick={passa}>
+          Próximo turno{pe ? ` (${pe} PE)` : ''}
+        </button>
+      )}
+      {PERIODOS.map((periodo) => (
+        <button
+          key={periodo}
+          className="espb largo"
+          title={`Devolve os usos por ${periodo}`}
+          onClick={() => {
+            up('usos', (antes) => comecaOutra(antes, periodo));
+            toast(`Usos por ${periodo} de volta`);
+          }}
+        >
+          {periodo === 'Descanso' ? 'Descansar' : `Nova ${periodo}`}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Escolhe a Mazela que sai. */
+export function TiraMazela({ t, pa }: { t: string; pa: number }) {
+  const { s } = useFicha();
+  const { close } = usePalco();
+  const acao = useAcao();
+  const tem = MAZELAS.filter(({ k }) => s.maz[k] && k !== 'noescuro');
+  return (
+    <Janela t={t}>
+      <p className="texto">
+        {tem.length ? 'Qual Mazela sai?' : 'Você não tem Mazela que isso tire.'}
+      </p>
+      <div className="linha">
+        {tem.map(({ k, n }) => (
+          <button
+            key={k}
+            className="tbtn"
+            onClick={() => {
+              acao('mazela', pa, (antes) => semMazela(antes, k), `${n} saiu`);
+              close();
+            }}
+          >
+            {n}
+          </button>
+        ))}
+        <button
+          className="tbtn"
+          onClick={() => {
+            acao('mazela', pa, (antes) => antes, 'Diga à mesa qual Mazela saiu');
+            close();
+          }}
+        >
+          De outra Persona
+        </button>
+      </div>
+    </Janela>
+  );
+}
+
+/** Os PA das que só dizem o custo no texto. */
+const PA_DO_TEXTO: Record<string, number> = {
+  'Abrir Feridas': 2,
+  'Dar uma Mãozinha': 1,
+  'Repertório de Conhecimento': 1,
+  'Recuperar os Ânimos': 1,
+};
+/** Acontecem sozinhas na hora de rolar. */
+const SOZINHAS = ['Voracidade'];
+
+/** Usa a Habilidade: gasta PA e o uso, e faz o que dá para fazer na ficha. */
+export function UsarHabilidade({ n }: { n: string }) {
+  const { s, c, up } = useFicha();
+  const { open } = usePalco();
+  const { solta } = useRolagem();
+  const acao = useAcao();
+  const curar = useCura();
+  const nome = n.replace(/\s*\(.*$/, '');
+  const pa = Number(/\((\d)PA\)/.exec(n)?.[1] ?? PA_DO_TEXTO[nome] ?? 0);
+  const uso = usosDe(s, c, n);
+  if ((!pa && !uso) || SOZINHAS.includes(nome)) return null;
+  const gasta = (antes: Ficha): Ficha =>
+    uso ? comUsos(antes, uso.chave, (antes.usos?.[uso.chave] ?? 0) + 1) : antes;
+  const soGasta = () => acao('usos', pa, gasta, nome);
+  const curado = s.curado ?? 0;
+  const faz: Record<string, () => unknown> = {
+    'Ajudar os Necessitados': () =>
+      curar({ t: nome, pe: metade(s.mente), pa, gasta, naProtese: true }),
+    'Última Esperança': () => curar({ t: nome, pe: s.mente, pa, gasta, soEmMim: true }),
+    Bálsamo: () => open(<TiraMazela t={nome} pa={pa} />),
+    'Lamber Feridas': () =>
+      acao(
+        'usos',
+        pa,
+        (antes) => comPe(gasta(antes), 'companhia', -quantoCura(antes, metade(antes.determinacao))),
+        `Companhia: −${metade(s.determinacao)} PE`,
+      ),
+    'Abrir Feridas': () => soGasta() && solta('Dano a mais, Abrir Feridas', String(curado)),
+    'Dar uma Mãozinha': () => {
+      open(
+        <Reparte
+          t={nome}
+          pe={2}
+          modo="dano"
+          texto="Sofra 2 PE para ajudar."
+          aplica={(vai) =>
+            acao('usos', pa, (antes) => sofreEm(gasta(antes), vai)) &&
+            solta('Mãozinha: com 5 ou 6 vira sucesso', '1d6')
+          }
+        />,
+      );
+    },
+    'Repertório de Conhecimento': () =>
+      acao('usos', pa, gasta, `+${metade(s.mente)} num dado já rolado`),
+  };
+  const acabou = !!uso && uso.gastos >= uso.total;
+  return (
+    <div className="usos">
+      <button
+        className="espb largo forte"
+        disabled={acabou || (nome === 'Abrir Feridas' && !curado)}
+        aria-label={`Usar: ${nome}`}
+        onClick={() => (faz[nome] ?? soGasta)()}
+      >
+        Usar{pa ? ` (${custoEmPa(s, pa)} PA)` : ''}
+      </button>
+      {nome === 'Abrir Feridas' && (
+        <span className="fraco">
+          Curou {curado} PE de outros nesta Cena
+          {curado > 0 && (
+            <>
+              {' '}
+              <button
+                className="espb largo"
+                onClick={() => up('usos', ({ curado: _, ...antes }) => antes)}
+              >
+                Zerar
+              </button>
+            </>
+          )}
+        </span>
+      )}
+    </div>
+  );
+}

@@ -1,8 +1,8 @@
 import { useState } from 'react';
+import { comMazelas, feridasDe, imuneA } from './automacao';
 import { dado } from './dados';
-import { temHabilidade } from './regras';
 import { FARDOS, MAZELAS, MENOS_REGIOES, PROTESE } from './textos';
-import { Area, Desenho, useFicha } from './ui';
+import { Area, Conta, Desenho, useFicha } from './ui';
 
 export function Mazelas() {
   const { s, up } = useFicha();
@@ -53,7 +53,7 @@ export function Mazelas() {
       </div>
       <div className="sub">Mazelas</div>
       {MAZELAS.map(({ k, n, x }) => {
-        const imune = temHabilidade(s, `Cão Velho: ${n}`);
+        const imune = imuneA(s, k);
         return (
           <div key={k} className={`mzrow${s.maz[k] ? ' on' : ''}`}>
             <button
@@ -61,7 +61,15 @@ export function Mazelas() {
               role="checkbox"
               aria-checked={!!s.maz[k]}
               disabled={imune && !s.maz[k]}
-              onClick={() => marca('maz', k)}
+              onClick={() =>
+                s.maz[k]
+                  ? up('maz', ({ feridas: _, ...antes }) => ({
+                      ...antes,
+                      ...(k !== 'ferida' && _ ? { feridas: _ } : {}),
+                      maz: { ...antes.maz, [k]: false },
+                    }))
+                  : up('maz', (antes) => comMazelas(antes, [k]))
+              }
             >
               <Desenho n={`maz_${k}`} className="mzic" />
               <span className="ck" />
@@ -70,6 +78,14 @@ export function Mazelas() {
                 {imune && <span className="badge"> · imune</span>}
               </span>
             </button>
+            {k === 'ferida' && s.maz[k] && (
+              <Conta
+                l="Quantas Feridas"
+                v={feridasDe(s)}
+                min={1}
+                on={(feridas) => up('maz', (antes) => ({ ...antes, feridas }))}
+              />
+            )}
             <div className="mzdesc">{x}</div>
           </div>
         );

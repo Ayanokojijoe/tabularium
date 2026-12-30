@@ -17,23 +17,34 @@ import {
   passaVez,
   vaiPara,
 } from './cena';
+import {
+  acabaTurnoSozinho,
+  alivia as aliviaPe,
+  comecaTurno,
+  comMazelas,
+  custoEmPa,
+  peDoTurno,
+  semMazela,
+  sofre as sofrePe,
+} from './automacao';
 import { confirma } from './Confirmacao';
 import {
   AcoesDaAmeaca,
   ArmasDaPersona,
   ImagemDoPalco,
-  PA_DO_ATAQUE,
   Recebe,
   type Golpe,
   type Sofrido,
 } from './Golpes';
 import type { MudaFicha, MudaMesa } from './Mestre';
 import { CENARIOS, Palco, Passos } from './Palco';
-import { comPe, novoId, partesDe } from './regras';
+import { atira } from './itens';
+import { comDanoFeito, novoId, PA_DO_ATAQUE } from './regras';
 import { useRolagem } from './Rolagem';
 import { MAZELAS } from './textos';
-import type { DaMesa, Ficha, Figurante, Mesa, NaCena, Parte } from './tipos';
+import type { DaMesa, Destino, Ficha, Figurante, Mesa, NaCena } from './tipos';
 import { Dobra, Numero, Texto, usePalco } from './ui';
+import { OpcoesDeDestino } from './Vida';
 
 const ORDENS = [
   ['fila', 'Fila'],
@@ -110,8 +121,18 @@ export function Cena({
     set(() => nova);
     const daVez = ordemDaMesa(nova)[nova.vez];
     const f = daVez && donaDe(daVez);
-    if (f && daVez.ficha && f.pa.c !== f.pa.m) {
-      mudaDona(daVez.ficha, { ...f, pa: { c: f.pa.m, m: f.pa.m } });
+    const antes = m.rod ? ordemDaMesa(m)[m.vez] : undefined;
+    const fim = antes && donaDe(antes);
+    const acabou = fim && acabaTurnoSozinho(fim);
+    if (fim && peDoTurno(fim)) {
+      toast(`${antes.n}: ${peDoTurno(fim)} PE das Mazelas no fim do turno`);
+    }
+    if (f && daVez.ficha) {
+      const mesma = antes?.ficha === daVez.ficha && acabou;
+      mudaDona(daVez.ficha, comecaTurno(mesma || f));
+    }
+    if (acabou && acabou !== fim && antes.ficha && antes.ficha !== daVez?.ficha) {
+      mudaDona(antes.ficha, acabou);
     }
     setSel(daVez?.id ?? '');
     setGolpe(null);
@@ -124,6 +145,9 @@ export function Cena({
     const alvo = mesa.ps.find(({ id }) => id === para);
     if (!alvo) return;
     const pe = prot && alvo.prot <= prot ? solta(`Dano, ${qual.n}`, qual.d) : 0;
+    const quem = mesa.ps.find(({ id }) => id === qual.de);
+    const atacante = quem && dona(quem);
+    if (pe && quem?.ficha && atacante) mudaDona(quem.ficha, comDanoFeito(atacante, true));
     if (dona(alvo)) {
       set((antes) => golpeia(antes, para, { prot, pe: 0, de: qual.de }));
       if (pe) setCaiu({ golpe: qual, para, pe });
@@ -145,7 +169,10 @@ export function Cena({
     }
     if (!de?.ficha || !f) return;
     const { ficha } = de;
-    mudaPa(de, -PA_DO_ATAQUE);
+    const { item } = golpe;
+    const gasto = custoEmPa(f, PA_DO_ATAQUE);
+    const atirou = item === undefined ? f : atira(f, item);
+    mudaDona(ficha, { ...atirou, pa: { ...f.pa, c: Math.max(0, f.pa.c - gasto) } });
     combate(
       golpe.risco.regioes,
       golpe.risco.esp,
@@ -167,8 +194,7 @@ export function Cena({
     const f = alvo && donaDe(alvo);
     if (qual.acao?.t === 'Ação' && de) mudaPa(de, -PA_DO_ATAQUE);
     if (alvo && f && alvo.ficha && (pe || mazelas.length)) {
-      const maz = { ...f.maz, ...Object.fromEntries(mazelas.map((k) => [k, true])) };
-      mudaDona(alvo.ficha, comPe({ ...f, maz }, regiao, pe));
+      mudaDona(alvo.ficha, comMazelas(sofrePe(f, regiao, pe), mazelas));
     }
     set((antes) => {
       const lance = comLance(antes, {
@@ -590,9 +616,10 @@ function Medidor({
   mudaFicha: (ficha: Ficha) => void;
 }) {
   const [quanto, setQuanto] = useState(0);
-  const [regiao, setRegiao] = useState<Parte>('torso');
+  const [regiao, setRegiao] = useState<Destino>('torso');
   const aplica = (pe: number) => {
-    if (f) mudaFicha(comPe(f, regiao, pe));
+    if (f && pe > 0) mudaFicha(sofrePe(f, regiao, pe));
+    else if (f) mudaFicha(aliviaPe(f, regiao, -pe));
     else muda({ pe: Math.max(0, Math.min(p.lim, p.pe + pe)) });
     setQuanto(0);
   };
@@ -642,13 +669,9 @@ function Medidor({
             className="curto"
             aria-label={`Região de ${p.n}`}
             value={regiao}
-            onChange={(evento) => setRegiao(evento.target.value as Parte)}
+            onChange={(evento) => setRegiao(evento.target.value as Destino)}
           >
-            {partesDe(f).map(({ k, curto, c, m }) => (
-              <option key={k} value={k}>
-                {curto} {c}/{m}
-              </option>
-            ))}
+            <OpcoesDeDestino s={f} />
           </select>
         )}
         <button className="espb largo forte" disabled={!quanto} onClick={() => aplica(quanto)}>
@@ -669,7 +692,7 @@ function Medidor({
           value=""
           onChange={(evento) => {
             const { value } = evento.target;
-            if (f) mudaFicha({ ...f, maz: { ...f.maz, [value]: true } });
+            if (f) mudaFicha(comMazelas(f, [value]));
             else {
               const nome = MAZELAS.find(({ k }) => k === value)?.n ?? value;
               if (!p.maz.includes(nome)) muda({ maz: [...p.maz, nome] });
@@ -691,7 +714,7 @@ function Medidor({
             aria-label={`Tirar ${nome} de ${p.n}`}
             onClick={() => {
               const chave = MAZELAS.find(({ n }) => n === nome)?.k ?? '';
-              if (f) mudaFicha({ ...f, maz: { ...f.maz, [chave]: false } });
+              if (f) mudaFicha(semMazela(f, chave));
               else muda({ maz: p.maz.filter((cada) => cada !== nome) });
             }}
           >

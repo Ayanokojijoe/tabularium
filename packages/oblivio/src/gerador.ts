@@ -150,7 +150,6 @@ export function geraPersona(
           ? [{ n, e }]
           : [],
     ),
-    protbonus: Number(/Prot \+(\d)/.exec(veste.st)?.[1] ?? 0),
     inv: [{ ...doCatalogo(arma), eq: true }, { ...doCatalogo(veste), eq: true }, ...leva],
     descricao: `Tem ${um(APARENCIAS, sorte)}. Mania: ${um(MANIAS, sorte)}. Segredo: ${um(SEGREDOS, sorte)}.`,
   };

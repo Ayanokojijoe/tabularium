@@ -3,6 +3,8 @@ export type Regiao = 'torso' | 'bdir' | 'besq' | 'pdir' | 'pesq';
 export type Membro = Exclude<Regiao, 'torso'>;
 /** Onde a Persona sofre PE: uma região, ou o equipamento que virou uma. */
 export type Parte = Regiao | 'amparo' | 'companhia';
+/** Onde o PE cai: numa parte do corpo ou no equipamento carregado, pelo lugar na mochila. */
+export type Destino = Parte | `item:${number}`;
 /** `fuga` é a Prontidão. */
 export type Atributo = 'carne' | 'forca' | 'fuga' | 'determinacao' | 'mente';
 export type Zona = 'reduzida' | 'normal' | 'aumentada';
@@ -64,6 +66,20 @@ export interface Item {
   em?: Membro;
   /** Virou uma região do corpo. */
   amparo?: boolean;
+  /** O nome no catálogo, para quando a pessoa muda o nome ou a foto. */
+  cat?: string;
+  /** Usos gastos do consumível, ou ataques desde a última recarga. */
+  u?: number;
+  /** Quantos iguais há na pilha. */
+  q?: number;
+  /** As modificações, pelo nome. */
+  mods?: string[];
+  /** Rodadas de luz que restam. */
+  ac?: number;
+  /** Escudo em Prontidão: dobra a Proteção até o próximo turno. */
+  gu?: boolean;
+  /** Falhas Extremas da prótese. */
+  fe?: number;
 }
 export interface Estresse {
   c: number;
@@ -112,6 +128,14 @@ export interface Ficha {
   habil: { n: string; e: string }[];
   /** O que foi escolhido numa Habilidade marcada, pelo nome dela. */
   quais?: Record<string, string>;
+  /** A Proteção do equipamento já entra na conta sozinha. */
+  equipa?: boolean;
+  /** Combate ou tensão: as ações gastam PA. */
+  tensao?: boolean;
+  /** O PE que curou dos outros nesta Cena. */
+  curado?: number;
+  /** Quantas Feridas, se mais de uma. */
+  feridas?: number;
   /** Os usos já gastos de cada Habilidade. */
   usos?: Record<string, number>;
   /** A criatura de Quem Comanda. */

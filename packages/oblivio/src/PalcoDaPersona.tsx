@@ -1,14 +1,10 @@
 /* O palco na folha de quem joga: a cena que Quem Narra mostra, e a vez dele. */
 import { useState } from 'react';
-import {
-  ArmasDaPersona,
-  faltaPa,
-  ImagemDoPalco,
-  PA_DE_MOVER,
-  PA_DO_ATAQUE,
-  type Golpe,
-} from './Golpes';
+import { ArmasDaPersona, faltaPa, ImagemDoPalco, PA_DE_MOVER, type Golpe } from './Golpes';
+import { custoEmPa } from './automacao';
+import { atira } from './itens';
 import { Palco, Passos } from './Palco';
+import { comDanoFeito, PA_DO_ATAQUE } from './regras';
 import type { PalcoDaFicha } from './ponte';
 import { useRolagem } from './Rolagem';
 import type { Figurante } from './tipos';
@@ -28,8 +24,9 @@ export function PalcoDaPersona({ palco }: { palco: PalcoDaFicha }) {
   const gasta = (quanto: number) =>
     up('pa', (antes) => ({
       ...antes,
-      pa: { ...antes.pa, c: Math.max(0, antes.pa.c - quanto) },
+      pa: { ...antes.pa, c: Math.max(0, antes.pa.c - custoEmPa(antes, quanto)) },
     }));
+  const dobrou = () => up('usos', (antes) => comDanoFeito(antes, true));
   const mira = (um: Figurante, perto: boolean) => {
     if (!golpe?.risco) return;
     if (um.ficha) {
@@ -43,6 +40,8 @@ export function PalcoDaPersona({ palco }: { palco: PalcoDaFicha }) {
     const { risco } = golpe;
     setGolpe(null);
     gasta(PA_DO_ATAQUE);
+    const { item } = golpe;
+    if (item !== undefined) up('pa', (antes) => atira(antes, item));
     combate(
       risco.regioes,
       risco.esp,
@@ -52,6 +51,7 @@ export function PalcoDaPersona({ palco }: { palco: PalcoDaFicha }) {
         acerta: (prot) => {
           if (!prot) return;
           const pe = um.aberto ? solta(`Dano, ${golpe.n}`, golpe.d) : 0;
+          if (pe) dobrou();
           joga({ t: 'ferir', para: um.id, prot, pe });
           setEspera(pe ? null : { golpe, para: um.id });
         },
@@ -60,7 +60,7 @@ export function PalcoDaPersona({ palco }: { palco: PalcoDaFicha }) {
   };
   const quebrado =
     espera && cena.quem.find(({ id, aberto, caiu }) => id === espera.para && aberto && !caiu);
-  const trava = faltaPa(s.pa.c, PA_DE_MOVER);
+  const trava = s.maz.semfolego ? 'Sem Fôlego: não pode se mover.' : faltaPa(s.pa.c, PA_DE_MOVER);
   return (
     <Palco
       cena={cena}
@@ -80,6 +80,7 @@ export function PalcoDaPersona({ palco }: { palco: PalcoDaFicha }) {
             className="tbtn forte"
             onClick={() => {
               const pe = solta(`Dano, ${espera.golpe.n}`, espera.golpe.d);
+              dobrou();
               joga({ t: 'ferir', para: quebrado.id, prot: 0, pe });
               setEspera(null);
             }}

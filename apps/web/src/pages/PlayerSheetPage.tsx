@@ -27,6 +27,8 @@ import { PathfinderSheet } from '@/components/sheet/pathfinder/lazy';
 import { PATHFINDER_TEMPLATE_ID } from '@/components/sheet/pathfinder/rules';
 import { ChamadoDeCthulhuSheet } from '@/components/sheet/chamado-de-cthulhu/lazy';
 import { CTHULHU_TEMPLATE_ID } from '@/components/sheet/chamado-de-cthulhu/template-id';
+import { DeltaVerdeSheet } from '@/components/sheet/delta-verde/lazy';
+import { DELTA_VERDE_TEMPLATE_ID } from '@/components/sheet/delta-verde/template-id';
 import { SacramentoSheet } from '@/components/sheet/sacramento/lazy';
 import { SACRAMENTO_TEMPLATE_ID } from '@/components/sheet/sacramento/template-id';
 import { SegundaOrdemSheet } from '@/components/sheet/segunda-ordem/lazy';
@@ -218,6 +220,7 @@ function PlayerSheet({
   const isSacramento = compiled.template.id === SACRAMENTO_TEMPLATE_ID;
   const isSegundaOrdem = compiled.template.id === SEGUNDA_ORDEM_TEMPLATE_ID;
   const isCthulhu = compiled.template.id === CTHULHU_TEMPLATE_ID;
+  const isDeltaVerde = compiled.template.id === DELTA_VERDE_TEMPLATE_ID;
   if (
     isMysterium ||
     isOnePiece ||
@@ -226,7 +229,8 @@ function PlayerSheet({
     isDnd ||
     isSacramento ||
     isSegundaOrdem ||
-    isCthulhu
+    isCthulhu ||
+    isDeltaVerde
   ) {
     const backLink = (
       <Button variant="ghost" size="icon" asChild>
@@ -242,7 +246,8 @@ function PlayerSheet({
           !isDnd &&
           !isSacramento &&
           !isSegundaOrdem &&
-          !isCthulhu && <BonusesButton editor={bonusEditor} />}
+          !isCthulhu &&
+          !isDeltaVerde && <BonusesButton editor={bonusEditor} />}
       </>
     );
     const rest = (
@@ -290,6 +295,8 @@ function PlayerSheet({
                 <SegundaOrdemSheet {...common} campaignId={campaignId} notes={notes} />
               ) : isCthulhu ? (
                 <ChamadoDeCthulhuSheet {...common} campaignId={campaignId} notes={notes} />
+              ) : isDeltaVerde ? (
+                <DeltaVerdeSheet {...common} campaignId={campaignId} notes={notes} />
               ) : isSacramento ? (
                 <SacramentoSheet {...common} campaignId={campaignId} notes={notes} />
               ) : isVacuo ? (

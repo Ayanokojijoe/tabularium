@@ -11,6 +11,7 @@ comunidade, cada pessoa decide instalar.
 | `masmorras-5e.json`       | D&D 5e, regras de 2014 (SRD 5.1)      | CC BY 4.0                                     |
 | `sacramento.json`         | Sacramento RPG (fã)                   | Conteúdo de fãs, não oficial                  |
 | `chamado-de-cthulhu.json` | Chamado de Cthulhu (fã)               | Política de Material de Fãs da Chaosium       |
+| `delta-verde.json`        | Delta Verde (fã)                      | Conteúdo de fãs, só para uso particular       |
 | `segunda-ordem.json`      | Segunda Ordem (fã)                    | Licença da Comunidade de Ordem Paranormal 1.0 |
 
 Regras da DPCGL seguidas: o nome "Daggerheart" não aparece no título, só como
@@ -48,6 +49,10 @@ Fãs da Chaosium](https://www.chaosium.com/fan-use-and-licensing-q-a/): aviso na
 e nenhum trecho dos livros, só resumos com palavras próprias. Os ícones são de game-icons.net (CC BY 3.0); os
 desenhos das barras e das características foram feitos com IA por quem criou a ficha. É outro sistema, com
 outro `id`, separado do `chamado-cthulhu-7e-fan`, que usa a ficha comum do app.
+
+O `delta-verde.json` é uma ficha de fãs para a mesa de quem a fez. **Não vai para o catálogo:** a política da editora para material de fã não permite publicar aplicativos nem material feito
+com IA. Por isso o nome é outro, e não há logo, arte nem trecho dos livros. Os desenhos das barras e dos
+atributos foram feitos com IA por quem criou a ficha; os ícones são de game-icons.net (CC BY 3.0).
 
 Os testes em `src/community.test.ts` passam cada arquivo pelas mesmas regras da publicação
 (`prepareSubmission`).

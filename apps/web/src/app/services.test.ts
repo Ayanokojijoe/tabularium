@@ -3,6 +3,7 @@ import type { SystemTemplate } from '@tabula/domain';
 import { TabulaDatabase } from '@tabula/storage';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import cthulhu from '../../../../packages/templates/community/chamado-de-cthulhu.json';
+import deltaVerde from '../../../../packages/templates/community/delta-verde.json';
 import segundaOrdem from '../../../../packages/templates/community/segunda-ordem.json';
 import { slugify } from './files';
 import { createServices, type Services } from './services';
@@ -261,6 +262,33 @@ describe('arquivo da ficha avulsa "Chamado de Cthulhu"', () => {
       pv: { current: 7, max: 12 },
     });
     const [kept] = await services.device.listKept('chamado-de-cthulhu:criado');
+    expect(kept?.[1]).toContain('Faroleiro');
+  });
+});
+
+describe('arquivo da ficha avulsa "Delta Verde"', () => {
+  it('cria uma ficha por agente, com os valores, e guarda as criações', async () => {
+    await services.files.installTemplate(deltaVerde as SystemTemplate);
+    const result = await services.files.import(
+      JSON.stringify({
+        app: 'dossie',
+        v: 1,
+        fichas: [
+          { sis: 'dossie', nome: 'Rute', prof: 'Faroleiro', a: { for: 10, con: 13 }, pv: 7 },
+          { sis: 'dossie', nome: 'Davi' },
+        ],
+        mesa: { pro: [{ n: 'Faroleiro', l: 3, sk: [['Alerta', 60]] }] },
+      }),
+    );
+    expect(result).toMatchObject({ ok: true, kind: 'sheet', total: 2 });
+    const sheets = await services.sheetRepository.list();
+    expect(sheets.find(({ name }) => name === 'Rute')?.values).toMatchObject({
+      con: 13,
+      profissao: 'Faroleiro',
+      alerta: 60,
+      pv: { current: 7, max: 12 },
+    });
+    const [kept] = await services.device.listKept('delta-verde:criado');
     expect(kept?.[1]).toContain('Faroleiro');
   });
 });

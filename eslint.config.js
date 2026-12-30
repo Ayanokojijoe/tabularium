@@ -35,7 +35,7 @@ export default tseslint.config(
   },
   {
     // As fichas de Oliver vieram prontas, no jeito de escrever dela: aqui valem só as regras de erro.
-    files: ['packages/{segunda-ordem,chamado-de-cthulhu}/**/*.{ts,tsx}'],
+    files: ['packages/{segunda-ordem,chamado-de-cthulhu,delta-verde}/**/*.{ts,tsx}'],
     languageOptions: { globals: globals.browser },
     rules: {
       '@typescript-eslint/no-non-null-assertion': 'off',

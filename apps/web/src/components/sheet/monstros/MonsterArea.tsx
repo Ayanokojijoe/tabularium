@@ -7,6 +7,8 @@ import { PATHFINDER_TEMPLATE_ID } from '../pathfinder/rules';
 import { vacuoMonsters } from '../vacuo/monster-system';
 import { ChamadoDeCthulhuTable } from '../chamado-de-cthulhu/lazy';
 import { CTHULHU_TEMPLATE_ID } from '../chamado-de-cthulhu/template-id';
+import { DeltaVerdeTable } from '../delta-verde/lazy';
+import { DELTA_VERDE_TEMPLATE_ID } from '../delta-verde/template-id';
 import { SacramentoMonsters } from '../sacramento/lazy';
 import { SACRAMENTO_TEMPLATE_ID } from '../sacramento/template-id';
 import { SegundaOrdemTable } from '../segunda-ordem/lazy';
@@ -27,6 +29,8 @@ export const MonsterArea = (props: Props) =>
     <SegundaOrdemTable {...props} />
   ) : props.campaign.templateRef.id === CTHULHU_TEMPLATE_ID ? (
     <ChamadoDeCthulhuTable {...props} />
+  ) : props.campaign.templateRef.id === DELTA_VERDE_TEMPLATE_ID ? (
+    <DeltaVerdeTable {...props} />
   ) : (
     <OwnMonsters {...props} />
   );

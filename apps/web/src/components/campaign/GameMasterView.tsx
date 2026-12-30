@@ -63,6 +63,8 @@ import { SacramentoBand, SacramentoDuel } from '../sheet/sacramento/lazy';
 import { SACRAMENTO_TEMPLATE_ID } from '../sheet/sacramento/template-id';
 import { ChamadoDeCthulhuTable } from '../sheet/chamado-de-cthulhu/lazy';
 import { CTHULHU_TEMPLATE_ID } from '../sheet/chamado-de-cthulhu/template-id';
+import { DeltaVerdeTable } from '../sheet/delta-verde/lazy';
+import { DELTA_VERDE_TEMPLATE_ID } from '../sheet/delta-verde/template-id';
 import { SegundaOrdemTable } from '../sheet/segunda-ordem/lazy';
 import { SEGUNDA_ORDEM_TEMPLATE_ID } from '../sheet/segunda-ordem/template-id';
 import { VACUO_TEMPLATE_ID } from '@/components/sheet/vacuo/rules';
@@ -107,8 +109,9 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
   const isSacramento = campaign.templateRef.id === SACRAMENTO_TEMPLATE_ID;
   const isSegundaOrdem = campaign.templateRef.id === SEGUNDA_ORDEM_TEMPLATE_ID;
   const isCthulhu = campaign.templateRef.id === CTHULHU_TEMPLATE_ID;
+  const isDeltaVerde = campaign.templateRef.id === DELTA_VERDE_TEMPLATE_ID;
   // Estes têm a mesa inteira do Mestre: criaturas, a cena e a ordem dela.
-  const ownTable = isSegundaOrdem || isCthulhu;
+  const ownTable = isSegundaOrdem || isCthulhu || isDeltaVerde;
   const hasMonsters =
     isSacramento ||
     ownTable ||
@@ -180,7 +183,7 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
               ? 'NPCs'
               : isCthulhu
                 ? 'Guardião'
-                : isSegundaOrdem
+                : ownTable
                   ? 'Mestre'
                   : 'Monstros',
             icon: isSacramento ? DramaIcon : ownTable ? BookOpenTextIcon : SkullIcon,
@@ -360,6 +363,8 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
               {creatures &&
                 (isCthulhu ? (
                   <ChamadoDeCthulhuTable campaign={campaign} />
+                ) : isDeltaVerde ? (
+                  <DeltaVerdeTable campaign={campaign} />
                 ) : (
                   <SegundaOrdemTable campaign={campaign} open="criaturas" />
                 ))}
@@ -419,12 +424,13 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
             {active && isSegundaOrdem && !wide && (
               <SegundaOrdemTable campaign={campaign} open="rodada" />
             )}
-            {/* A ordem é pela DES de cada um: a cena do Guardião no lugar da iniciativa rolada. */}
+            {/* A ordem é pela DES de cada um: a cena da mesa no lugar da iniciativa rolada. */}
             {active && isCthulhu && !wide && (
               <ChamadoDeCthulhuTable campaign={campaign} open="ce" />
             )}
+            {active && isDeltaVerde && !wide && <DeltaVerdeTable campaign={campaign} open="ce" />}
             {/* Um combate por ordem que já estava aberto continua à mão, para encerrar. */}
-            {active && !isCthulhu && (!isSegundaOrdem || inCombat) ? (
+            {active && !isCthulhu && !isDeltaVerde && (!isSegundaOrdem || inCombat) ? (
               <GameMasterInitiative
                 campaignId={campaign.id}
                 checkDice={template?.checkDice}

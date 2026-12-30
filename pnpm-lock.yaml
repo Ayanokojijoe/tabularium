@@ -310,6 +310,9 @@ importers:
       '@tabula/chamado-de-cthulhu':
         specifier: workspace:*
         version: link:../../packages/chamado-de-cthulhu
+      '@tabula/delta-verde':
+        specifier: workspace:*
+        version: link:../../packages/delta-verde
       '@tabula/domain':
         specifier: workspace:*
         version: link:../../packages/domain
@@ -480,6 +483,58 @@ importers:
         specifier: ^6.0.0
         version: 6.0.0
       '@fontsource/unifrakturcook':
+        specifier: ^6.0.0
+        version: 6.0.0
+    devDependencies:
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      react:
+        specifier: ^19.3.0
+        version: 19.3.0
+      react-dom:
+        specifier: ^19.3.0
+        version: 19.3.0(react@19.3.0)
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vite:
+        specifier: ^8.3.2
+        version: 8.3.2(@types/node@26.6.4)(jiti@2.7.0)(terser@5.51.2)
+      vitest:
+        specifier: ^5.0.3
+        version: 5.0.3(@types/node@26.6.4)(jsdom@30.1.1(@noble/hashes@2.4.0))(vite@8.3.2(@types/node@26.6.4)(jiti@2.7.0)(terser@5.51.2))
+
+  packages/delta-verde:
+    dependencies:
+      '@fontsource/abril-fatface':
+        specifier: ^6.0.0
+        version: 6.0.0
+      '@fontsource/atkinson-hyperlegible':
+        specifier: ^6.0.0
+        version: 6.0.0
+      '@fontsource/barlow-semi-condensed':
+        specifier: ^6.0.0
+        version: 6.0.1
+      '@fontsource/black-ops-one':
+        specifier: ^6.0.0
+        version: 6.0.1
+      '@fontsource/courier-prime':
+        specifier: ^6.0.0
+        version: 6.0.0
+      '@fontsource/im-fell-english-sc':
+        specifier: ^6.0.0
+        version: 6.0.0
+      '@fontsource/orbitron':
+        specifier: ^6.0.0
+        version: 6.0.0
+      '@fontsource/source-serif-4':
+        specifier: ^6.0.0
+        version: 6.0.2
+      '@fontsource/special-elite':
         specifier: ^6.0.0
         version: 6.0.0
     devDependencies:
@@ -1490,6 +1545,9 @@ packages:
 
   '@fontsource/cinzel@6.0.0':
     resolution: {integrity: sha512-YiiMP0y+paE2QgqhYfGMp9GYe9k1r4tk8IUnrlHURlxZkTNb2p55YbbwgpM2tTqAHMepcXtybSLISQK5MlJy4w==}
+
+  '@fontsource/courier-prime@6.0.0':
+    resolution: {integrity: sha512-XsQRKUyDvMLJbXp1El3ZxzwARaiViGvYIQeVVuacFrWVNzi0pHLAXynsFbKaPK0kzXC8LcyeUpDuJwBjYKAoFA==}
 
   '@fontsource/el-messiri@6.0.0':
     resolution: {integrity: sha512-/vz1m4Rg9FlQJmhR/2kUCmdb/ouO80IT7Ki2aF0ysX5rJxOZoI3FhgDQE9dyFLqshVI4J+zkOtTDoyOTYZq/Rw==}
@@ -6646,6 +6704,8 @@ snapshots:
   '@fontsource/cinzel@5.3.1': {}
 
   '@fontsource/cinzel@6.0.0': {}
+
+  '@fontsource/courier-prime@6.0.0': {}
 
   '@fontsource/el-messiri@6.0.0': {}
 

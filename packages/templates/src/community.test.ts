@@ -10,6 +10,7 @@ import {
 } from '@tabula/domain';
 import { describe, expect, it } from 'vitest';
 import cthulhu from '../community/chamado-de-cthulhu.json';
+import deltaVerde from '../community/delta-verde.json';
 import dualidade from '../community/dualidade.json';
 import masmorras from '../community/masmorras-5e.json';
 import pathfinder from '../community/pathfinder-2e.json';
@@ -19,6 +20,7 @@ import { BUILTIN_TEMPLATES, RETIRED_TEMPLATES } from './index';
 
 const COMMUNITY = [
   cthulhu,
+  deltaVerde,
   dualidade,
   masmorras,
   pathfinder,
@@ -350,5 +352,28 @@ describe('Chamado de Cthulhu (fã)', () => {
 
   it('tem outro id que o sistema de Chamado que já está na comunidade', () => {
     expect(template.id).not.toBe('chamado-cthulhu-7e-fan');
+  });
+});
+
+describe('Delta Verde (fã)', () => {
+  const template = deltaVerde as SystemTemplate;
+
+  it('diz que é de fã, só para uso particular, e dá o crédito dos ícones', () => {
+    expect(template.name).toBe('Delta Verde (fã)');
+    expect(template.description).toContain('não tem ligação com a editora');
+    expect(template.description).toContain('não publique nem cobre');
+    expect(template.description).toContain('CC BY 3.0');
+  });
+
+  it('testes em 1d100, com menos sendo melhor, e o bestiário só do Mestre', () => {
+    expect(template).toMatchObject({ checkDice: '1d100', lowerIsBetter: true });
+    expect(template.bestiaryForPlayers ?? false).toBe(false);
+    const creatures = template.bestiary ?? [];
+    expect(new Set(creatures.map(({ id }) => id)).size).toBe(creatures.length);
+    for (const { stats } of creatures) {
+      expect(stats.map(({ label }) => label)).toEqual(
+        expect.arrayContaining(template.creatureStats ?? []),
+      );
+    }
   });
 });

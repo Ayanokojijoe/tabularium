@@ -4,11 +4,12 @@ import { COR_DO_GRAU, GRAUS, TIPOS_DE_AMEACA } from './ameacas';
 import { CriadorDeAmeaca } from './Bestiario';
 import { geraAmeaca, geraPersona, NIVEIS_DE_PERSONA, type NivelDePersona } from './gerador';
 import ICONES from './icones';
+import { arteDoPapel } from './imagens';
 import { PAPEIS } from './papeis';
 import { ATRIBUTOS, contas, novoId } from './regras';
 import { CONHECIMENTOS } from './textos';
 import type { Ameaca, Ficha } from './tipos';
-import { Desenho, Figura, Janela, usePalco } from './ui';
+import { Figura, Janela, usePalco } from './ui';
 
 export function GeradorDeAmeaca({ cena }: { cena: (ameaca: Ameaca) => void }) {
   const { open, close, setHb, toast } = usePalco();
@@ -60,7 +61,7 @@ export function GeradorDeAmeaca({ cena }: { cena: (ameaca: Ameaca) => void }) {
         </>
       }
     >
-      <div className="linha" role="group" aria-label="Grau">
+      <div className="linha" role="group" aria-label="Nível">
         {[0, ...GRAUS].map((g) => (
           <button
             key={g}
@@ -69,7 +70,7 @@ export function GeradorDeAmeaca({ cena }: { cena: (ameaca: Ameaca) => void }) {
             style={g ? { color: COR_DO_GRAU[g - 1] } : undefined}
             onClick={() => gera(g, tipo)}
           >
-            {g ? `Grau ${g}` : 'Qualquer Grau'}
+            {g ? `Nível ${g}` : 'Qualquer Nível'}
           </button>
         ))}
       </div>
@@ -92,7 +93,7 @@ export function GeradorDeAmeaca({ cena }: { cena: (ameaca: Ameaca) => void }) {
         <div>
           <b className="tit">{b.n}</b>
           <p className="grau">
-            Grau {b.g} · {b.tp}
+            Nível {b.g} · {b.tp}
           </p>
           <p className="texto">{b.x}</p>
           <p className="texto">
@@ -196,7 +197,7 @@ export function GeradorDePersona({
       </div>
       <div className="gerado" style={{ '--gc': c.papel.cor } as React.CSSProperties}>
         <span className="foto">
-          <Desenho n={c.papel.img} />
+          <img src={arteDoPapel(f.papel)} alt="" />
         </span>
         <div>
           <b className="tit">{f.nome}</b>

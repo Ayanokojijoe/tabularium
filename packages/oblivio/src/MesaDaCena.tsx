@@ -5,7 +5,6 @@ import { FichaDaAmeaca } from './Bestiario';
 import {
   comFicha,
   comLance,
-  daFicha,
   dePe,
   golpeia,
   ladoDe,
@@ -16,6 +15,7 @@ import {
   ordemDaMesa,
   passaVez,
   vaiPara,
+  type Onde,
 } from './cena';
 import {
   acabaTurnoSozinho,
@@ -37,19 +37,20 @@ import {
   type Sofrido,
 } from './Golpes';
 import type { MudaFicha, MudaMesa } from './Mestre';
-import { CENARIOS, Palco, Passos } from './Palco';
+import { cenario, CENARIOS, Palco, Passos } from './Palco';
+import { PorNoPalco, type Quais } from './PorNoPalco';
 import { atira } from './itens';
 import { comDanoFeito, novoId, PA_DO_ATAQUE } from './regras';
 import { useRolagem } from './Rolagem';
 import { MAZELAS } from './textos';
 import type { DaMesa, Destino, Ficha, Figurante, Mesa, NaCena } from './tipos';
-import { Dobra, Numero, Texto, usePalco } from './ui';
+import { Dobra, Janela, Numero, Texto, usePalco } from './ui';
 import { OpcoesDeDestino } from './Vida';
 
 const ORDENS = [
-  ['fila', 'Fila'],
-  ['pront', 'Prontidão'],
   ['vel', 'Velocidade'],
+  ['pront', 'Prontidão'],
+  ['fila', 'Fila à mão'],
 ] as const;
 
 export function Cena({
@@ -60,7 +61,6 @@ export function Cena({
   mostravel,
   ir,
   abre,
-  poe,
 }: {
   m: Mesa;
   set: MudaMesa;
@@ -70,7 +70,6 @@ export function Cena({
   ir: (aba: string) => void;
   /** Abre a folha de uma Persona guardada. */
   abre: (id: string) => void;
-  poe: (id: string, f: Ficha) => void;
 }) {
   const { open, hb, setHb, toast } = usePalco();
   const { combate, solta, fechaDados } = useRolagem();
@@ -111,12 +110,16 @@ export function Cena({
   };
   const ordem = ordemDaMesa(m).map((um) => comFicha(um, donaDe(um)));
   const cena = noPalco(m, todas, hb.am);
-  const modo = m.ini ?? 'fila';
+  const modo = m.ini ?? 'vel';
   const escolhido = ordem.find(({ id }) => id === sel) ?? ordem[m.vez];
   const figurante = cena.quem.find(({ id }) => id === escolhido?.id);
 
   const proximo = () => {
-    const nova = passaVez(m, (um) => dePe(comFicha(um, donaDe(um))));
+    const nova = passaVez(
+      m,
+      (um) => dePe(comFicha(um, donaDe(um))),
+      (um) => comFicha(um, donaDe(um)).protM,
+    );
     if (nova === m) return;
     set(() => nova);
     const daVez = ordemDaMesa(nova)[nova.vez];
@@ -186,7 +189,7 @@ export function Cena({
       { n: um.n, acerta: (prot) => acerta(golpe, um.id, prot) },
     );
   };
-  const sofre = ({ pe, regiao, mazelas }: Sofrido) => {
+  const sofre = ({ pe, regiao, mazelas, prot }: Sofrido) => {
     if (!caiu) return;
     const { golpe: qual, para } = caiu;
     const alvo = m.ps.find(({ id }) => id === para);
@@ -196,7 +199,15 @@ export function Cena({
     if (alvo && f && alvo.ficha && (pe || mazelas.length)) {
       mudaDona(alvo.ficha, comMazelas(sofrePe(f, regiao, pe), mazelas));
     }
-    set((antes) => {
+    set((atual) => {
+      const antes = prot
+        ? {
+            ...atual,
+            ps: atual.ps.map((um) =>
+              um.id === para ? { ...um, prot: Math.max(0, um.prot - prot) } : um,
+            ),
+          }
+        : atual;
       const lance = comLance(antes, {
         de: qual.de,
         para,
@@ -204,8 +215,10 @@ export function Cena({
           ? `${pe} PE`
           : mazelas.length
             ? (MAZELAS.find(({ k }) => k === mazelas[0])?.n ?? '')
-            : 'Errou',
-        t: pe || mazelas.length ? 'dano' : 'nada',
+            : prot
+              ? `−${prot} Prot.`
+              : 'Errou',
+        t: pe || mazelas.length ? 'dano' : prot ? 'protecao' : 'nada',
       });
       if (f || !alvo) return lance;
       const nomes = MAZELAS.filter(({ k }) => mazelas.includes(k)).map(({ n }) => n);
@@ -225,6 +238,16 @@ export function Cena({
     setCaiu(null);
   };
 
+  const poeNoPalco = (ini: Quais, onde?: Onde) =>
+    open(
+      <PorNoPalco
+        fichas={fichas}
+        naCena={m.ps.map(({ ficha }) => ficha)}
+        set={set}
+        ini={ini}
+        onde={onde}
+      />,
+    );
   const alvoDoGolpe = caiu && ordem.find(({ id }) => id === caiu.para);
   return (
     <div className="cena">
@@ -238,8 +261,28 @@ export function Cena({
         mira={golpe}
         aoMirar={mira}
         aoMover={(id, lugar, lado) => set((antes) => vaiPara(antes, id, lugar, lado))}
+        aoPor={(lugar, lado) => poeNoPalco(lado ? 'ameacas' : 'gente', { lugar, lado })}
         topo={
           <>
+            <button className="tbtn" onClick={() => poeNoPalco('gente')}>
+              + Personagem
+            </button>
+            <button className="tbtn" onClick={() => poeNoPalco('ameacas')}>
+              + Monstro
+            </button>
+            <button
+              className="tbtn"
+              onClick={() =>
+                open(
+                  <EscolheCenario
+                    fundo={m.fundo ?? ''}
+                    on={(fundo) => set((antes) => ({ ...antes, fundo }))}
+                  />,
+                )
+              }
+            >
+              Cenário
+            </button>
             <button className="tbtn forte" disabled={!m.ps.length} onClick={proximo}>
               {m.rod ? 'Próximo' : 'Começar'}
             </button>
@@ -247,7 +290,7 @@ export function Cena({
               <button
                 className={`tbtn${m.vis ? ' on' : ''}`}
                 aria-pressed={!!m.vis}
-                disabled={!m.ps.length}
+                title={m.vis ? 'Toque para esconder' : undefined}
                 onClick={() => set((antes) => ({ ...antes, vis: !antes.vis }))}
               >
                 {m.vis ? 'Jogadores veem o palco' : 'Mostrar aos jogadores'}
@@ -262,353 +305,378 @@ export function Cena({
             golpe={caiu.golpe}
             nome={alvoDoGolpe.n}
             f={donaDe(alvoDoGolpe)}
+            prot={alvoDoGolpe.prot}
             comeca={caiu.pe ?? 0}
             aplica={sofre}
             desiste={() => setCaiu(null)}
           />
         ) : escolhido && figurante ? (
-          <div className="ficante">
-            <div>
-              <div className="linha">
-                <b className="tit cresce">{escolhido.n}</b>
-                {escolhido.b && (
+          <>
+            {!golpe && (
+              <p className="passo" role="status">
+                {!m.rod
+                  ? 'Ponha todos nos lugares e toque em Começar.'
+                  : escolhido.id === cena.vez
+                    ? `Vez de ${escolhido.n}: escolha o que fazer e toque no alvo. No fim, Próximo.`
+                    : `Vendo ${escolhido.n}. A vez é de ${ordem[m.vez]?.n}.`}
+              </p>
+            )}
+            <div className="ficante">
+              <div>
+                <div className="linha">
+                  <b className="tit cresce">{escolhido.n}</b>
+                  {escolhido.b && (
+                    <button
+                      className="espb largo"
+                      onClick={() =>
+                        escolhido.b && open(<FichaDaAmeaca b={escolhido.b} p={escolhido} />)
+                      }
+                    >
+                      Ficha
+                    </button>
+                  )}
+                  {hb.fi.some(({ id }) => id === escolhido.ficha) && (
+                    <button
+                      className="espb largo"
+                      onClick={() => escolhido.ficha && abre(escolhido.ficha)}
+                    >
+                      Folha
+                    </button>
+                  )}
+                </div>
+                {donaDe(escolhido) ? (
+                  <ArmasDaPersona
+                    key={escolhido.id}
+                    id={escolhido.id}
+                    f={donaDe(escolhido)!}
+                    golpe={golpe}
+                    arma={arma}
+                  />
+                ) : escolhido.b ? (
+                  <AcoesDaAmeaca
+                    id={escolhido.id}
+                    b={escolhido.b}
+                    pe={escolhido.pe}
+                    golpe={golpe}
+                    arma={(novo) => {
+                      arma(novo);
+                      // Sem alvo no palco: só rola.
+                      if (novo && !figurante.lugar) toast('Está na reserva: ponha no palco antes.');
+                    }}
+                  />
+                ) : null}
+              </div>
+              <div>
+                <Medidor
+                  parte="pe"
+                  p={escolhido}
+                  f={donaDe(escolhido)}
+                  muda={(parte) => muda(escolhido.id, parte)}
+                  mudaPa={(quanto) => mudaPa(escolhido, quanto)}
+                  mudaFicha={(ficha) => escolhido.ficha && mudaDona(escolhido.ficha, ficha)}
+                />
+                <div className="linha">
+                  <Passos
+                    um={figurante}
+                    move={(lugar) => set((antes) => vaiPara(antes, escolhido.id, lugar))}
+                  />
+                  <ImagemDoPalco
+                    tem={cena.quem.find(({ id }) => id === escolhido.id)?.corpo}
+                    retrato={cena.quem.find(({ id }) => id === escolhido.id)?.foto}
+                    papel={donaDe(escolhido)?.papel}
+                    cor={cena.quem.find(({ id }) => id === escolhido.id)?.cor}
+                    on={(corpo) => {
+                      const f = donaDe(escolhido);
+                      if (f && escolhido.ficha) mudaDona(escolhido.ficha, { ...f, corpo });
+                      else muda(escolhido.id, { corpo });
+                    }}
+                  />
                   <button
                     className="espb largo"
                     onClick={() =>
-                      escolhido.b && open(<FichaDaAmeaca b={escolhido.b} p={escolhido} />)
+                      set((antes) =>
+                        mudaCena(antes, (ps) => ps.filter(({ id }) => id !== escolhido.id)),
+                      )
                     }
                   >
-                    Ficha
+                    Tirar da cena
                   </button>
-                )}
-                {hb.fi.some(({ id }) => id === escolhido.ficha) && (
-                  <button
-                    className="espb largo"
-                    onClick={() => escolhido.ficha && abre(escolhido.ficha)}
-                  >
-                    Folha
-                  </button>
-                )}
-              </div>
-              <Medidor
-                p={escolhido}
-                f={donaDe(escolhido)}
-                muda={(parte) => muda(escolhido.id, parte)}
-                mudaPa={(quanto) => mudaPa(escolhido, quanto)}
-                mudaFicha={(ficha) => escolhido.ficha && mudaDona(escolhido.ficha, ficha)}
-              />
-              <Texto
-                aria-label={`Anotação de ${escolhido.n}`}
-                placeholder="anotação"
-                v={escolhido.ob}
-                on={(ob) => muda(escolhido.id, { ob })}
-              />
-            </div>
-            <div>
-              {donaDe(escolhido) ? (
-                <ArmasDaPersona
-                  key={escolhido.id}
-                  id={escolhido.id}
-                  f={donaDe(escolhido)!}
-                  golpe={golpe}
-                  arma={arma}
-                />
-              ) : escolhido.b ? (
-                <AcoesDaAmeaca
-                  id={escolhido.id}
-                  b={escolhido.b}
-                  golpe={golpe}
-                  arma={(novo) => {
-                    arma(novo);
-                    // Sem alvo no palco: só rola.
-                    if (novo && !figurante.lugar) toast('Está na reserva: ponha no palco antes.');
-                  }}
-                />
-              ) : null}
-              <div className="sub">Lugar no palco</div>
-              <div className="linha">
-                <Passos
-                  um={figurante}
-                  move={(lugar) => set((antes) => vaiPara(antes, escolhido.id, lugar))}
-                />
-                {figurante.lugar > 0 && (
-                  <button
-                    className="espb largo"
-                    onClick={() => set((antes) => vaiPara(antes, escolhido.id, 0))}
-                  >
-                    Reserva
-                  </button>
-                )}
-                <button
-                  className="espb largo"
-                  onClick={() =>
-                    set((antes) => {
-                      const lado = ladoDe(escolhido) ? 0 : 1;
-                      const cheios = antes.ps.filter((um) => ladoDe(um) === lado);
-                      const livre =
-                        Array.from({ length: LUGARES }, (_, i) => i + 1).find(
-                          (lugar) => !cheios.some((um) => um.lugar === lugar),
-                        ) ?? 0;
-                      return vaiPara(antes, escolhido.id, livre, lado);
-                    })
-                  }
-                >
-                  Trocar de lado
-                </button>
-                <button
-                  className="espb largo"
-                  aria-pressed={!!escolhido.vira}
-                  onClick={() => muda(escolhido.id, { vira: !escolhido.vira })}
-                >
-                  Virar
-                </button>
-                <ImagemDoPalco
-                  tem={!!(donaDe(escolhido) ? donaDe(escolhido)?.corpo : escolhido.corpo)}
-                  on={(corpo) => {
-                    const f = donaDe(escolhido);
-                    if (f && escolhido.ficha) mudaDona(escolhido.ficha, { ...f, corpo });
-                    else muda(escolhido.id, { corpo });
-                  }}
-                />
+                </div>
+                <Dobra t="Mais opções" className="solta">
+                  <Medidor
+                    parte="mais"
+                    p={escolhido}
+                    f={donaDe(escolhido)}
+                    muda={(parte) => muda(escolhido.id, parte)}
+                    mudaPa={(quanto) => mudaPa(escolhido, quanto)}
+                    mudaFicha={(ficha) => escolhido.ficha && mudaDona(escolhido.ficha, ficha)}
+                  />
+                  <div className="linha">
+                    {figurante.lugar > 0 && (
+                      <button
+                        className="espb largo"
+                        onClick={() => set((antes) => vaiPara(antes, escolhido.id, 0))}
+                      >
+                        Reserva
+                      </button>
+                    )}
+                    <button
+                      className="espb largo"
+                      onClick={() =>
+                        set((antes) => {
+                          const lado = ladoDe(escolhido) ? 0 : 1;
+                          const cheios = antes.ps.filter((um) => ladoDe(um) === lado);
+                          const livre =
+                            Array.from({ length: LUGARES }, (_, i) => i + 1).find(
+                              (lugar) => !cheios.some((um) => um.lugar === lugar),
+                            ) ?? 0;
+                          return vaiPara(antes, escolhido.id, livre, lado);
+                        })
+                      }
+                    >
+                      Trocar de lado
+                    </button>
+                    <button
+                      className="espb largo"
+                      aria-pressed={!!escolhido.vira}
+                      onClick={() => muda(escolhido.id, { vira: !escolhido.vira })}
+                    >
+                      Virar
+                    </button>
+                  </div>
+                  <Texto
+                    aria-label={`Anotação de ${escolhido.n}`}
+                    placeholder="anotação"
+                    v={escolhido.ob}
+                    on={(ob) => muda(escolhido.id, { ob })}
+                  />
+                </Dobra>
               </div>
             </div>
-          </div>
+          </>
         ) : (
           <div className="linha">
-            <span>Ninguém na cena.</span>
+            <span>Ninguém na cena. Toque num + para pôr alguém.</span>
             <button className="tbtn" onClick={() => ir('am')}>
-              Escolher Ameaças
+              Ver todas as Ameaças
             </button>
           </div>
         )}
       </Palco>
-      <div className="cenagrade">
-        <div>
-          <div className="linha" role="group" aria-label="Ordem dos turnos">
-            <span className="fraco">Ordem por:</span>
-            {ORDENS.map(([chave, rotulo]) => (
-              <button
-                key={chave}
-                className={`espb largo${modo === chave ? ' on' : ''}`}
-                aria-pressed={modo === chave}
-                onClick={() => set((antes) => mudaCena(antes, (ps) => ps, chave))}
-              >
-                {rotulo}
-              </button>
-            ))}
-          </div>
-          {ordem.map((um, i) => (
-            <div
-              key={um.id}
-              className={`nacena linha${m.rod && i === m.vez ? ' vez' : ''}${dePe(um) ? '' : ' fora'}`}
-              role="group"
-              aria-label={um.n}
-            >
-              {modo === 'fila' ? (
-                <span className="setas">
-                  <button
-                    aria-label={`Subir ${um.n} na fila`}
-                    disabled={!i}
-                    onClick={() => set((antes) => moveNaFila(antes, um.id, -1))}
-                  >
-                    ▲
-                  </button>
-                  <button
-                    aria-label={`Descer ${um.n} na fila`}
-                    disabled={i === ordem.length - 1}
-                    onClick={() => set((antes) => moveNaFila(antes, um.id, 1))}
-                  >
-                    ▼
-                  </button>
-                </span>
-              ) : modo === 'pront' ? (
-                <Numero
-                  className="curtinho"
-                  title="Prontidão"
-                  aria-label={`Prontidão de ${um.n}`}
-                  v={um.pront}
-                  on={(pront) => muda(um.id, { pront })}
-                />
-              ) : (
-                <Numero
-                  className="curtinho"
-                  title="Velocidade"
-                  aria-label={`Velocidade de ${um.n}`}
-                  v={um.vel ?? 0}
-                  on={(vel) => muda(um.id, { vel })}
-                />
-              )}
-              <button
-                className="cresce nomeNaCena"
-                aria-pressed={um.id === escolhido?.id}
-                onClick={() => setSel(um.id)}
-              >
-                {um.n}
-              </button>
-              <span className="fraco">
-                Estresse {um.pe}/{um.lim}
-              </span>
-              <button
-                className="x"
-                aria-label={`Tirar ${um.n} da cena`}
-                onClick={() =>
-                  set((antes) => mudaCena(antes, (ps) => ps.filter(({ id }) => id !== um.id)))
-                }
-              >
-                ✕
-              </button>
-            </div>
-          ))}
-          {m.ps.length > 0 && (
-            <div className="linha">
-              {m.rod > 0 && (
-                <button
-                  className="espb largo"
-                  onClick={() => set((antes) => ({ ...antes, rod: 0, vez: 0 }))}
-                >
-                  Zerar as rodadas
-                </button>
-              )}
-              <button
-                className="espb largo perigo"
-                onClick={async () => {
-                  if (
-                    await confirma({
-                      title: 'Limpar a cena?',
-                      message: 'Tira todo mundo e zera as rodadas.',
-                      confirmLabel: 'Limpar',
-                      danger: true,
-                    })
-                  ) {
-                    set((antes) => ({ ...antes, ps: [], vez: 0, rod: 0, lance: undefined }));
-                  }
-                }}
-              >
-                Limpar a cena
-              </button>
-            </div>
-          )}
-        </div>
-        <div>
-          <div className="sub">Quem joga</div>
-          {fichas.length ? (
-            <div className="linha">
-              {fichas.map(({ id, f }) => {
-                const presente = m.ps.some(({ ficha }) => ficha === id);
-                return (
-                  <button
-                    key={id}
-                    className={`espb largo${presente ? ' on' : ''}`}
-                    disabled={presente}
-                    onClick={() => poe(id, f)}
-                  >
-                    {presente ? '' : '+ '}
-                    {f.nome || 'Sem nome'}
-                  </button>
-                );
-              })}
-              {fichas.some(({ id }) => !m.ps.some(({ ficha }) => ficha === id)) && (
-                <button
-                  className="espb largo forte"
-                  onClick={() =>
-                    set((antes) =>
-                      mudaCena(antes, (ps) => [
-                        ...ps,
-                        ...fichas
-                          .filter(({ id }) => !ps.some(({ ficha }) => ficha === id))
-                          .map(({ id, f }) => daFicha(id, f, novoId())),
-                      ]),
-                    )
-                  }
-                >
-                  Pôr todos
-                </button>
-              )}
-            </div>
-          ) : (
-            <p className="texto fraco">
-              Ninguém na mesa. Inicie a sessão: as Personas aparecem aqui quando eles entrarem.
-            </p>
-          )}
-          <div className="linha" style={{ marginTop: 10 }}>
-            <Texto
-              className="cresce"
-              aria-label="Outro nome"
-              placeholder="outro nome"
-              v={nome}
-              on={setNome}
-            />
-            <button
-              className="espb largo"
-              disabled={!nome.trim()}
-              onClick={() => {
-                set((antes) =>
-                  mudaCena(antes, (ps) => [
-                    ...ps,
-                    {
-                      id: novoId(),
-                      n: nome.trim(),
-                      pe: 0,
-                      lim: 10,
-                      prot: 0,
-                      protM: 0,
-                      pa: 5,
-                      paM: 5,
-                      pront: 0,
-                      maz: [],
-                      ob: '',
-                    },
-                  ]),
-                );
-                setNome('');
-              }}
-            >
-              Pôr
-            </button>
-          </div>
-          <Dobra t="Cenário do palco" className="solta">
-            <div className="linha">
-              {CENARIOS.map(([chave, rotulo]) => (
+      <Dobra t="Ordem dos turnos" className="solta">
+        <div className="cenagrade">
+          <div>
+            <div className="linha" role="group" aria-label="Ordem dos turnos">
+              <span className="fraco">Ordem por:</span>
+              {ORDENS.map(([chave, rotulo]) => (
                 <button
                   key={chave}
-                  className={`espb largo${(m.fundo ?? '') === chave ? ' on' : ''}`}
-                  aria-pressed={(m.fundo ?? '') === chave}
-                  onClick={() => set((antes) => ({ ...antes, fundo: chave }))}
+                  className={`espb largo${modo === chave ? ' on' : ''}`}
+                  aria-pressed={modo === chave}
+                  onClick={() => set((antes) => mudaCena(antes, (ps) => ps, chave))}
                 >
                   {rotulo}
                 </button>
               ))}
-              <button
-                className={`espb largo${m.fundo?.startsWith('data:') ? ' on' : ''}`}
-                onClick={async () => {
-                  const foto = await escolheArquivo('image/*');
-                  if (!foto) return;
-                  try {
-                    const fundo = await leFundo(foto);
-                    set((antes) => ({ ...antes, fundo }));
-                  } catch (erro) {
-                    toast(porque(erro));
+            </div>
+            {ordem.map((um, i) => (
+              <div
+                key={um.id}
+                className={`nacena linha${m.rod && i === m.vez ? ' vez' : ''}${dePe(um) ? '' : ' fora'}`}
+                role="group"
+                aria-label={um.n}
+              >
+                {modo === 'fila' ? (
+                  <span className="setas">
+                    <button
+                      aria-label={`Subir ${um.n} na fila`}
+                      disabled={!i}
+                      onClick={() => set((antes) => moveNaFila(antes, um.id, -1))}
+                    >
+                      ▲
+                    </button>
+                    <button
+                      aria-label={`Descer ${um.n} na fila`}
+                      disabled={i === ordem.length - 1}
+                      onClick={() => set((antes) => moveNaFila(antes, um.id, 1))}
+                    >
+                      ▼
+                    </button>
+                  </span>
+                ) : modo === 'pront' ? (
+                  <Numero
+                    className="curtinho"
+                    title="Prontidão"
+                    aria-label={`Prontidão de ${um.n}`}
+                    v={um.pront}
+                    on={(pront) => muda(um.id, { pront })}
+                  />
+                ) : (
+                  <Numero
+                    className="curtinho"
+                    title="Velocidade"
+                    aria-label={`Velocidade de ${um.n}`}
+                    v={um.vel ?? 0}
+                    on={(vel) => muda(um.id, { vel })}
+                  />
+                )}
+                <button
+                  className="cresce nomeNaCena"
+                  aria-pressed={um.id === escolhido?.id}
+                  onClick={() => setSel(um.id)}
+                >
+                  {um.n}
+                </button>
+                <span className="fraco">
+                  Estresse {um.pe}/{um.lim}
+                </span>
+                <button
+                  className="x"
+                  aria-label={`Tirar ${um.n} da cena`}
+                  onClick={() =>
+                    set((antes) => mudaCena(antes, (ps) => ps.filter(({ id }) => id !== um.id)))
                   }
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+            {m.ps.length > 0 && (
+              <div className="linha">
+                {m.rod > 0 && (
+                  <button
+                    className="espb largo"
+                    onClick={() => set((antes) => ({ ...antes, rod: 0, vez: 0 }))}
+                  >
+                    Zerar as rodadas
+                  </button>
+                )}
+                <button
+                  className="espb largo perigo"
+                  onClick={async () => {
+                    if (
+                      await confirma({
+                        title: 'Limpar a cena?',
+                        message: 'Tira todo mundo e zera as rodadas.',
+                        confirmLabel: 'Limpar',
+                        danger: true,
+                      })
+                    ) {
+                      set((antes) => ({ ...antes, ps: [], vez: 0, rod: 0, lance: undefined }));
+                    }
+                  }}
+                >
+                  Limpar a cena
+                </button>
+              </div>
+            )}
+          </div>
+          <div>
+            <div className="linha">
+              <Texto
+                className="cresce"
+                aria-label="Outro nome"
+                placeholder="alguém sem ficha"
+                v={nome}
+                on={setNome}
+              />
+              <button
+                className="espb largo"
+                disabled={!nome.trim()}
+                onClick={() => {
+                  set((antes) =>
+                    mudaCena(antes, (ps) => [
+                      ...ps,
+                      {
+                        id: novoId(),
+                        n: nome.trim(),
+                        pe: 0,
+                        lim: 10,
+                        prot: 0,
+                        protM: 0,
+                        pa: 5,
+                        paM: 5,
+                        pront: 0,
+                        maz: [],
+                        ob: '',
+                      },
+                    ]),
+                  );
+                  setNome('');
                 }}
               >
-                Minha foto
+                Pôr
               </button>
             </div>
-          </Dobra>
+          </div>
         </div>
-      </div>
+      </Dobra>
     </div>
+  );
+}
+
+/** O fundo do palco: um dos prontos, ou uma foto. */
+function EscolheCenario({ fundo, on }: { fundo: string; on: (fundo: string) => void }) {
+  const { close, toast } = usePalco();
+  const poe = (qual: string) => {
+    on(qual);
+    close();
+  };
+  return (
+    <Janela
+      t="Cenário"
+      w={760}
+      pe={
+        <button
+          className="tbtn forte"
+          onClick={async () => {
+            const foto = await escolheArquivo('image/*');
+            if (!foto) return;
+            try {
+              poe(await leFundo(foto));
+            } catch (erro) {
+              toast(porque(erro));
+            }
+          }}
+        >
+          Usar minha imagem
+        </button>
+      }
+    >
+      <div className="cenarios">
+        {fundo.startsWith('data:') && (
+          <button className="on" aria-pressed onClick={close}>
+            <img src={fundo} alt="" />
+            Minha imagem
+          </button>
+        )}
+        {CENARIOS.map(([chave, nome]) => (
+          <button
+            key={chave}
+            className={fundo === chave ? 'on' : ''}
+            aria-pressed={fundo === chave}
+            onClick={() => poe(chave)}
+          >
+            {chave ? <img src={cenario(chave)} alt="" /> : <span />}
+            {nome}
+          </button>
+        ))}
+      </div>
+    </Janela>
   );
 }
 
 /** Estresse, Proteção, PA e mazelas de quem está na cena. */
 function Medidor({
+  parte,
   p,
   f,
   muda,
   mudaPa,
   mudaFicha,
 }: {
+  /** O Estresse, que se usa sempre, ou o resto. */
+  parte: 'pe' | 'mais';
   p: NaCena;
   f: Ficha | undefined;
   muda: (parte: Partial<NaCena>) => void;
@@ -641,8 +709,8 @@ function Medidor({
       </button>
     </span>
   );
-  return (
-    <>
+  if (parte === 'pe') {
+    return (
       <div className="linha">
         <div
           className="barraPe"
@@ -681,47 +749,49 @@ function Medidor({
           Aliviar
         </button>
       </div>
-      <div className="linha">
-        {conta('Proteção', p.prot, Math.max(p.prot, p.protM), (quanto) =>
-          muda({ prot: p.prot + quanto }),
-        )}
-        {conta('PA', p.pa, p.paM, mudaPa)}
-        <select
-          className="curto"
-          aria-label={`Pôr mazela em ${p.n}`}
-          value=""
-          onChange={(evento) => {
-            const { value } = evento.target;
-            if (f) mudaFicha(comMazelas(f, [value]));
-            else {
-              const nome = MAZELAS.find(({ k }) => k === value)?.n ?? value;
-              if (!p.maz.includes(nome)) muda({ maz: [...p.maz, nome] });
-            }
+    );
+  }
+  return (
+    <div className="linha">
+      {conta('Proteção', p.prot, Math.max(p.prot, p.protM), (quanto) =>
+        muda({ prot: p.prot + quanto }),
+      )}
+      {conta('PA', p.pa, p.paM, mudaPa)}
+      <select
+        className="curto"
+        aria-label={`Pôr mazela em ${p.n}`}
+        value=""
+        onChange={(evento) => {
+          const { value } = evento.target;
+          if (f) mudaFicha(comMazelas(f, [value]));
+          else {
+            const nome = MAZELAS.find(({ k }) => k === value)?.n ?? value;
+            if (!p.maz.includes(nome)) muda({ maz: [...p.maz, nome] });
+          }
+        }}
+      >
+        <option value="">+ mazela</option>
+        {MAZELAS.map(({ k, n }) => (
+          <option key={k} value={k}>
+            {n}
+          </option>
+        ))}
+      </select>
+      {p.maz.map((nome) => (
+        <button
+          key={nome}
+          className="espb largo on"
+          title={MAZELAS.find(({ n }) => n === nome)?.x}
+          aria-label={`Tirar ${nome} de ${p.n}`}
+          onClick={() => {
+            const chave = MAZELAS.find(({ n }) => n === nome)?.k ?? '';
+            if (f) mudaFicha(semMazela(f, chave));
+            else muda({ maz: p.maz.filter((cada) => cada !== nome) });
           }}
         >
-          <option value="">+ mazela</option>
-          {MAZELAS.map(({ k, n }) => (
-            <option key={k} value={k}>
-              {n}
-            </option>
-          ))}
-        </select>
-        {p.maz.map((nome) => (
-          <button
-            key={nome}
-            className="espb largo on"
-            title={MAZELAS.find(({ n }) => n === nome)?.x}
-            aria-label={`Tirar ${nome} de ${p.n}`}
-            onClick={() => {
-              const chave = MAZELAS.find(({ n }) => n === nome)?.k ?? '';
-              if (f) mudaFicha(semMazela(f, chave));
-              else muda({ maz: p.maz.filter((cada) => cada !== nome) });
-            }}
-          >
-            {nome} ✕
-          </button>
-        ))}
-      </div>
-    </>
+          {nome} ✕
+        </button>
+      ))}
+    </div>
   );
 }

@@ -1,8 +1,17 @@
 /*
- * Personas e Ameaças sorteadas. Os nomes, as ideias e os números são da ficha, não do livro. Os
- * números de uma Ameaça partem da base do Grau dela.
+ * Personas e Ameaças sorteadas. Os nomes e as ideias são da ficha, não do livro. Os números de uma
+ * Ameaça saem da conta do Nível dela.
  */
-import { BASE_DO_GRAU, TIPOS_DE_AMEACA } from './ameacas';
+import {
+  ARQUETIPOS,
+  aspectosDaAmeaca,
+  BASE_DO_GRAU,
+  comPontos,
+  DANO_DO_GRAU,
+  habilidadeDoArquetipo,
+  pontosDoGrau,
+  TIPOS_DE_AMEACA,
+} from './ameacas';
 import { dado } from './dados';
 import { EQUIPAMENTOS } from './equipamento';
 import { GERAIS, MOTIVACOES, PAPEIS } from './papeis';
@@ -308,14 +317,7 @@ const REACOES = [
   ['Recuar', 'Uma vez por rodada, quando a Proteção acaba, vai um lugar para trás.', ''],
 ] as const;
 
-/** Soma ao dano fixo: `1d8+2` com 1 vira `1d8+3`. */
-const maisDano = (d: string, quanto: number) => {
-  const [dados, fixo = '0'] = d.split('+');
-  const total = Number(fixo) + quanto;
-  return total > 0 ? `${dados}+${total}` : dados;
-};
-
-/** Uma Ameaça do Grau e do tipo pedidos, ou sorteados. */
+/** Uma Ameaça do Nível e do tipo pedidos, ou sorteados. */
 export function geraAmeaca(
   { g, tp }: { g?: number; tp?: string } = {},
   sorte: Sorte = doDado,
@@ -323,23 +325,24 @@ export function geraAmeaca(
   const grau = g ?? sorte(6) + 1;
   const tipo = TIPOS_DE_AMEACA.find((cada) => cada === tp) ?? um(TIPOS_DE_AMEACA, sorte);
   const molde = MOLDES[tipo];
-  const base = BASE_DO_GRAU[grau - 1];
-  /** Até um sexto para mais ou para menos. */
-  const perto = (valor: number) => {
-    const folga = Math.max(1, Math.round(valor / 6));
-    return Math.max(1, valor - folga + sorte(folga * 2 + 1));
-  };
+  const [ataque, habilidade] = DANO_DO_GRAU[grau - 1];
   const soma = (chave: Atributo) =>
     molde.forte.includes(chave) ? 1 + sorte(2) : molde.fraco.includes(chave) ? -1 - sorte(2) : 0;
-  const a = Object.fromEntries(
-    TODOS.map((chave) => [chave, Math.max(0, Math.min(10, base.atributo + soma(chave)))]),
-  ) as Record<Atributo, number>;
+  const peso = (chave: Atributo) => 4 + 2 * soma(chave) + sorte(2);
+  const a = comPontos(
+    [peso('carne'), peso('forca'), peso('fuga'), peso('determinacao'), peso('mente')],
+    pontosDoGrau(grau),
+  );
+  const { dor, ...aspectos } = aspectosDaAmeaca(grau, a);
+  const arq = alguns(ARQUETIPOS, grau > 3 ? 1 + sorte(2) : 1, sorte)
+    .sort((x, y) => ARQUETIPOS.indexOf(x) - ARQUETIPOS.indexOf(y))
+    .map(([nome]) => nome as string);
   const ferem = molde.ac.filter(({ d }) => d);
   const outras = molde.ac.filter(({ d }) => !d);
   const acoes = [
     ...alguns(ferem, grau > 3 ? 2 : 1, sorte),
     ...alguns(outras, grau > 1 ? 1 : 0, sorte),
-  ].map((acao, i) => ({ ...acao, d: acao.d && maisDano(base.d, i ? -1 : sorte(2)) }));
+  ].map((acao, i) => ({ ...acao, d: acao.d && (i ? habilidade : `${ataque}+${dor}`) }));
   const [passiva, efeito] = um(PASSIVAS, sorte);
   const [reacao, quando, fere] = um(REACOES, sorte);
   return {
@@ -350,20 +353,22 @@ export function geraAmeaca(
     x: um(molde.x, sorte),
     ic: um(molde.ic, sorte),
     a,
-    lim: perto(base.lim),
-    prot: perto(base.prot),
-    vel: Math.max(1, Math.floor((a.fuga + a.determinacao) / 2)),
+    ...aspectos,
     pa: 5,
-    dif: base.dif,
+    dif: BASE_DO_GRAU[grau - 1].dif,
+    reg: 3 + sorte(grau + 5),
+    intr: 1,
+    arq,
     esp: alguns(molde.esp, Math.min(3, 1 + Math.floor(grau / 2)), sorte),
     ac: [
+      ...arq.flatMap(habilidadeDoArquetipo),
       ...acoes,
       ...(grau > 2
         ? [
             {
               n: reacao,
               t: 'Reação' as const,
-              d: fere && base.d.split('+')[0],
+              d: fere && habilidade,
               al: '1',
               te: fere ? 'Reflexos' : '',
               x: quando,
@@ -397,7 +402,7 @@ export const TABELAS: readonly (readonly [nome: string, linhas: readonly string[
     [
       'A luz acaba em 1d4 rodadas.',
       'O chão cede: a frente das duas fileiras cai.',
-      'Outra Ameaça, um Grau abaixo, ouviu o barulho.',
+      'Outra Ameaça, um Nível abaixo, ouviu o barulho.',
       'Um equipamento emperra.',
       'Quem está atrás descobre que não está sozinho.',
       'A saída fecha.',

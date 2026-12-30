@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_DO_GRAU, GRAUS, TIPOS_DE_AMEACA } from './ameacas';
+import {
+  AMEACAS,
+  aspectosDaAmeaca,
+  BASE_DO_GRAU,
+  GRAUS,
+  limiarDe,
+  maximoDeHabilidades,
+  maximoDeRegioes,
+  pontosDoGrau,
+  regioesQueRestam,
+  TIPOS_DE_AMEACA,
+} from './ameacas';
 import { geraAmeaca, geraPersona, NIVEIS_DE_PERSONA, type Sorte } from './gerador';
 import { doTexto, emTexto, leAmeaca } from './guarda';
 import ICONES from './icones';
@@ -36,15 +47,32 @@ describe('o gerador de NPC', () => {
   });
 });
 
+describe('a conta das Ameaças', () => {
+  it('as prontas gastam os pontos do Nível', () => {
+    for (const b of AMEACAS) {
+      expect(Object.values(b.a).reduce((soma, n) => soma + n, 0)).toBe(pontosDoGrau(b.g));
+      expect(b.lim).toBe(aspectosDaAmeaca(b.g, b.a).lim);
+    }
+  });
+  it('perde uma região a cada Limiar, menos as intrínsecas', () => {
+    const b = { lim: 20, reg: 5, intr: 2 };
+    expect(limiarDe(b)).toBe(4);
+    expect([0, 3, 4, 11, 20].map((pe) => regioesQueRestam(b, pe))).toEqual([5, 5, 4, 3, 2]);
+  });
+});
+
 describe('o gerador de Ameaça', () => {
-  it('fica perto dos números do Grau, e a ficha guardada volta igual', () => {
+  it('gasta os pontos do Nível, segue a conta dos atributos, e a ficha guardada volta igual', () => {
     for (const g of GRAUS) {
       for (const tp of TIPOS_DE_AMEACA) {
         for (let vez = 0; vez < 20; vez++) {
           const b = geraAmeaca({ g, tp }, semente(vez * 13 + g));
           const base = BASE_DO_GRAU[g - 1];
           expect(b).toMatchObject({ g, tp, dif: base.dif });
-          expect(Math.abs(b.lim - base.lim)).toBeLessThanOrEqual(Math.ceil(base.lim / 6));
+          expect(Object.values(b.a).reduce((soma, n) => soma + n, 0)).toBe(pontosDoGrau(g));
+          expect(b).toMatchObject({ lim: aspectosDaAmeaca(g, b.a).lim });
+          expect(b.reg).toBeLessThanOrEqual(maximoDeRegioes(g));
+          expect(b.ac.length).toBeLessThanOrEqual(maximoDeHabilidades(g, b.intr) + 1);
           expect(b.ac.some(({ t, d }) => t === 'Ação' && /\dd\d/.test(d))).toBe(true);
           expect(b.ac.every(({ d }) => !d.includes('*'))).toBe(true);
           expect(ICONES[b.ic]).toBeTruthy();
@@ -53,7 +81,7 @@ describe('o gerador de Ameaça', () => {
       }
     }
   });
-  it('sem escolher, sorteia o Grau e o tipo', () => {
+  it('sem escolher, sorteia o Nível e o tipo', () => {
     const vistos = new Set(Array.from({ length: 200 }, () => geraAmeaca().g));
     expect(vistos.size).toBe(6);
   });

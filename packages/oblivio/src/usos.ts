@@ -6,7 +6,11 @@ export const PERIODOS = ['Cena', 'Descanso', 'Partida'] as const;
 export type Periodo = (typeof PERIODOS)[number];
 
 /** O livro não diz quando voltam os de Dar uma Mãozinha: aqui, no Descanso, como os parecidos. */
-const USOS: readonly (readonly [nome: string, quantos: (c: Contas) => number, volta: Periodo])[] = [
+const USOS: readonly (readonly [
+  nome: string,
+  quantos: (c: Contas, s: Ficha) => number,
+  volta: Periodo,
+])[] = [
   ['Voracidade', () => 1, 'Cena'],
   ['Lamber Feridas', ({ folego }) => folego + 1, 'Descanso'],
   ['Ajudar os Necessitados', ({ folego }) => folego + 1, 'Descanso'],
@@ -16,13 +20,14 @@ const USOS: readonly (readonly [nome: string, quantos: (c: Contas) => number, vo
   ['Dar uma Mãozinha', ({ folego }) => folego, 'Descanso'],
   ['Repertório de Conhecimento', ({ folego }) => folego + 1, 'Descanso'],
   ['Feedback Defensivo', () => 1, 'Cena'],
+  ['Devoção', (_, { determinacao }) => Math.floor(determinacao / 2), 'Partida'],
 ];
 
 export function usosDe(s: Ficha, c: Contas, nome: string) {
   const uso = USOS.find(([cada]) => nome.startsWith(cada));
   if (!uso) return null;
   const [chave, quantos, volta] = uso;
-  const total = quantos(c);
+  const total = quantos(c, s);
   return { chave, total, volta, gastos: Math.min(total, s.usos?.[chave] ?? 0) };
 }
 
@@ -43,8 +48,10 @@ export function recomeca(s: Ficha, periodo: Periodo): Ficha {
         return volta && PERIODOS.indexOf(volta) > ate;
       }),
     ),
-    // A Companhia que caiu volta na próxima Cena.
-    ...(companhia && companhia.c >= PE_DA_COMPANHIA ? { companhia: { ...companhia, c: 0 } } : {}),
+    // A Companhia que caiu volta na próxima Cena, com 1 PE recuperado.
+    ...(companhia && companhia.c >= PE_DA_COMPANHIA
+      ? { companhia: { ...companhia, c: PE_DA_COMPANHIA - 1 } }
+      : {}),
   };
 }
 export const PE_DA_COMPANHIA = 5;

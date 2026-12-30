@@ -40,7 +40,7 @@ export const PAPEIS: readonly Papel[] = [
       'Companhia (Passivo)',
       'adquire uma Companhia — região extra (até 5 PE) que volta na próxima Cena e concede Conhecimento, Habilidade, bônus de Aspecto e espaços de inventário.',
     ],
-    nota: 'Tipos de Companhia: Devota (+1 Velocidade · Devoção), Guardiã (+1 Proteção · Salvaguarda), Hábil (+1 Coragem · Habilidosa).',
+    nota: 'Tipos de Companhia: Devota (+1 Velocidade · 2 espaços · Devoção), Guardiã (+1 Proteção · 3 espaços · Salvaguarda), Hábil (+1 Coragem · 1 espaço · Habilidosa).',
     un: [
       [
         'Lamber Feridas (2PA)',

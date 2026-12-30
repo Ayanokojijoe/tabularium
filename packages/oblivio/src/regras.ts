@@ -13,6 +13,7 @@ import {
   tirosDoItem,
 } from './itens';
 import type { Atributo, Equipamento, Estresse, Ficha, Item, Membro, Parte, Regiao } from './tipos';
+import { CONHECIMENTOS } from './textos';
 import { PE_DA_COMPANHIA } from './usos';
 
 export const novoId = () => Math.random().toString(36).slice(2, 10);
@@ -149,14 +150,41 @@ export function partesDe(s: Ficha): NoCorpo[] {
 /** A Companhia, que é só de Quem Comanda. */
 export const companhiaDe = ({ papel, companhia }: Ficha) =>
   papel === 'quem_comanda' ? companhia : undefined;
+/** A Companhia, enquanto está na Cena: no limite dela, vai embora e não ajuda. */
+export const companhiaAoLado = (s: Ficha) => {
+  const companhia = companhiaDe(s);
+  return companhia && companhia.c < PE_DA_COMPANHIA ? companhia : undefined;
+};
+/** Os espaços que cada tipo de Companhia carrega. */
+const ESPACOS_DA_COMPANHIA: Record<string, number> = { Devota: 2, Guardiã: 3, Hábil: 1 };
+
+/** O bônus de um Conhecimento: o da conta e o que está valendo, com o que a pessoa pôs à mão. */
+export function bonusDe(s: Ficha, k: string) {
+  const nome = CONHECIMENTOS.find((cada) => cada.k === k)?.n ?? '';
+  const companhia = companhiaAoLado(s);
+  const daCompanhia = !!nome && companhia?.con === nome;
+  const especializado = !!s.conh[k] || daCompanhia;
+  const daEspecialidade = especializado ? (companhia?.t === 'Hábil' ? 3 : 2) : 0;
+  const reforco = s.habil.filter(({ n }) => n === `Sabe-tudo: ${nome} +1`).length;
+  const original = daEspecialidade + reforco;
+  return { especializado, daCompanhia, original, valor: original + (s.conhMais?.[k] ?? 0) };
+}
+/** Põe o bônus que a pessoa quer. O da conta não se perde: igual a ele, nada fica guardado. */
+export function comBonus(s: Ficha, k: string, valor: number): Ficha {
+  const { [k]: _, ...outros } = s.conhMais ?? {};
+  const mais = Math.max(-99, Math.min(99, valor)) - bonusDe(s, k).original;
+  const conhMais = mais ? { ...outros, [k]: mais } : outros;
+  const { conhMais: __, ...resto } = s;
+  return Object.keys(conhMais).length ? { ...resto, conhMais } : resto;
+}
 export function contas(s: Ficha) {
   const papel = papelDe(s.papel);
   /** O que o tipo da Companhia soma. */
-  const da = (tipo: string) => (companhiaDe(s)?.t === tipo ? 1 : 0);
+  const da = (tipo: string) => (companhiaAoLado(s)?.t === tipo ? 1 : 0);
   const coragem = metade(s.determinacao + s.mente) + da('Hábil');
-  /** Lentidão: a Prontidão vale metade. */
-  const fuga = s.maz.lentidao ? Math.max(1, metade(s.fuga)) : s.fuga;
-  const velocidade = metade(fuga + s.determinacao) + da('Devota');
+  const inteira = metade(s.fuga + s.determinacao) + da('Devota');
+  /** Lentidão: a Velocidade vale metade. */
+  const velocidade = s.maz.lentidao ? Math.max(1, metade(inteira)) : inteira;
   const partes = partesDe(s);
   const daCarne = partes.filter(({ k }) => k !== 'amparo' && k !== 'companhia' && deCarne(s, k));
   const soma = (quais: NoCorpo[]) => quais.reduce((total, { m }) => total + m, 0);
@@ -168,13 +196,13 @@ export function contas(s: Ficha) {
     papel.lim + Math.max(s.carne, s.determinacao) + aprimorado - (s.fardos.reducao ? 1 : 0);
   const defensivo = temHabilidade(s, 'Cálculo Defensivo') ? Math.max(0, 5 - partes.length) : 0;
   const doEquipamento = protecaoDosItens(s);
-  const cheia = metade(s.carne + fuga) + s.protbonus + doEquipamento + defensivo + da('Guardiã');
+  const cheia = metade(s.carne + s.fuga) + s.protbonus + doEquipamento + defensivo + da('Guardiã');
   // O que só reforça um Conhecimento não dá especialidade nova.
   const sabeTudo = s.habil.filter(({ n }) => /^sabe-tudo(?!.*\+1$)/i.test(n)).length;
   return {
     papel,
     folego: metade(s.carne + s.determinacao),
-    dor: metade(s.forca + fuga),
+    dor: metade(s.forca + s.fuga),
     /** Sem Reação zera a Proteção. */
     protecao: s.maz.semreacao ? 0 : cheia,
     doEquipamento,
@@ -192,12 +220,19 @@ export function contas(s: Ficha) {
     total: limite + extra,
     pe: partes.reduce((total, { c }) => total + c, 0),
     especialidades: 3 + metade(s.mente) + s.espbonus + sabeTudo,
-    espacos: 5 + Math.max(s.carne, s.forca) + espacosDosItens(s),
+    espacos:
+      5 +
+      Math.max(s.carne, s.forca) +
+      espacosDosItens(s) +
+      (ESPACOS_DA_COMPANHIA[companhiaAoLado(s)?.t ?? ''] ?? 0),
     usados: s.inv.reduce((total, item) => total + ocupa(item), 0),
-    prontidao: fuga,
+    prontidao: s.fuga,
   };
 }
 export type Contas = ReturnType<typeof contas>;
+
+/** O torso no limite: a Persona cai. Sem o limite dividido, vale o corpo todo. */
+export const torsoCheio = ({ estresse: { torso } }: Ficha) => torso.m > 0 && torso.c >= torso.m;
 
 /** Perdeu um membro, ou uma região chegou ao limite: o X no retrato. */
 export const caido = (s: Ficha) =>

@@ -1,8 +1,27 @@
 /* O que a ficha faz sozinha: o turno, sofrer e curar Estresse, e o que as Mazelas mudam. */
-import { comPeNoItem, mudaItem, quebrado, semGuarda, tipoDe } from './itens';
-import { comPe, contas, deCarne, partesDe, REGIOES, temHabilidade, type Partilha } from './regras';
+import {
+  absorve,
+  comPeNoItem,
+  mudaItem,
+  quebrado,
+  semGambiarras,
+  semGuarda,
+  tipoDe,
+  usosNaPilha,
+} from './itens';
+import {
+  comPe,
+  companhiaAoLado,
+  contas,
+  deCarne,
+  partesDe,
+  REGIOES,
+  temHabilidade,
+  torsoCheio,
+  type Partilha,
+} from './regras';
 import { MAZELAS } from './textos';
-import type { Destino, Ficha, Zona } from './tipos';
+import type { Destino, Ficha, Parte, Zona } from './tipos';
 import { recomeca, type Periodo } from './usos';
 
 const nomeDaMazela = (k: string) => MAZELAS.find((cada) => cada.k === k)?.n ?? k;
@@ -17,7 +36,7 @@ export function paga(s: Ficha, pa: number): Ficha | null {
   return s.pa.c < custo ? null : { ...s, pa: { ...s.pa, c: s.pa.c - custo } };
 }
 
-/** Onde dá para sofrer PE: o corpo e o que está carregado. */
+/** Onde dá para sofrer PE: o corpo e o que está carregado. Um consumível aguenta os usos que tem. */
 export function destinosDe(s: Ficha) {
   const corpo = partesDe(s).map(({ k, nome, curto, c, m }) => ({
     k: k as Destino,
@@ -26,33 +45,46 @@ export function destinosDe(s: Ficha) {
     c,
     m,
   }));
-  const itens = s.inv.flatMap((item, i) =>
-    item.eq && item.dm > 0 && !quebrado(item) && !item.em && !item.amparo
-      ? [
-          {
-            k: `item:${i}` as Destino,
-            nome: item.n || 'item',
-            curto: item.n || 'item',
-            c: item.dm - item.dc,
-            m: item.dm,
-          },
-        ]
-      : [],
-  );
+  const itens = s.inv.flatMap((item, i) => {
+    if (!item.eq || quebrado(item) || item.em || item.amparo) return [];
+    const usos = usosNaPilha(item);
+    if (!item.dm && !usos) return [];
+    const nome = item.n || 'item';
+    const [c, m] = usos ? [usos.total - usos.resta, usos.total] : [item.dm - item.dc, item.dm];
+    return [{ k: `item:${i}` as Destino, nome, curto: nome, c, m }];
+  });
   return { corpo, itens };
 }
 
 /** O PE que chega: Carne Fraca dobra o próximo dano. */
 export const peQueChega = (s: Ficha, pe: number) => (s.maz.carnefraca ? pe * 2 : pe);
-/** Sofre dano numa região ou num equipamento. Gasta a Carne Fraca. */
-export function sofre(s: Ficha, k: Destino, pe: number): Ficha {
-  if (pe <= 0) return s;
-  const chega = peQueChega(s, pe);
-  const livre = s.maz.carnefraca ? { ...s, maz: { ...s.maz, carnefraca: false } } : s;
-  return k.startsWith('item:')
-    ? comPeNoItem(livre, Number(k.slice(5)), chega)
-    : comPe(livre, k as Exclude<Destino, `item:${number}`>, chega);
+const ehParte = (k: Destino): k is Parte => !k.startsWith('item:');
+/** Quanto ainda cabe ali. */
+const cabe = (s: Ficha, k: Destino) => {
+  const { corpo, itens } = destinosDe(s);
+  const onde = [...corpo, ...itens].find((cada) => cada.k === k);
+  return onde ? Math.max(0, onde.m - onde.c) : 0;
+};
+/** Põe o PE ali. O que passa do limite vai para `resto` e, se ainda sobrar, para onde há folga. */
+export function acumula(s: Ficha, k: Destino, pe: number, resto?: Parte): Ficha {
+  const fica = Math.min(pe, cabe(s, k));
+  const com = !fica ? s : ehParte(k) ? comPe(s, k, fica) : absorve(s, Number(k.slice(5)), fica);
+  const sobra = pe - fica;
+  if (sobra <= 0) return com;
+  if (resto && resto !== k) return acumula(com, resto, sobra);
+  return sofreEm(com, espalha(com, sobra));
 }
+/** Sofre dano numa região ou num equipamento. Gasta a Carne Fraca. */
+export function sofre(s: Ficha, k: Destino, pe: number, resto?: Parte): Ficha {
+  if (pe <= 0) return s;
+  const livre = s.maz.carnefraca ? { ...s, maz: { ...s.maz, carnefraca: false } } : s;
+  return acumula(livre, k, peQueChega(s, pe), resto);
+}
+/** Salvaguarda: a Guardiã que leva uma Proteção segura parte de cada ataque. */
+export const salvaguarda = (s: Ficha) => {
+  const companhia = companhiaAoLado(s);
+  return companhia?.t === 'Guardiã' ? (companhia.prot ?? 0) : 0;
+};
 
 /** Tira PE de uma região ou de um equipamento. */
 export const alivia = (s: Ficha, k: Destino, pe: number): Ficha =>
@@ -91,9 +123,13 @@ export function curaFerida(s: Ficha): Ficha {
 /** O PE que as Mazelas causam no fim do turno. */
 export const peDoTurno = (s: Ficha) => feridasDe(s) * 3 + (s.maz.pegandofogo ? 2 : 0);
 
-/** O fim do turno: a Sem Reação acaba. O PE das Mazelas vem à parte. */
+/** O fim do turno: a Sem Reação acaba, e quem estava Fora de Ação volta a si. */
 const acabaTurno = (s: Ficha): Ficha =>
-  s.maz.semreacao ? { ...s, maz: { ...s.maz, semreacao: false } } : s;
+  !s.maz.semreacao
+    ? s
+    : estaFora(s)
+      ? volta(s, curaIgual(s, curaDaVolta(s)))
+      : { ...s, maz: { ...s.maz, semreacao: false } };
 /** O fim do turno com o PE das Mazelas já nas regiões com mais folga. */
 export const acabaTurnoSozinho = (s: Ficha): Ficha =>
   acabaTurno(sofreEm(s, espalha(s, peDoTurno(s))));
@@ -113,11 +149,22 @@ export function comecaTurno(s: Ficha): Ficha {
 }
 export const proximoTurno = (s: Ficha) => comecaTurno(acabaTurno(s));
 
+export const DESCANSOS = [
+  ['Precário', 0, 'No chão duro, com um olho aberto.'],
+  ['Básico', 5, 'Uma tenda, comida e alguém de vigia.'],
+  ['Cômodo', 10, 'Cama de verdade e porta com tranca.'],
+] as const;
+/** Quanto cada Descanso cura: o Fôlego e o que a qualidade soma, pelo menos 1. A Fome corta. */
+export const curaDoDescanso = (s: Ficha, soma: number) =>
+  quantoCura(s, Math.max(1, contas(s).folego + soma));
+
 /** Outra Cena, um Descanso ou uma Partida: os usos voltam, a luz apaga e o descanso tira a Lentidão. */
 export function comecaOutra(s: Ficha, periodo: Periodo): Ficha {
-  const { curado: _, ...nova } = recomeca(s, periodo);
+  const { curado: _, ...nova } = semGambiarras(recomeca(s, periodo));
   return {
     ...nova,
+    // As quedas contam por Partida.
+    foa: periodo === 'Partida' && nova.foa < 3 ? 0 : nova.foa,
     pa: { ...nova.pa, c: nova.pa.m },
     maz: periodo === 'Cena' ? nova.maz : { ...nova.maz, lentidao: false },
     inv: nova.inv.map(({ ac: _, ...item }) => semGuarda(item)),
@@ -200,13 +247,16 @@ export const foraDeAcao = (s: Ficha): Ficha => ({
   ...comMazelas(s, ['nochao', 'semreacao']),
   foa: Math.min(3, s.foa + 1),
 });
+/** Caiu e ainda não voltou a si. */
+export const estaFora = (s: Ficha) =>
+  s.foa > 0 && s.foa < 3 && !!s.maz.semreacao && (torsoCheio(s) || contas(s).pe >= contas(s).total);
 /** Quanto recupera ao voltar: metade do limite na primeira vez, Fôlego + 1 na segunda. */
 export const curaDaVolta = (s: Ficha) => {
   const { total, folego } = contas(s);
   return s.foa === 1 ? Math.floor(total / 2) : s.foa === 2 ? folego + 1 : 0;
 };
-/** Voltou a si: levanta e cura. */
+/** Voltou a si: cura, mas continua No Chão até se mover. */
 export const volta = (s: Ficha, vai: Partilha): Ficha => ({
   ...cura(s, vai),
-  maz: { ...s.maz, nochao: false, semreacao: false },
+  maz: { ...s.maz, semreacao: false },
 });

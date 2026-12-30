@@ -81,6 +81,62 @@ export async function leCorpo(arquivo: Blob) {
   }
 }
 
+/**
+ * Um token redondo, com a borda na cor de quem é. A folga dos lados faz ele caber num lugar do
+ * palco.
+ */
+export async function leToken(foto: Blob | string, cor: string) {
+  const endereco = typeof foto === 'string' ? foto : URL.createObjectURL(foto);
+  try {
+    const imagem = await new Promise<HTMLImageElement>((pronto, falhou) => {
+      const imagem = new Image();
+      imagem.onload = () => pronto(imagem);
+      imagem.onerror = () => falhou(new Error('Não consegui abrir essa imagem.'));
+      imagem.src = endereco;
+    });
+    const lado = 240;
+    const tela = document.createElement('canvas');
+    tela.width = lado * 1.5;
+    tela.height = lado;
+    const lapis = tela.getContext('2d');
+    if (!lapis) throw new Error('Não consegui abrir essa imagem.');
+    const circulo = (raio: number) => {
+      lapis.beginPath();
+      lapis.arc(tela.width / 2, lado / 2, raio, 0, Math.PI * 2);
+    };
+    const corte = Math.min(imagem.width, imagem.height);
+    lapis.save();
+    circulo(lado / 2 - 6);
+    lapis.clip();
+    lapis.fillStyle = '#17131a';
+    lapis.fillRect(0, 0, tela.width, lado);
+    lapis.drawImage(
+      imagem,
+      (imagem.width - corte) / 2,
+      Math.max(0, (imagem.height - corte) * 0.1),
+      corte,
+      corte,
+      tela.width / 2 - lado / 2,
+      0,
+      lado,
+      lado,
+    );
+    lapis.restore();
+    for (const [tinta, traco] of [
+      ['#000', 12],
+      [cor, 6],
+    ] as const) {
+      circulo(lado / 2 - 7);
+      lapis.strokeStyle = tinta;
+      lapis.lineWidth = traco;
+      lapis.stroke();
+    }
+    return tela.toDataURL('image/webp', 0.85);
+  } finally {
+    if (typeof foto !== 'string') URL.revokeObjectURL(endereco);
+  }
+}
+
 /** Um quadrado da foto, com o lado pedido. */
 export async function leRetrato(arquivo: Blob, lado = 440) {
   const endereco = URL.createObjectURL(arquivo);

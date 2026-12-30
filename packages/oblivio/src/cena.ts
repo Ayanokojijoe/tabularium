@@ -1,7 +1,8 @@
 /* A cena: quem está nela, em que ordem, e de quem é a vez. */
 import { COR_DO_GRAU } from './ameacas';
 import { dado } from './dados';
-import { comPe, contas, partesDe } from './regras';
+import { acumula } from './automacao';
+import { contas, novoId, partesDe, torsoCheio } from './regras';
 import { MAZELAS } from './textos';
 import type {
   Ameaca,
@@ -16,13 +17,17 @@ import type {
   NaCena,
 } from './tipos';
 
-export const MESA_VAZIA: Mesa = { ps: [], vez: 0, rod: 0, ini: 'fila' };
+export const MESA_VAZIA: Mesa = { ps: [], vez: 0, rod: 0, ini: 'vel', vis: true };
 
-/** A fila arrumada à mão, ou quem tem mais Prontidão, ou Velocidade, antes. */
+/** Uma Persona, no empate, age antes de uma Ameaça. */
+const personaAntes = (a: NaCena, b: NaCena) => Number(!!a.b) - Number(!!b.b);
+/** Quem tem mais Velocidade, e no empate Prontidão, antes; ou só Prontidão; ou a fila à mão. */
 export function ordemDaMesa({ ini, ps }: Mesa): NaCena[] {
-  if (ini === 'pront') return [...ps].sort((a, b) => b.pront - a.pront);
-  if (ini !== 'vel') return ps;
-  return [...ps].sort((a, b) => (b.vel ?? 0) - (a.vel ?? 0) || b.pront - a.pront);
+  if (ini === 'pront') return [...ps].sort((a, b) => b.pront - a.pront || personaAntes(a, b));
+  if (ini === 'fila') return ps;
+  return [...ps].sort(
+    (a, b) => (b.vel ?? 0) - (a.vel ?? 0) || b.pront - a.pront || personaAntes(a, b),
+  );
 }
 
 /** Lugares de cada lado do palco. O 1 é o da frente. */
@@ -68,9 +73,9 @@ export function vaiPara(mesa: Mesa, id: string, lugar: number, lado?: Lado): Mes
 }
 
 type NoLugar = Pick<Figurante, 'lado' | 'lugar'>;
-/** Em Casas: as duas frentes estão a 1 uma da outra. */
+/** Em Casas. No outro lado, conta da frente da fila do alvo, esteja onde estiver quem ataca. */
 export const distancia = (a: NoLugar, b: NoLugar) =>
-  a.lado === b.lado ? Math.abs(a.lugar - b.lugar) : a.lugar + b.lugar - 1;
+  a.lado === b.lado ? Math.abs(a.lugar - b.lugar) : b.lugar;
 /** O maior alcance que o texto diz (`1/3` é 3). Sem número, chega em qualquer um. */
 export const alcanceDe = (texto: string) => {
   const numeros = texto.match(/\d+/g)?.map(Number) ?? [];
@@ -123,6 +128,7 @@ export function comFicha(um: NaCena, f: Ficha | undefined): NaCena {
     n: f.nome || um.n,
     pe: c.pe,
     lim: Math.max(1, c.distribuido + c.extra || c.total),
+    fora: torsoCheio(f),
     protM: c.protecao,
     pa: f.pa.c,
     paM: f.pa.m,
@@ -130,8 +136,8 @@ export function comFicha(um: NaCena, f: Ficha | undefined): NaCena {
   };
 }
 
-/** De pé: ainda não chegou ao limite de Estresse. */
-export const dePe = ({ pe, lim }: NaCena) => pe < lim;
+/** De pé: ainda não chegou ao limite de Estresse, nem encheu o torso. */
+export const dePe = ({ pe, lim, fora }: NaCena) => pe < lim && !fora;
 
 /** Muda quem está na cena sem trocar de quem é a vez. */
 export function mudaCena(
@@ -145,6 +151,24 @@ export function mudaCena(
   return { ...nova, vez: vez < 0 ? Math.max(0, Math.min(mesa.vez, nova.ps.length - 1)) : vez };
 }
 
+export interface Onde {
+  lado: Lado;
+  lugar: number;
+}
+/** Põe uma Ameaça na cena. A segunda igual ganha um número no nome. */
+export const poeAmeaca = (mesa: Mesa, b: Ameaca, onde?: Onde): Mesa => {
+  const iguais = mesa.ps.filter((um) => um.b?.n === b.n).length;
+  return mudaCena(mesa, (ps) => [
+    ...ps,
+    { ...daAmeaca(b, novoId(), iguais ? `${b.n} ${iguais + 1}` : b.n), ...onde },
+  ]);
+};
+/** Põe uma Persona na cena, uma vez só. */
+export const poePersona = (mesa: Mesa, ficha: string, f: Ficha, onde?: Onde): Mesa =>
+  mesa.ps.some((um) => um.ficha === ficha)
+    ? mesa
+    : mudaCena(mesa, (ps) => [...ps, { ...daFicha(ficha, f, novoId()), ...onde }]);
+
 /** Sobe ou desce um lugar na fila. */
 export const moveNaFila = (mesa: Mesa, id: string, passo: 1 | -1): Mesa =>
   mudaCena(mesa, (ps) => {
@@ -156,8 +180,24 @@ export const moveNaFila = (mesa: Mesa, id: string, passo: 1 | -1): Mesa =>
     return nova;
   });
 
-/** Passa a vez para quem está de pé; os PA de quem começa o turno voltam ao máximo. */
-export function passaVez(mesa: Mesa, pode: (pessoa: NaCena) => boolean): Mesa {
+/** O turno começa: os PA e a Proteção voltam ao máximo. */
+export const comecaVez = (
+  mesa: Mesa,
+  id: string,
+  cheia: (pessoa: NaCena) => number = ({ protM }) => protM,
+): Mesa => ({
+  ...mesa,
+  ps: mesa.ps.map((um) =>
+    um.id === id ? { ...um, pa: um.paM, prot: Math.max(um.prot, cheia(um)) } : um,
+  ),
+});
+
+/** Passa a vez para quem está de pé. `cheia` diz a Proteção de quem tem ficha. */
+export function passaVez(
+  mesa: Mesa,
+  pode: (pessoa: NaCena) => boolean,
+  cheia?: (pessoa: NaCena) => number,
+): Mesa {
   const ordem = ordemDaMesa(mesa);
   if (!ordem.some(pode)) return mesa;
   let vez = mesa.rod ? mesa.vez : -1;
@@ -169,13 +209,7 @@ export function passaVez(mesa: Mesa, pode: (pessoa: NaCena) => boolean): Mesa {
       rod++;
     }
   } while (!pode(ordem[vez]));
-  const daVez = ordem[vez].id;
-  return {
-    ...mesa,
-    vez,
-    rod,
-    ps: mesa.ps.map((um) => (um.id === daVez ? { ...um, pa: um.paM } : um)),
-  };
+  return comecaVez({ ...mesa, vez, rod }, ordem[vez].id, cheia);
 }
 
 /** Conta o que houve, para o palco mostrar. */
@@ -236,7 +270,7 @@ export function feridaDoNpc(
   const npc = alvo && !alvo.prot ? npcs.find(({ id }) => id === alvo.ficha) : undefined;
   if (!npc) return undefined;
   const partes = partesDe(npc.f);
-  return { ...npc, f: comPe(npc.f, partes[dado(partes.length) - 1].k, jogada.pe) };
+  return { ...npc, f: acumula(npc.f, partes[dado(partes.length) - 1].k, jogada.pe) };
 }
 
 /** A cena no palco, com os números. */

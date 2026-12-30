@@ -152,7 +152,7 @@ describe('os usos', () => {
     const caida = comPe(com, 'companhia', 9);
     expect(contas(caida).pe).toBe(5);
     expect(doTexto(emTexto(caida), '')).toEqual(caida);
-    expect(recomeca(caida, 'Cena').companhia?.c).toBe(0);
+    expect(recomeca(caida, 'Cena').companhia?.c).toBe(4);
     expect(contas({ ...com, papel: 'quem_age' }).total).toBe(
       contas({ ...sem, papel: 'quem_age' }).total,
     );

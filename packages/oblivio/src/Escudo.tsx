@@ -1,6 +1,15 @@
 /* O escudo de Quem Narra: as regras à mão, rolagens e tabelas. */
 import { useState, type ReactNode } from 'react';
-import { BASE_DO_GRAU, COR_DO_GRAU } from './ameacas';
+import { DESCANSOS } from './automacao';
+import {
+  ARQUETIPOS,
+  BASE_DO_GRAU,
+  COR_DO_GRAU,
+  DANO_DO_GRAU,
+  maximoDeHabilidades,
+  maximoDeRegioes,
+  pontosDoGrau,
+} from './ameacas';
 import { dado, faixas, NIVEIS, ZONAS } from './dados';
 import { DIFICULDADES } from './evolucao';
 import { nomeDeGente, TABELAS } from './gerador';
@@ -25,10 +34,52 @@ const GOLPE = [
   'Proteção em 0: role o dano da arma mais a Dor. É o PE que o alvo sofre.',
 ];
 const FORA_DE_ACAO = [
-  ['1ª vez', 'No Chão e Sem Reação. Volta com metade do limite. Role um Fardo.'],
+  ['1ª vez', 'O torso encheu: No Chão e Sem Reação. Volta com metade do limite. Role um Fardo.'],
   ['2ª vez', 'No Chão e Sem Reação. Recupera Fôlego +1. Role um Fardo.'],
   ['3ª vez', 'Morte.'],
 ];
+
+/** Quantas Ameaças de cada Nível fazem um combate Regular, Mediano ou Difícil. */
+const COMBATES = [
+  ['1 a 3', '4 ou 5', '6 ou mais'],
+  ['1 ou 2', '3 ou 4', '5 ou mais'],
+  ['1', '2', '3'],
+  ['–', '1', '2'],
+  ['–', '–', '1 ou 2'],
+  ['–', '–', '1'],
+];
+/** Teste Complexo: sucessos, e em quantas rodadas. */
+const COMPLEXOS = [
+  ['Fácil', '3 em 3', '1 em 2'],
+  ['Média', '4 em 2', '2 em 2'],
+  ['Difícil', '6 em 2', '3 em 2'],
+];
+const Tabela = ({
+  topo,
+  linhas,
+}: {
+  topo: readonly string[];
+  linhas: readonly (readonly ReactNode[])[];
+}) => (
+  <table className="ztab">
+    <thead>
+      <tr>
+        {topo.map((nome, i) => (
+          <th key={i}>{nome}</th>
+        ))}
+      </tr>
+    </thead>
+    <tbody>
+      {linhas.map((linha, i) => (
+        <tr key={i}>
+          {linha.map((cada, j) => (
+            <td key={j}>{cada}</td>
+          ))}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+);
 
 const Bloco = ({ t, children, largo }: { t: string; children: ReactNode; largo?: boolean }) => (
   <section className={`bloco escBloco${largo ? ' largo' : ''}`} aria-label={t}>
@@ -162,30 +213,55 @@ export function Escudo({ gera }: { gera: ReactNode }) {
             </Bloco>
             <Bloco t="Lugares e alcance">
               <p>
-                São 4 lugares de cada lado, e o 1 é a frente. Da frente à frente é 1 Casa; cada
-                lugar para trás soma 1.
+                São 4 lugares de cada lado, e o 1 é a frente. O alcance conta da frente da fila do
+                alvo, esteja onde estiver quem ataca: alcance 2 pega os lugares 1 e 2.
               </p>
-              <table className="ztab">
-                <thead>
-                  <tr>
-                    <td>Você no lugar</td>
-                    {[1, 2, 3, 4].map((alvo) => (
-                      <th key={alvo}>Alvo {alvo}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {[1, 2, 3, 4].map((meu) => (
-                    <tr key={meu}>
-                      <td>{meu}</td>
-                      {[1, 2, 3, 4].map((alvo) => (
-                        <td key={alvo}>{meu + alvo - 1}</td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
               <p>Mover custa 2 PA e anda até a Velocidade.</p>
+            </Bloco>
+            <Bloco t="Turno">
+              <p>
+                Age antes quem tem mais Velocidade. No empate, mais Prontidão; depois, a Persona. No
+                começo do turno, os PA e a Proteção voltam ao máximo.
+              </p>
+            </Bloco>
+            <Bloco t="Descanso">
+              <Tabela
+                topo={['Qualidade', 'Cura', 'Como']}
+                linhas={DESCANSOS.map(([nome, soma, x]) => [
+                  nome,
+                  soma ? `Fôlego +${soma}` : 'Fôlego',
+                  x,
+                ])}
+              />
+            </Bloco>
+            <Bloco t="Testes Complexos">
+              <p>Sucessos que faltam, e em quantas rodadas.</p>
+              <Tabela topo={['Tensão', 'Em grupo', 'Sozinho']} linhas={COMPLEXOS} />
+              <p>
+                Para fugir de um combate: sucessos iguais ao maior Nível, mais o número de Ameaças
+                se for mais de uma.
+              </p>
+            </Bloco>
+            <Bloco t="Fabricar">
+              <p>
+                Consumível custa os usos dele em Recursos. Durável: Leve 4, Médio 6, Pesado 10. Pede
+                Kit de Ferramentas.
+              </p>
+            </Bloco>
+            <Bloco t="Dificuldade do combate">
+              <Tabela
+                topo={['Nível', 'Regular', 'Mediano', 'Difícil']}
+                linhas={COMBATES.map((linha, i) => [i + 1, ...linha])}
+              />
+            </Bloco>
+            <Bloco t="Arquétipos de Ameaça" largo>
+              <div className="escItens">
+                {ARQUETIPOS.map(([nome, jeito, habilidade, x]) => (
+                  <p key={nome}>
+                    <b>{nome}</b> {jeito} <b>{habilidade}</b> {x}
+                  </p>
+                ))}
+              </div>
             </Bloco>
             <Bloco t="Fora de Ação">
               <table className="ztab">
@@ -225,32 +301,39 @@ export function Escudo({ gera }: { gera: ReactNode }) {
                 metade da Carne a destrói.
               </p>
             </Bloco>
-            <Bloco t="Números por Grau" largo>
-              <table className="ztab">
-                <thead>
-                  <tr>
-                    {['Grau', 'Estresse', 'Prot.', 'Veloc.', 'Atributos', 'PE', 'Dificuldade'].map(
-                      (nome) => (
-                        <th key={nome}>{nome}</th>
-                      ),
-                    )}
-                  </tr>
-                </thead>
-                <tbody>
-                  {BASE_DO_GRAU.map(({ lim, prot, vel, atributo, d, dif }, i) => (
-                    <tr key={i}>
-                      <td style={{ color: COR_DO_GRAU[i] }}>{i + 1}</td>
-                      <td>{lim}</td>
-                      <td>{prot}</td>
-                      <td>{vel}</td>
-                      <td>{atributo}</td>
-                      <td>{d}</td>
-                      <td>{NOME_DA_ZONA[dif]}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <p>São números da ficha, para começar. Não são os do livro.</p>
+            <Bloco t="Números por Nível" largo>
+              <Tabela
+                topo={[
+                  'Nível',
+                  'Pontos',
+                  'Estresse',
+                  'Prot.',
+                  'Veloc.',
+                  'Ataque',
+                  'Habilidade',
+                  'Regiões',
+                  'Habilidades',
+                  'Dificuldade',
+                ]}
+                linhas={BASE_DO_GRAU.map(({ lim, prot, vel, d, dif }, i) => [
+                  <b key="n" style={{ color: COR_DO_GRAU[i] }}>
+                    {i + 1}
+                  </b>,
+                  pontosDoGrau(i + 1),
+                  lim,
+                  prot,
+                  vel,
+                  d,
+                  DANO_DO_GRAU[i][1],
+                  `até ${maximoDeRegioes(i + 1)}`,
+                  `até ${maximoDeHabilidades(i + 1)}`,
+                  NOME_DA_ZONA[dif],
+                ])}
+              />
+              <p>
+                Conta para atributos iguais. A Ameaça ataca com todas as regiões que tem, e perde
+                uma a cada Limiar de PE: o Estresse dela dividido pelas regiões.
+              </p>
             </Bloco>
           </>
         )}

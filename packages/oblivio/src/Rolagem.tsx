@@ -1,11 +1,10 @@
 /* As rolagens: o teste, o combate e o dano, com forçar e comprar sucesso. */
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { dado, NIVEIS, nivelDoTeste, rolaFormula, type Rolada } from './dados';
-import { dificuldade, falhaNaRegiao, destinosDe } from './automacao';
-import { comPeNoItem } from './itens';
-import { comPe, contas, NOME_DA_REGIAO, partesDe } from './regras';
+import { acumula, destinosDe, dificuldade, falhaNaRegiao } from './automacao';
+import { contas, NOME_DA_REGIAO, partesDe } from './regras';
 import type { DaFicha } from './ui';
-import type { Parte, Rolagem as DaMesa, Zona } from './tipos';
+import type { Destino, Parte, Rolagem as DaMesa, Zona } from './tipos';
 
 /** De quem é a rolagem: a ficha que sofre o preço de forçar e que gasta Coragem. */
 type Dona = Pick<DaFicha, 's' | 'up'>;
@@ -49,6 +48,8 @@ interface DaRolagem {
   fechaDados?: (() => void) | undefined;
   testa: (teste: Pick<Teste, 'n' | 'zona' | 'esp' | 'mais' | 'dona'>) => void;
   combate: (regioes: Parte[], esp: boolean, dona: Dona, alvo?: Alvo) => void;
+  /** O Teste de Combate de uma Ameaça: um dado por região. Devolve quanto tira de Proteção. */
+  ataca: (nome: string, quantos: number, zona: Zona) => number;
   /** Rola uma fórmula e devolve o total. */
   solta: (nome: string, formula: string) => number;
 }
@@ -137,6 +138,16 @@ export function Rolagem({
     return t;
   };
 
+  const ataca: DaRolagem['ataca'] = (n, quantos, zona) => {
+    const saidas = Array.from({ length: quantos }, () => dado(20));
+    const t = saidas.reduce((soma, r) => soma + Math.max(0, nivelDoTeste(r, 0, zona) - 1), 0);
+    const titulo = `${n}: tira ${t} de Proteção`;
+    avisa?.({ titulo, dados: saidas.map((valor) => ({ faces: 20, valor })), soma: 0 });
+    setTeste(null);
+    setSolto({ id: ++contador, n: titulo, rolada: { t, x: saidas.join(', '), ds: [] } });
+    return t;
+  };
+
   const muda = (i: number, parte: Partial<UmDado>, mais: Partial<Teste> = {}, sufixo = '') => {
     if (!teste) return;
     const novo = {
@@ -154,7 +165,7 @@ export function Rolagem({
     }));
 
   return (
-    <Contexto.Provider value={{ testa, combate, solta, fechaDados }}>
+    <Contexto.Provider value={{ testa, combate, ataca, solta, fechaDados }}>
       {children}
       {solto && (
         <div key={solto.id} className="saida" role="status">
@@ -197,7 +208,7 @@ export function Rolagem({
                             title={`+1d4, e sofre ${preco} PE`}
                             onClick={() =>
                               um.regiao
-                                ? (da.up('forcar', (antes) => comPe(antes, um.regiao!, preco)),
+                                ? (da.up('forcar', (antes) => acumula(antes, um.regiao!, preco)),
                                   muda(i, { f: dado(4) }, {}, ', forçado'))
                                 : muda(i, { f: dado(4) }, { preco }, ', forçado')
                             }
@@ -230,7 +241,7 @@ export function Rolagem({
                     key={k}
                     className="espb largo"
                     onClick={() => {
-                      teste.dona?.up('forcar', (antes) => comPe(antes, k, teste.preco ?? 0));
+                      teste.dona?.up('forcar', (antes) => acumula(antes, k, teste.preco ?? 0));
                       setTeste({ ...teste, preco: 0 });
                     }}
                   >
@@ -270,16 +281,20 @@ function FimDoCombate({
   const { alvo } = teste;
   const [onde, setOnde] = useState('');
   const sofre = () =>
-    teste.dona?.up('combate', (antes) =>
-      teste.ds.reduce((ficha, um, i) => {
-        const { regiao } = um;
-        if (!regiao) return ficha;
-        const falhou = nivelDe(teste, um) === 0 ? falhaNaRegiao(ficha, regiao) : ficha;
-        return onde.startsWith('item:')
-          ? comPeNoItem(falhou, Number(onde.slice(5)), pe[i])
-          : comPe(falhou, regiao, pe[i]);
-      }, antes),
-    );
+    teste.dona?.up('combate', (antes) => {
+      const falhou = teste.ds.reduce(
+        (ficha, um) =>
+          um.regiao && nivelDe(teste, um) === 0 ? falhaNaRegiao(ficha, um.regiao) : ficha,
+        antes,
+      );
+      // O que o equipamento não aguenta vai para a primeira região que falhou.
+      const falha = teste.ds.find((_, i) => pe[i] > 0)?.regiao;
+      if (onde) return acumula(falhou, onde as Destino, total, falha);
+      return teste.ds.reduce(
+        (ficha, { regiao }, i) => (regiao ? acumula(ficha, regiao, pe[i]) : ficha),
+        falhou,
+      );
+    });
   /** O PE das falhas fica nas regiões, ou vai para o que a Persona carrega. */
   const itens = teste.dona && total > 0 && !teste.sofreu ? destinosDe(teste.dona.s).itens : [];
   const quemSofre = itens.length > 0 && (

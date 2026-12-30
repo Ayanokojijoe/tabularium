@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { escolheArquivo, nomeDeArquivo, salvaArquivo } from './arquivos';
 import { Bestiario } from './Bestiario';
 import { Cena } from './MesaDaCena';
-import { daAmeaca, daFicha, mudaCena } from './cena';
+import { poeAmeaca, poePersona } from './cena';
 import { confirma } from './Confirmacao';
 import { Escudo } from './Escudo';
 import { MissaoConcluida } from './Evoluir';
@@ -39,16 +39,8 @@ export function MesaDeQuemNarra({
 }) {
   const { hb, open } = usePalco();
   const [aba, setAba] = useState(ini);
-  const poe = (b: Ameaca) =>
-    set((antes) => {
-      const iguais = antes.ps.filter((um) => um.b?.n === b.n).length;
-      return mudaCena(antes, (ps) => [
-        ...ps,
-        daAmeaca(b, novoId(), iguais ? `${b.n} ${iguais + 1}` : b.n),
-      ]);
-    });
-  const poeFicha = (id: string, f: Ficha) =>
-    set((antes) => mudaCena(antes, (ps) => [...ps, daFicha(id, f, novoId())]));
+  const poe = (b: Ameaca) => set((antes) => poeAmeaca(antes, b));
+  const poeFicha = (id: string, f: Ficha) => set((antes) => poePersona(antes, id, f));
   return (
     <>
       <div className="mesatopo">
@@ -109,7 +101,6 @@ export function MesaDeQuemNarra({
           mostravel={mostravel}
           ir={setAba}
           abre={abre}
-          poe={poeFicha}
         />
       )}
     </>

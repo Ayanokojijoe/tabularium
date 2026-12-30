@@ -54,6 +54,13 @@ export function usosDoItem(item: Item) {
   const total = tem + (temMod(item, 'Vida Longa') ? 1 : 0);
   return { total, resta: Math.max(0, total - (item.u ?? 0)) };
 }
+/** Os usos de toda a pilha: é o que ela aguenta de PE. */
+export function usosNaPilha(item: Item) {
+  const usos = usosDoItem(item);
+  if (!usos) return null;
+  const outros = (quantosTem(item) - 1) * usos.total;
+  return { total: usos.total + outros, resta: usos.resta + outros };
+}
 /** De quantos em quantos ataques a arma recarrega, e quantos tiros restam. */
 export function tirosDoItem(item: Item) {
   const cada = /Recarga 2PA a cada (?:(\d+) ataques|ataque)/i.exec(item.ef);
@@ -181,6 +188,37 @@ export const comPeNoItem = (s: Ficha, i: number, pe: number): Ficha =>
     dc: Math.max(0, Math.min(item.dm, item.dc - pe)),
   }));
 
+/** O equipamento sofre no lugar do corpo. Um consumível perde os usos. */
+export function absorve(s: Ficha, i: number, pe: number): Ficha {
+  if (!s.inv.at(i) || !usosDoItem(s.inv[i])) return comPeNoItem(s, i, pe);
+  let ficha = s;
+  for (let falta = pe; falta > 0 && ficha.inv.length === s.inv.length; falta--) {
+    ficha = gastaUso(ficha, i);
+  }
+  return ficha;
+}
+
+/** O que custa fabricar um equipamento, em Recursos. `null`: não dá. */
+export function custoDeFabricar({ item, grupo }: { item: Equipamento; grupo: string }) {
+  const usos = Number(/(\d+) usos?\b/i.exec(item.st)?.[1] ?? 0);
+  if (/^Recurso$|^Kit de Ferramentas$/.test(item.n)) return null;
+  if (usos) return usos;
+  if (!/Estr\s*\d/i.test(item.st) && !grupo.startsWith('Prote')) return null;
+  return /Pesad/.test(grupo + item.n) ? 10 : /Médi/.test(grupo + item.n) ? 6 : 4;
+}
+/** Gasta os Recursos e põe o que foi feito na mochila. Se faltam, a mesma ficha. */
+export const fabrica = (s: Ficha, novo: Item, custo: number): Ficha =>
+  quantosDe(s, 'Recurso') < custo ? s : comItem(gastaRecursos(s, custo), novo);
+function gastaRecursos(s: Ficha, quantos: number): Ficha {
+  let ficha = s;
+  for (let falta = quantos; falta > 0; falta--) {
+    // De trás para a frente, o que muda não troca de lugar antes da hora.
+    const onde = ficha.inv.findLastIndex((item) => nomeNoCatalogo(item) === 'Recurso');
+    ficha = gastaUso(ficha, onde);
+  }
+  return ficha;
+}
+
 /** Atira: conta um ataque até a recarga. */
 export const atira = (s: Ficha, i: number): Ficha =>
   tirosDoItem(s.inv[i]) ? mudaItem(s, i, (item) => ({ ...item, u: (item.u ?? 0) + 1 })) : s;
@@ -208,19 +246,32 @@ export function acende(s: Ficha, i: number): Ficha {
 /** Fabrica a modificação com os Recursos, ou só põe (`custo` 0). Sem Recursos, a mesma ficha. */
 export function comMod(s: Ficha, i: number, nome: string, custo: number): Ficha {
   if (quantosDe(s, 'Recurso') < custo) return s;
-  let ficha = mudaItem(s, i, (item) => ({ ...item, mods: [...(item.mods ?? []), nome] }));
-  for (let falta = custo; falta > 0; falta--) {
-    // De trás para a frente, o item que muda não troca de lugar antes da hora.
-    const onde = ficha.inv.findLastIndex((item) => nomeNoCatalogo(item) === 'Recurso');
-    ficha = gastaUso(ficha, onde);
-  }
-  return ficha;
+  return gastaRecursos(
+    mudaItem(s, i, (item) => ({ ...item, mods: [...(item.mods ?? []), nome] })),
+    custo,
+  );
 }
 export const semMod = (s: Ficha, i: number, nome: string): Ficha =>
-  mudaItem(s, i, ({ mods, ...item }) => {
+  mudaItem(s, i, ({ mods, ga, ...solto }) => {
+    const item = ga && ga !== nome ? { ...solto, ga } : solto;
     const resta = (mods ?? []).filter((cada) => cada !== nome);
     return resta.length ? { ...item, mods: resta } : item;
   });
+
+/** As modificações que a Gambiarra põe: as que custam até 2. */
+export const modsDaGambiarra = (item: Item) =>
+  naMao(item) && !item.ga && (item.mods?.length ?? 0) < cabemMods(item)
+    ? modsPara(item).filter((mod) => custoDaMod(mod) <= 2)
+    : [];
+export const comGambiarra = (s: Ficha, i: number, nome: string): Ficha =>
+  mudaItem(comMod(s, i, nome, 0), i, (item) => ({ ...item, ga: nome }));
+/** Fim da Cena: a gambiarra solta, e o equipamento sofre 2 PE. */
+export const semGambiarras = (s: Ficha): Ficha =>
+  s.inv.reduce((ficha, { ga }, i) => (ga ? comPeNoItem(semMod(ficha, i, ga), i, 2) : ficha), s);
+/** Quanto a Economia de Materiais tira do custo, que nunca fica abaixo de 1. */
+export const comEconomia = ({ habil }: Ficha, tipo: string, custo: number) =>
+  custo &&
+  Math.max(1, custo - habil.filter(({ n }) => n === `Economia de Materiais: ${tipo}`).length);
 
 /** Do catálogo para a mochila: a durabilidade é o "Estr" dele. */
 export const camposDoCatalogo = (item: Equipamento): Partial<Item> => {

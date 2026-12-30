@@ -11,6 +11,7 @@ import {
   catalogoDe,
   comItem,
   comMod,
+  comEconomia,
   custoDaMod,
   danoDoItem,
   faltaPara,
@@ -509,7 +510,7 @@ function FichaDoItem({ i: abriu }: { i: number }) {
                 Você tem {recursos} Recursos. Fabricar pede 5 PA e um teste de Engenhosidade.
               </p>
               {modsPara(item).map((mod) => {
-                const custo = custoDaMod(mod);
+                const custo = comEconomia(s, 'Modificações', custoDaMod(mod));
                 const poeMod = (preco: number) => {
                   up('mod', (antes) => comMod(antes, i, mod.n, preco));
                   toast(`${mod.n} em ${nomeDo(item)}`);

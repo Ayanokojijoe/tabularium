@@ -89,18 +89,21 @@ export const ACOES: readonly (readonly [nome: string, texto: string])[] = [
     'Encurtar Distância (3PA)',
     'disputa de Esforço; vencendo, empurra o alvo pra Casa vazia mais à frente da fileira dele.',
   ],
-  ['Escapar (2 ou 5PA)', 'Teste Complexo pra fugir; com 5PA pode dobrar os sucessos.'],
+  [
+    'Escapar (2 ou 5PA)',
+    'Teste Complexo pra fugir, com sucessos iguais ao maior Nível de Ameaça, mais o número delas se for mais de uma; com 5PA pode dobrar os sucessos.',
+  ],
   [
     'Esconder (2PA)',
     'teste de Engenhosidade; escondido não pode ser alvo. Agir revela; achar exige Rastro.',
   ],
   [
     'Esquivar (2PA)',
-    'teste de Reflexos (dif. pelo Grau da Ameaça); sucesso evita o dano. Fora do turno.',
+    'teste de Reflexos (dif. pelo Nível da Ameaça); sucesso evita o dano. Fora do turno.',
   ],
   [
     'Fabricar (5PA)',
-    'teste de Engenhosidade (momento tranquilo); gasta Recursos pra criar item/Modificação. Exige Kit de Ferramentas.',
+    'teste de Engenhosidade (momento tranquilo); gasta Recursos pra criar item/Modificação: consumível custa os usos dele; durável Leve 4, Médio 6, Pesado 10. Exige Kit de Ferramentas.',
   ],
   ['Mirar (5PA)', 'Teste de Combate dobrando os sucessos, mas com Dificuldade Aumentada.'],
   ['Mover (2PA)', 'move Casas = Velocidade. Deitar/levantar conta; remove "No Chão" (sem mover).'],
@@ -122,7 +125,7 @@ export const FARDOS: readonly Marca[] = [
   {
     k: 'deterioracao',
     n: 'Deterioração',
-    x: 'Um Atributo é reduzido permanentemente em 1d4 (mín 0; o máximo dele passa a ser 9). Role 1d6 p/ o atributo: 1 Carne, 2 Força, 3 Prontidão, 4 Mente, 5 Determinação, 6 role de novo.',
+    x: 'Quem Narra escolhe um Atributo: ele perde 1d4 para sempre, e o máximo dele cai o mesmo tanto.',
   },
   {
     k: 'fraqueza',
@@ -142,7 +145,7 @@ export const FARDOS: readonly Marca[] = [
   {
     k: 'temor',
     n: 'Temor',
-    x: 'Dobra a perda de Coragem; Testes de Emocional p/ evitar perda de Coragem com Dificuldade Aumentada.',
+    x: 'Toda perda de Coragem é em dobro.',
   },
 ];
 
@@ -170,7 +173,7 @@ export const MAZELAS: readonly Marca[] = [
   {
     k: 'lentidao',
     n: 'Lentidão',
-    x: 'Prontidão pela metade (mín 1); Escapar/Esquivar mais difíceis. Remove: após Cena de Descanso.',
+    x: 'Velocidade pela metade (mín 1); Escapar/Esquivar mais difíceis. Remove: após Cena de Descanso.',
   },
   {
     k: 'nausea',

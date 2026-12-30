@@ -16,6 +16,8 @@ import {
   noPalco,
   ordemDaMesa,
   passaVez,
+  poeAmeaca,
+  poePersona,
   vaiPara,
 } from './cena';
 import { leMesa } from './guarda';
@@ -35,7 +37,7 @@ const um = (id: string, pront: number, pe = 0): NaCena => ({
   maz: [],
   ob: '',
 });
-const mesa = (...ps: NaCena[]): Mesa => ({ ...MESA_VAZIA, ps });
+const mesa = (...ps: NaCena[]): Mesa => ({ ...MESA_VAZIA, ini: 'fila', ps });
 const nomes = (m: Mesa) => ordemDaMesa(m).map(({ id }) => id);
 
 describe('a cena', () => {
@@ -57,6 +59,37 @@ describe('a cena', () => {
     expect([m.rod, m.vez]).toEqual([2, 0]);
     const caida = mesa(um('a', 1, 10));
     expect(passaVez(caida, dePe)).toBe(caida);
+  });
+
+  it('sem fila à mão, vai pela Velocidade; no empate, Prontidão e depois a Persona', () => {
+    const [bicho] = AMEACAS;
+    const m = { ...MESA_VAZIA };
+    const ps = [
+      { ...daAmeaca(bicho, 'bicho'), vel: 3, pront: 2 },
+      { ...um('a', 2), vel: 3 },
+      { ...um('b', 4), vel: 3 },
+      { ...um('c', 0), vel: 7 },
+    ];
+    expect(nomes({ ...m, ps })).toEqual(['c', 'b', 'a', 'bicho']);
+  });
+
+  it('a Proteção volta ao máximo só no turno de quem é', () => {
+    const gasto = (id: string) => ({ ...um(id, 0), prot: 0, protM: 4 });
+    const m = passaVez(mesa(gasto('a'), gasto('b')), dePe);
+    expect(m.ps.map(({ prot }) => prot)).toEqual([4, 0]);
+    expect(passaVez(m, dePe, () => 6).ps[1].prot).toBe(6);
+  });
+
+  it('põe no lugar escolhido, numera as iguais e não repete a Persona', () => {
+    let m = poeAmeaca(MESA_VAZIA, AMEACAS[0], { lado: 1, lugar: 3 });
+    m = poeAmeaca(m, AMEACAS[0]);
+    expect(m.ps.map(({ n, lado, lugar }) => [n, lado, lugar])).toEqual([
+      [AMEACAS[0].n, 1, 3],
+      [`${AMEACAS[0].n} 2`, 1, 1],
+    ]);
+    const com = poePersona(m, 'x', fichaNova(), { lado: 0, lugar: 2 });
+    expect(com.ps[2]).toMatchObject({ ficha: 'x', lado: 0, lugar: 2 });
+    expect(poePersona(com, 'x', fichaNova())).toBe(com);
   });
 
   it('mexer na cena não troca de quem é a vez', () => {
@@ -111,7 +144,7 @@ describe('o palco', () => {
 
   it('conta as Casas entre as fileiras e lê o alcance das armas', () => {
     expect(distancia({ lado: 0, lugar: 1 }, { lado: 1, lugar: 1 })).toBe(1);
-    expect(distancia({ lado: 0, lugar: 3 }, { lado: 1, lugar: 2 })).toBe(4);
+    expect(distancia({ lado: 0, lugar: 3 }, { lado: 1, lugar: 2 })).toBe(2);
     expect(distancia({ lado: 0, lugar: 4 }, { lado: 0, lugar: 2 })).toBe(2);
     expect(['1', '1/3', 'todos', ''].map(alcanceDe)).toEqual([1, 3, Infinity, Infinity]);
   });
@@ -134,10 +167,12 @@ describe('o palco', () => {
       vis: true,
     };
     expect(jogaNoPalco(m, 'ficha', { t: 'mover', lugar: 3 }).ps[0].lugar).toBe(3);
-    expect(jogaNoPalco(m, 'ficha', { t: 'ferir', para: 'r', prot: 1, pe: 2 }).ps[1]).toMatchObject({
-      prot: 0,
-      pe: 2,
-    });
+    expect(jogaNoPalco(m, 'ficha', { t: 'ferir', para: 'r', prot: 99, pe: 2 }).ps[1]).toMatchObject(
+      {
+        prot: 0,
+        pe: 2,
+      },
+    );
     const noOutro = { t: 'ferir', para: 'b', prot: 1, pe: 2 } as const;
     expect(jogaNoPalco(m, 'ficha', noOutro, ['ficha', 'outra'])).toBe(m);
     // Um NPC com ficha pode ser alvo: o PE vai para ela.

@@ -1,7 +1,7 @@
 /*
  * As Ameaças de exemplo. São ideias da ficha, com nomes e números próprios: não são as do livro.
  */
-import type { AcaoDaAmeaca, Ameaca, Zona } from './tipos';
+import type { AcaoDaAmeaca, Ameaca, Atributo, Zona } from './tipos';
 
 export const TIPOS_DE_AMEACA = [
   'Bicho',
@@ -12,7 +12,7 @@ export const TIPOS_DE_AMEACA = [
   'Escuridão',
 ] as const;
 export const GRAUS = [1, 2, 3, 4, 5, 6] as const;
-/** A cor de cada Grau, do mais fraco ao pior. */
+/** A cor de cada Nível, do mais fraco ao pior. */
 export const COR_DO_GRAU = [
   '#8a9b6a',
   '#c9b25a',
@@ -22,22 +22,109 @@ export const COR_DO_GRAU = [
   '#7b46d1',
 ] as const;
 
-/** Números para começar uma Ameaça de cada Grau. */
-export const BASE_DO_GRAU: readonly {
-  lim: number;
-  prot: number;
-  vel: number;
-  atributo: number;
-  d: string;
-  dif: Zona;
-}[] = [
-  { lim: 6, prot: 2, vel: 2, atributo: 2, d: '1d4', dif: 'normal' },
-  { lim: 12, prot: 3, vel: 2, atributo: 3, d: '1d6', dif: 'normal' },
-  { lim: 20, prot: 4, vel: 3, atributo: 4, d: '1d8+2', dif: 'normal' },
-  { lim: 32, prot: 6, vel: 3, atributo: 6, d: '2d6+3', dif: 'aumentada' },
-  { lim: 48, prot: 8, vel: 4, atributo: 7, d: '2d8+4', dif: 'aumentada' },
-  { lim: 70, prot: 10, vel: 4, atributo: 9, d: '2d10+6', dif: 'aumentada' },
+/** O dano de cada Nível: o do ataque, que ainda soma a Dor, e o de uma habilidade. */
+export const DANO_DO_GRAU: readonly (readonly [ataque: string, habilidade: string])[] = [
+  ['1d8', '1d6'],
+  ['1d12', '1d8'],
+  ['2d8', '1d10'],
+  ['1d20', '1d12'],
+  ['2d12', '2d8'],
+  ['2d20', '1d20'],
 ];
+/** Quantos pontos de atributo, quantas regiões e quantas habilidades cabem em cada Nível. */
+export const pontosDoGrau = (g: number) => g * 10;
+export const maximoDeRegioes = (g: number) => g + 9;
+/** Cada região que ela nunca perde, além da primeira, custa uma habilidade. */
+export const maximoDeHabilidades = (g: number, intr = 1) => g + 4 - Math.max(1, intr);
+export const REGIOES_DA_AMEACA = 5;
+const meio = (a: number, b: number) => Math.floor((a + b) / 2);
+type Atributos = Record<Atributo, number>;
+/** O que sai dos atributos: o limite de Estresse, a Proteção, a Velocidade e a Dor. */
+export const aspectosDaAmeaca = (g: number, a: Atributos) => ({
+  lim: g * 10 + Math.max(a.carne, a.determinacao),
+  prot: meio(a.carne, a.fuga),
+  vel: meio(a.fuga, a.determinacao),
+  dor: meio(a.forca, a.fuga),
+});
+/** De quanto em quanto PE ela perde uma região. */
+export const limiarDe = ({ lim, reg }: Pick<Ameaca, 'lim' | 'reg'>) =>
+  Math.max(1, Math.floor(lim / (reg ?? REGIOES_DA_AMEACA)));
+/** Quantas regiões restam, com o PE que já sofreu: são os dados que ela rola ao atacar. */
+export const regioesQueRestam = (b: Pick<Ameaca, 'lim' | 'reg' | 'intr'>, pe: number) => {
+  const reg = b.reg ?? REGIOES_DA_AMEACA;
+  return Math.max(Math.min(reg, b.intr ?? 1), reg - Math.floor(pe / limiarDe(b)));
+};
+
+const doGrau = (g: number, dif: Zona) => {
+  const atributo = g * 2;
+  const a = { carne: atributo, forca: atributo, fuga: atributo, determinacao: atributo, mente: 0 };
+  const { dor, ...resto } = aspectosDaAmeaca(g, a);
+  return { ...resto, atributo, d: `${DANO_DO_GRAU[g - 1][0]}+${dor}`, dif };
+};
+/** Números para começar uma Ameaça de cada Nível, com os pontos divididos por igual. */
+export const BASE_DO_GRAU: readonly ReturnType<typeof doGrau>[] = [
+  doGrau(1, 'reduzida'),
+  doGrau(2, 'reduzida'),
+  doGrau(3, 'normal'),
+  doGrau(4, 'normal'),
+  doGrau(5, 'aumentada'),
+  doGrau(6, 'aumentada'),
+];
+
+/** O jeito de cada Ameaça lutar. Pode ter até 2, e cada um dá uma habilidade. */
+export const ARQUETIPOS = [
+  [
+    'Ardilosa',
+    'Foge do confronto e pega de surpresa.',
+    'Escorregadia',
+    'Até levar o primeiro PE, todo Teste de Combate contra ela é mais difícil.',
+  ],
+  [
+    'Atiradora',
+    'Fica atrás e acerta de longe.',
+    'De longe',
+    'Do lugar 3 para trás na fila dela, os Testes de Combate dela são mais fáceis.',
+  ],
+  [
+    'Catalisadora',
+    'Ajuda as outras e atrapalha o grupo.',
+    'Combustão',
+    'Quando o combate começa, ela e as outras Ameaças ganham 1 de Coragem.',
+  ],
+  [
+    'Comandante',
+    'Manda nas outras e cresce perto delas.',
+    'Cercada',
+    'Quando o combate começa, soma à Proteção o número de aliadas dela na Cena.',
+  ],
+  [
+    'Fracote',
+    'Sozinha é pouco. O problema é o bando.',
+    'Em bando',
+    'Quando o combate começa, todas as Fracotes usam a maior Velocidade entre elas.',
+  ],
+  [
+    'Numérica',
+    'Muitas criaturas que agem como uma só.',
+    'Por todo lado',
+    'A cada nova ordem de turnos, cada Persona sofre 1 PE por Numérica na Cena.',
+  ],
+  [
+    'Resiliente',
+    'Aguenta muito e demora a cair.',
+    'Aguenta firme',
+    'Antes de sofrer PE, pode gastar 1 PA para sofrer 5 a menos.',
+  ],
+  [
+    'Sanguinária',
+    'Só quer machucar.',
+    'Gosto de sangue',
+    'No primeiro dano do turno em alguém, pode gastar 1 PA para causar 5 a mais.',
+  ],
+] as const;
+/** A habilidade que o Arquétipo dá. */
+export const habilidadeDoArquetipo = (nome: string): AcaoDaAmeaca[] =>
+  ARQUETIPOS.filter(([cada]) => cada === nome).map(([, , n, x]) => passiva(n, x));
 
 const acao = (n: string, d: string, al: string, te: string, x: string): AcaoDaAmeaca => ({
   n,
@@ -55,14 +142,9 @@ const reacao = (n: string, x: string, d = '', al = '', te = ''): AcaoDaAmeaca =>
   te,
   x,
 });
-const passiva = (n: string, x: string): AcaoDaAmeaca => ({
-  n,
-  t: 'Passiva',
-  d: '',
-  al: '',
-  te: '',
-  x,
-});
+function passiva(n: string, x: string): AcaoDaAmeaca {
+  return { n, t: 'Passiva', d: '', al: '', te: '', x };
+}
 
 type Cinco = readonly [
   carne: number,
@@ -71,18 +153,29 @@ type Cinco = readonly [
   determinacao: number,
   mente: number,
 ];
+const ORDEM: readonly Atributo[] = ['carne', 'forca', 'fuga', 'determinacao', 'mente'];
+/** Estica a ideia até usar os pontos do Nível. O que sobra vai para o que ela tem de melhor. */
+export function comPontos(ideia: Cinco, pontos: number): Atributos {
+  const soma = ideia.reduce((total, cada) => total + cada, 0);
+  const valores = ideia.map((cada) => Math.floor((cada * pontos) / soma));
+  const melhor = ideia.indexOf(Math.max(...ideia));
+  valores[melhor] += pontos - valores.reduce((total, cada) => total + cada, 0);
+  return Object.fromEntries(ORDEM.map((chave, i) => [chave, valores[i]])) as Atributos;
+}
 const ameaca = (
   n: string,
   g: number,
   tp: (typeof TIPOS_DE_AMEACA)[number],
   ic: string,
   x: string,
-  [carne, forca, fuga, determinacao, mente]: Cinco,
+  ideia: Cinco,
   esp: string[],
   ac: AcaoDaAmeaca[],
   muda: Partial<Ameaca> = {},
 ): Ameaca => {
-  const { lim, prot, vel, dif } = BASE_DO_GRAU[g - 1];
+  const a = comPontos(ideia, pontosDoGrau(g));
+  const { lim, prot, vel, dor } = aspectosDaAmeaca(g, a);
+  const [ataque, habilidade] = DANO_DO_GRAU[g - 1];
   return {
     id: `x-${n
       .normalize('NFD')
@@ -94,15 +187,24 @@ const ameaca = (
     tp,
     ic,
     x,
-    a: { carne, forca, fuga, determinacao, mente },
+    a,
     lim,
     prot,
     vel,
     pa: 5,
-    dif,
-    esp,
-    ac,
+    dif: BASE_DO_GRAU[g - 1].dif,
+    reg: REGIOES_DA_AMEACA,
+    intr: 1,
     ...muda,
+    esp,
+    ac: [
+      ...(muda.arq ?? []).flatMap(habilidadeDoArquetipo),
+      // `*` é o dano do ataque do Nível, e `!`, o de uma habilidade.
+      ...ac.map((cada) => ({
+        ...cada,
+        d: cada.d.replace('*', `${ataque}+${dor}`).replace('!', habilidade),
+      })),
+    ],
   };
 };
 
@@ -118,14 +220,14 @@ export const AMEACAS: readonly Ameaca[] = [
     [
       acao(
         'Morder o calcanhar',
-        '1d4',
+        '*',
         '1',
         'Reflexos',
         'Se acertar uma perna, a Persona fica com Lentidão até o fim da rodada.',
       ),
       passiva('Só ouve', 'Quem fica parado e calado não pode ser alvo dele.'),
     ],
-    { lim: 4, prot: 1, vel: 3 },
+    { arq: ['Fracote'], reg: 3 },
   ),
   ameaca(
     'Cão Magro',
@@ -136,10 +238,10 @@ export const AMEACAS: readonly Ameaca[] = [
     [2, 3, 4, 2, 1],
     ['Rastro', 'Reflexos'],
     [
-      acao('Agarrar e puxar', '1d6', '1', 'Reflexos', 'Se falhar, o alvo é puxado 1 Casa.'),
+      acao('Agarrar e puxar', '*', '1', 'Reflexos', 'Se falhar, o alvo é puxado 1 Casa.'),
       passiva('Cheiro de fraqueza', 'Causa +2 PE em quem está com Ferida.'),
     ],
-    { vel: 4 },
+    { arq: ['Sanguinária'] },
   ),
   ameaca(
     'Saqueador',
@@ -150,7 +252,7 @@ export const AMEACAS: readonly Ameaca[] = [
     [2, 3, 3, 1, 2],
     ['Engenhosidade'],
     [
-      acao('Pancada', '1d4+1', '1', 'Reflexos', 'Com o que tiver na mão.'),
+      acao('Pancada', '*', '1', 'Reflexos', 'Com o que tiver na mão.'),
       acao(
         'Tomar da mão',
         '',
@@ -160,7 +262,7 @@ export const AMEACAS: readonly Ameaca[] = [
       ),
       passiva('Medo de morrer', 'Com metade do limite de Estresse, tenta fugir.'),
     ],
-    { lim: 8 },
+    { arq: ['Ardilosa'] },
   ),
   ameaca(
     'Mão Perdida',
@@ -173,13 +275,13 @@ export const AMEACAS: readonly Ameaca[] = [
     [
       acao(
         'Apertar',
-        '1d4',
+        '*',
         '1',
         'Esforço',
         'Se falhar, a Persona fica Sem Fôlego enquanto a mão estiver nela.',
       ),
     ],
-    { lim: 3, prot: 1 },
+    { arq: ['Fracote'], reg: 1 },
   ),
   ameaca(
     'Moscaria',
@@ -192,14 +294,14 @@ export const AMEACAS: readonly Ameaca[] = [
     [
       acao(
         'Entrar na boca',
-        '1d4',
+        '*',
         '1',
         'Esforço',
         'Pega todos da mesma Casa. Quem falha fica com Náusea.',
       ),
       passiva('Sem corpo', 'Arma corpo a corpo causa só metade do PE. Fogo causa o dobro.'),
     ],
-    { prot: 1, vel: 4 },
+    { arq: ['Numérica'], reg: 8 },
   ),
   ameaca(
     'Enforcado',
@@ -212,13 +314,14 @@ export const AMEACAS: readonly Ameaca[] = [
     [
       acao(
         'Laçar',
-        '1d6',
+        '*',
         '3',
         'Reflexos',
         'Se falhar, a Persona é puxada até ele e fica Sem Fôlego.',
       ),
       passiva('Fora do chão', 'Não fica No Chão, e nada no piso o afeta.'),
     ],
+    { arq: ['Atiradora'] },
   ),
   ameaca(
     'Penitente',
@@ -229,7 +332,7 @@ export const AMEACAS: readonly Ameaca[] = [
     [3, 3, 3, 5, 2],
     ['Místico', 'Duelo'],
     [
-      acao('Açoite', '1d6+1', '2', 'Reflexos', 'O Penitente sofre 1 PE e causa +1.'),
+      acao('Açoite', '*', '2', 'Reflexos', 'O Penitente sofre 1 PE e causa +1.'),
       acao(
         'Confissão',
         '',
@@ -238,6 +341,7 @@ export const AMEACAS: readonly Ameaca[] = [
         'Se falhar, a Persona conta um segredo em voz alta e fica com Pavor.',
       ),
     ],
+    { arq: ['Sanguinária'] },
   ),
   ameaca(
     'Boneca de Osso',
@@ -248,7 +352,7 @@ export const AMEACAS: readonly Ameaca[] = [
     [2, 2, 6, 3, 3],
     ['Engenhosidade'],
     [
-      acao('Agulha', '1d4', '1', 'Reflexos', 'Causa Ferida.'),
+      acao('Agulha', '*', '1', 'Reflexos', 'Causa Ferida.'),
       reacao(
         'Trocar de lugar',
         'Quando seria atingida, troca de Casa com uma Persona até distância 2 que falhar em Reflexos.',
@@ -257,7 +361,7 @@ export const AMEACAS: readonly Ameaca[] = [
         'Reflexos',
       ),
     ],
-    { lim: 9, prot: 4 },
+    { arq: ['Ardilosa'] },
   ),
   ameaca(
     'Guarda Oco',
@@ -270,7 +374,7 @@ export const AMEACAS: readonly Ameaca[] = [
     [
       acao(
         'Golpe pesado',
-        '1d8+3',
+        '*',
         '2',
         'Reflexos',
         'Se falhar por Falha Extrema, a Persona fica No Chão.',
@@ -278,7 +382,7 @@ export const AMEACAS: readonly Ameaca[] = [
       reacao('Erguer o escudo', 'Uma vez por rodada, recupera 2 de Proteção.'),
       passiva('Vazio', 'Não sofre Náusea, Fome nem Ferida.'),
     ],
-    { prot: 6, vel: 2 },
+    { arq: ['Resiliente'], reg: 4 },
   ),
   ameaca(
     'Carrasco',
@@ -291,13 +395,14 @@ export const AMEACAS: readonly Ameaca[] = [
     [
       acao(
         'Machado',
-        '2d6+2',
+        '*',
         '1',
         'Reflexos',
         'Numa Falha Extrema, a região atingida também sofre Guilhotina.',
       ),
       acao('Apontar o próximo', '', '5', 'Emocional', 'Se falhar, a Persona recebe Jura de Morte.'),
     ],
+    { arq: ['Sanguinária'] },
   ),
   ameaca(
     'Viúva do Poço',
@@ -308,10 +413,11 @@ export const AMEACAS: readonly Ameaca[] = [
     [3, 4, 4, 7, 4],
     ['Emocional', 'Místico'],
     [
-      acao('Abraço gelado', '1d8+2', '1', 'Esforço', 'Se falhar, a Persona fica com Lentidão.'),
+      acao('Abraço gelado', '*', '1', 'Esforço', 'Se falhar, a Persona fica com Lentidão.'),
       acao('Chamar pelo nome', '', '4', 'Emocional', 'Quem falha anda até ela no próximo turno.'),
       passiva('Só na água', 'Fora da água, a Proteção dela cai pela metade.'),
     ],
+    { arq: ['Catalisadora'] },
   ),
   ameaca(
     'Javali Costurado',
@@ -324,14 +430,14 @@ export const AMEACAS: readonly Ameaca[] = [
     [
       acao(
         'Investida',
-        '1d10+2',
+        '*',
         '1',
         'Reflexos',
         'Anda até 3 Casas em linha antes. Se falhar, a Persona fica No Chão.',
       ),
       passiva('Costura aberta', 'Ao zerar a Proteção dele, quem estiver adjacente sofre 1d4 PE.'),
     ],
-    { lim: 26 },
+    { arq: ['Resiliente'], reg: 4 },
   ),
   ameaca(
     'Sineiro',
@@ -342,10 +448,11 @@ export const AMEACAS: readonly Ameaca[] = [
     [5, 6, 3, 8, 6],
     ['Místico', 'Rastro'],
     [
-      acao('Badalada', '2d6', 'todos', 'Emocional', 'Quem falha fica com Pavor.'),
-      acao('Martelo do sino', '2d6+3', '2', 'Reflexos', 'Se falhar, a Persona fica Sem Reação.'),
-      acao('Chamar os mortos', '', '', '', 'Uma vez por Cena: chegam 1d4 Ameaças de Grau 1.'),
+      acao('Badalada', '!', 'todos', 'Emocional', 'Quem falha fica com Pavor.'),
+      acao('Martelo do sino', '*', '2', 'Reflexos', 'Se falhar, a Persona fica Sem Reação.'),
+      acao('Chamar os mortos', '', '', '', 'Uma vez por Cena: chegam 1d4 Ameaças de Nível 1.'),
     ],
+    { arq: ['Comandante'] },
   ),
   ameaca(
     'Mãe de Cera',
@@ -356,7 +463,7 @@ export const AMEACAS: readonly Ameaca[] = [
     [8, 5, 2, 7, 4],
     ['Esforço', 'Social'],
     [
-      acao('Derramar', '2d6+2', '2', 'Reflexos', 'Se falhar, a Persona fica Pegando Fogo.'),
+      acao('Derramar', '*', '2', 'Reflexos', 'Se falhar, a Persona fica Pegando Fogo.'),
       acao(
         'Moldar',
         '',
@@ -366,7 +473,7 @@ export const AMEACAS: readonly Ameaca[] = [
       ),
       passiva('Refazer', 'No começo do turno, recupera 1d6 de Estresse, se não estiver na água.'),
     ],
-    { lim: 38, prot: 5, vel: 2 },
+    { arq: ['Resiliente'], reg: 4 },
   ),
   ameaca(
     'Caçador de Lanterna',
@@ -379,7 +486,7 @@ export const AMEACAS: readonly Ameaca[] = [
     [
       acao(
         'Tiro na luz',
-        '2d6+3',
+        '*',
         '5',
         'Reflexos',
         'Contra alvo marcado, o teste tem Dificuldade Aumentada.',
@@ -391,14 +498,9 @@ export const AMEACAS: readonly Ameaca[] = [
         'Rastro',
         'Se falhar, a Persona fica marcada até o fim da Cena e não consegue se esconder.',
       ),
-      reacao(
-        'Armadilha',
-        'Quando alguém entra numa Casa ao lado dele.',
-        '1d8',
-        '1',
-        'Engenhosidade',
-      ),
+      reacao('Armadilha', 'Quando alguém entra numa Casa ao lado dele.', '!', '1', 'Engenhosidade'),
     ],
+    { arq: ['Atiradora'] },
   ),
   ameaca(
     'Cobra de Cordas',
@@ -411,13 +513,14 @@ export const AMEACAS: readonly Ameaca[] = [
     [
       acao(
         'Enrolar',
-        '2d6',
+        '*',
         '2',
         'Esforço',
         'Pega até duas Personas. Quem falha fica Sem Fôlego e presa.',
       ),
-      acao('Apertar o nó', '2d6+4', '1', 'Esforço', 'Só em quem está preso.'),
+      acao('Apertar o nó', '!', '1', 'Esforço', 'Só em quem está preso.'),
     ],
+    { arq: ['Numérica'], reg: 9 },
   ),
   ameaca(
     'Carroça de Dentes',
@@ -430,21 +533,21 @@ export const AMEACAS: readonly Ameaca[] = [
     [
       acao(
         'Atropelar',
-        '2d8+4',
+        '*',
         '1',
         'Reflexos',
         'Passa por até 4 Casas em linha: todos nelas testam.',
       ),
       acao(
         'Mastigar',
-        '2d10',
+        '!',
         '1',
         'Esforço',
         'Só em quem está No Chão. Numa Falha Extrema, a Persona perde um membro.',
       ),
       passiva('Casco grosso', 'Sucesso Regular só tira 1 de Proteção dela, mesmo com habilidades.'),
     ],
-    { lim: 56, prot: 9 },
+    { arq: ['Resiliente', 'Sanguinária'], reg: 6 },
   ),
   ameaca(
     'Juiz sem Rosto',
@@ -455,13 +558,7 @@ export const AMEACAS: readonly Ameaca[] = [
     [6, 6, 6, 10, 9],
     ['Social', 'Emocional', 'Saber'],
     [
-      acao(
-        'Sentença',
-        '2d8+4',
-        '5',
-        'Emocional',
-        'Se falhar, a Persona também perde 1 de Coragem.',
-      ),
+      acao('Sentença', '*', '5', 'Emocional', 'Se falhar, a Persona também perde 1 de Coragem.'),
       acao(
         'Trocar a culpa',
         '',
@@ -477,6 +574,7 @@ export const AMEACAS: readonly Ameaca[] = [
         'Social',
       ),
     ],
+    { arq: ['Catalisadora'], reg: 7 },
   ),
   ameaca(
     'O Banquete',
@@ -489,7 +587,7 @@ export const AMEACAS: readonly Ameaca[] = [
     [
       acao(
         'Servir',
-        '2d10+6',
+        '*',
         '2',
         'Esforço',
         'Numa Falha Extrema, a mesa fica com um membro da Persona.',
@@ -507,7 +605,7 @@ export const AMEACAS: readonly Ameaca[] = [
         'A cada 20 de Estresse sofrido, perde 2 de Proteção até o fim da Cena.',
       ),
     ],
-    { lim: 90, vel: 0 },
+    { arq: ['Comandante', 'Resiliente'], reg: 8, vel: 0 },
   ),
   ameaca(
     'Aquilo que Apaga',
@@ -520,7 +618,7 @@ export const AMEACAS: readonly Ameaca[] = [
     [
       acao(
         'Apagar',
-        '2d10+4',
+        '*',
         '3',
         'Reflexos',
         'Se falhar, a Persona esquece uma Habilidade até a próxima Cena de Descanso.',
@@ -534,6 +632,7 @@ export const AMEACAS: readonly Ameaca[] = [
       ),
       reacao('Não estava ali', 'Uma vez por rodada, ignora um ataque de quem está No Escuro.'),
     ],
+    { arq: ['Ardilosa', 'Sanguinária'], reg: 9 },
   ),
 ];
 

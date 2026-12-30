@@ -43,6 +43,8 @@ export declare function leCriado(valor: unknown): Criado;
 export declare function leMesa(valor: unknown): Mesa;
 /** Quem está na cena, na ordem em que age. */
 export declare function ordemDaMesa(mesa: Mesa): NaCena[];
+/** A vez de alguém começa: os PA e a Proteção voltam. */
+export declare function comecaVez(mesa: Mesa, id: string, cheia?: (pessoa: NaCena) => number): Mesa;
 /** O fim e o começo do turno de uma Persona: as Mazelas, os PA, a luz e o escudo. */
 export declare function acabaTurnoSozinho(ficha: Ficha): Ficha;
 export declare function comecaTurno(ficha: Ficha): Ficha;

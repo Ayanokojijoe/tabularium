@@ -1,4 +1,4 @@
-import { contas, ordemDaMesa, type DaMesa, type Mesa } from '@tabula/oblivio';
+import { comecaVez, contas, ordemDaMesa, type DaMesa, type Mesa } from '@tabula/oblivio';
 import { CREATURE_HP_MAX, type Combatant, type Tracker } from '@tabula/domain';
 
 interface Seat {
@@ -54,7 +54,13 @@ export function followTracker(
   const mine = trackerOf(table, sheets, seats);
   if (mine?.phase !== 'combate' || tracker.phase !== 'combate') return table;
   const turn = mine.combatants.findIndex(({ id }) => id === tracker.activeId);
-  return turn < 0 || (turn === table.vez && tracker.round === table.rod)
-    ? table
-    : { ...table, vez: turn, rod: tracker.round };
+  if (turn < 0 || (turn === table.vez && tracker.round === table.rod)) return table;
+  return comecaVez(
+    { ...table, vez: turn, rod: tracker.round },
+    ordemDaMesa(table)[turn]?.id ?? '',
+    ({ ficha, protM }) => {
+      const sheet = sheets.find(({ id }) => id === ficha)?.f;
+      return sheet ? contas(sheet).protecao : protM;
+    },
+  );
 }

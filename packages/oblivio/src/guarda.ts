@@ -1,11 +1,12 @@
 /* O texto da ficha: o mesmo formato do arquivo JSON da página dela. */
 import { MODIFICACOES } from './equipamento';
 import { catalogoDe, protecaoDosItens } from './itens';
-import { ACHA_AMEACA } from './ameacas';
+import { ACHA_AMEACA, ARQUETIPOS } from './ameacas';
 import { acomoda, LUGARES } from './cena';
 import { ZONAS } from './dados';
 import { PAPEIS } from './papeis';
 import { fichaNova, itemNovo, MEMBROS, novoId, REGIOES, PE_DA_PROTESE } from './regras';
+import { CONHECIMENTOS } from './textos';
 import { PE_DA_COMPANHIA } from './usos';
 import { LETRAS, temaDe } from './temas';
 import type {
@@ -73,6 +74,14 @@ const leAjuste = (valor: unknown): Ajuste => {
   return ajuste;
 };
 
+function leBonus(valor: unknown): Pick<Ficha, 'conhMais'> {
+  const lido = solto(valor);
+  const mais = CONHECIMENTOS.map(({ k }) => [k, numero(lido[k], 198, 0, -198)] as const).filter(
+    ([, quanto]) => quanto,
+  );
+  return mais.length ? { conhMais: Object.fromEntries(mais) } : {};
+}
+
 function leEscolhas(lido: Record<string, unknown>): Pick<Ficha, 'quais' | 'usos' | 'companhia'> {
   const pares = (valor: unknown) => Object.entries(solto(valor)).slice(0, 40);
   const quais = pares(lido.quais).map(([k, v]) => [k.slice(0, 80), texto(v, 120)]);
@@ -88,6 +97,8 @@ function leEscolhas(lido: Record<string, unknown>): Pick<Ficha, 'quais' | 'usos'
             t: texto(companhia.t, 40),
             con: texto(companhia.con, 40),
             c: numero(companhia.c, PE_DA_COMPANHIA),
+            ...(texto(companhia.leva) ? { leva: texto(companhia.leva, 80) } : {}),
+            ...(numero(companhia.prot, 99) ? { prot: numero(companhia.prot, 99) } : {}),
           },
         }
       : {}),
@@ -154,6 +165,7 @@ function leCampos(valor: unknown): Ficha | null {
       }),
     ) as Record<Regiao, Estresse>,
     conh: marcas(lido.conh),
+    ...leBonus(lido.conhMais),
     maz: marcas(lido.maz),
     fardos: marcas(lido.fardos),
     habsel: marcas(lido.habsel),
@@ -196,6 +208,7 @@ function leCampos(valor: unknown): Ficha | null {
         ...conta('fe', item.fe),
         ...(item.gu === true ? { gu: true } : {}),
         ...(mods.length ? { mods } : {}),
+        ...(mods.includes(texto(item.ga)) ? { ga: texto(item.ga) } : {}),
         ...(cat ? { cat } : {}),
       });
     }),
@@ -214,6 +227,13 @@ function leCampos(valor: unknown): Ficha | null {
 }
 
 const TIPOS = ['Ação', 'Reação', 'Passiva'] as const;
+
+const leArquetipos = (valor: unknown): Pick<Ameaca, 'arq'> => {
+  const arq = ARQUETIPOS.map(([nome]) => nome as string)
+    .filter((nome) => Array.isArray(valor) && valor.includes(nome))
+    .slice(0, 2);
+  return arq.length ? { arq } : {};
+};
 
 export function leAmeaca(valor: unknown): Ameaca | null {
   const lido = solto(valor);
@@ -241,6 +261,9 @@ export function leAmeaca(valor: unknown): Ameaca | null {
     vel: numero(lido.vel, 99),
     pa: numero(lido.pa, 99, 5),
     dif: zona(lido.dif),
+    ...(numero(lido.reg, 99) ? { reg: numero(lido.reg, 99) } : {}),
+    ...(numero(lido.intr, 99) ? { intr: numero(lido.intr, 99) } : {}),
+    ...leArquetipos(lido.arq),
     esp: (Array.isArray(lido.esp) ? (lido.esp as unknown[]) : [])
       .map((item) => texto(item, 40))
       .filter(Boolean),
@@ -309,9 +332,9 @@ export function leMesa(valor: unknown): Mesa {
     ps: acomoda(ps),
     rod: numero(lido.rod, 9999),
     vez: numero(lido.vez, Math.max(0, ps.length - 1)),
-    ini: lido.ini === 'pront' || lido.ini === 'vel' ? lido.ini : 'fila',
+    ini: lido.ini === 'pront' || lido.ini === 'fila' ? lido.ini : 'vel',
     fundo: imagem(lido.fundo) || texto(lido.fundo, 40),
-    vis: lido.vis === true,
+    vis: lido.vis !== false,
     tema: temaDe(texto(lido.tema)).k,
   };
 }

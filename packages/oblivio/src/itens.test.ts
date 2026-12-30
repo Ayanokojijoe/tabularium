@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   acabaTurnoSozinho,
+  acumula,
   comecaOutra,
   comecaTurno,
   comMazelas,
   cura,
+  curaDoDescanso,
   curaIgual,
   custoEmPa,
   destinosDe,
@@ -28,7 +30,12 @@ import {
   cabemMods,
   carrega,
   comItem,
+  comGambiarra,
+  comEconomia,
   comMod,
+  custoDeFabricar,
+  fabrica,
+  modsDaGambiarra,
   faltaPara,
   gastaUso,
   modsPara,
@@ -43,6 +50,8 @@ import {
   usosDoItem,
 } from './itens';
 import {
+  bonusDe,
+  comBonus,
   comDanoFeito,
   completaLimite,
   comProtese,
@@ -176,7 +185,7 @@ describe('o que a ficha faz sozinha', () => {
     expect(quantoCura({ ...s, maz: { fome: true } }, 5, true)).toBe(5);
   });
 
-  it('as Mazelas mudam a Zona, a Proteção e a Prontidão', () => {
+  it('as Mazelas mudam a Zona, a Proteção e a Velocidade', () => {
     const s = com();
     expect(dificuldade(comMazelas(s, ['nausea']), 'fisico')).toEqual({
       zona: 'aumentada',
@@ -184,7 +193,9 @@ describe('o que a ficha faz sozinha', () => {
     });
     expect(dificuldade(comMazelas(s, ['nochao']), 'outro').zona).toBe('normal');
     expect(contas(comMazelas(s, ['semreacao'])).protecao).toBe(0);
-    expect(contas(comMazelas(s, ['lentidao'])).prontidao).toBe(1);
+    expect(contas(comMazelas(s, ['lentidao'])).velocidade).toBe(
+      Math.max(1, Math.floor(contas(s).velocidade / 2)),
+    );
     const velho = { ...s, habil: [{ n: 'Cão Velho: Náusea', e: '' }] };
     expect(comMazelas(velho, ['nausea']).maz.nausea).toBeUndefined();
   });
@@ -208,7 +219,65 @@ describe('o que a ficha faz sozinha', () => {
   it('cai e volta com metade do limite', () => {
     const s = foraDeAcao(com());
     expect(s).toMatchObject({ foa: 1, maz: { nochao: true, semreacao: true } });
-    expect(volta(s, {}).maz).toMatchObject({ nochao: false, semreacao: false });
+    expect(volta(s, {}).maz).toMatchObject({ nochao: true, semreacao: false });
+  });
+
+  it('o bônus do Conhecimento é livre, e o original continua ali', () => {
+    const s = { ...com(), conh: { duelo: true } };
+    expect(bonusDe(s, 'duelo')).toMatchObject({ original: 2, valor: 2 });
+    const mudado = comBonus(comBonus(s, 'duelo', 17), 'saber', -3);
+    expect(bonusDe(mudado, 'duelo')).toMatchObject({ original: 2, valor: 17 });
+    expect(bonusDe(mudado, 'saber')).toMatchObject({ original: 0, valor: -3 });
+    expect(doTexto(emTexto(mudado), '')).toEqual(mudado);
+    const volta = comBonus(mudado, 'duelo', 2);
+    expect(bonusDe(volta, 'duelo').valor).toBe(2);
+    expect(volta.conhMais).not.toHaveProperty('duelo');
+  });
+
+  it('o PE que não cabe vai para outra parte, e não some', () => {
+    const s = com();
+    const { m } = s.estresse.bdir;
+    const depois = acumula(s, 'bdir', m + 2, 'torso');
+    expect(depois.estresse.bdir.c).toBe(m);
+    expect(depois.estresse.torso.c).toBe(2);
+    expect(contas(acumula(s, 'bdir', m + 3)).pe).toBe(m + 3);
+  });
+
+  it('o Descanso cura mais quando é melhor, e a Fome corta', () => {
+    const s = com();
+    expect(curaDoDescanso(s, 10) - curaDoDescanso(s, 0)).toBe(10);
+    const faminta = { ...s, maz: { fome: true } };
+    expect(curaDoDescanso(faminta, 10)).toBe(Math.floor(curaDoDescanso(s, 10) / 2));
+  });
+
+  it('a gambiarra dura uma Cena, e o equipamento sofre 2 PE', () => {
+    const s = com(do_('Lâmina Longa', { eq: true }));
+    const [mod] = modsDaGambiarra(s.inv[0]);
+    const com_ = comGambiarra(s, 0, mod.n);
+    expect(com_.inv[0]).toMatchObject({ mods: [mod.n], ga: mod.n });
+    expect(modsDaGambiarra(com_.inv[0])).toEqual([]);
+    expect(doTexto(emTexto(com_), '')).toEqual(com_);
+    const depois = comecaOutra(com_, 'Cena').inv[0];
+    expect(depois.mods ?? []).toEqual([]);
+    expect(depois.dc).toBe(s.inv[0].dc - 2);
+  });
+
+  it('fabricar gasta os Recursos', () => {
+    const preco = (nome: string) => {
+      for (const [grupo, itens] of EQUIPAMENTOS) {
+        const item = itens.find(({ n }) => n === nome);
+        if (item) return custoDeFabricar({ item, grupo });
+      }
+      return undefined;
+    };
+    expect([preco('Lâmina Longa'), preco('Recurso')]).toEqual([6, null]);
+    const s = fabrica(com(do_('Recurso', { q: 8 })), do_('Lâmina Longa'), 6);
+    expect(quantosDe(s, 'Recurso')).toBe(2);
+    expect(quantosDe(s, 'Lâmina Longa')).toBe(1);
+    const economica = { ...s, habil: [{ n: 'Economia de Materiais: Armas', e: '' }] };
+    expect([comEconomia(economica, 'Armas', 6), comEconomia(economica, 'Armas', 1)]).toEqual([
+      5, 1,
+    ]);
   });
 
   it('completa o limite sem desfazer a divisão', () => {

@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { arteDoPapel } from './imagens';
 import { MOTIVACOES, PAPEIS } from './papeis';
 import type { Papel } from './tipos';
 import { Desenho, Dobra, useFicha } from './ui';
@@ -34,6 +35,7 @@ export const CartaoDoPapel = ({
 
 export const SobreOPapel = ({ papel }: { papel: Papel }) => (
   <>
+    <img className="arteDoPapel" src={arteDoPapel(papel.k)} alt={papel.n} />
     <div className="pk">
       <b>Especializados</b> — escolha 3 entre: <span className="spec">{papel.esp.join(', ')}</span>{' '}
       (+ ½ Mente da lista toda).

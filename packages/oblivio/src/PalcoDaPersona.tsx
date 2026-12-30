@@ -8,11 +8,11 @@ import { comDanoFeito, PA_DO_ATAQUE } from './regras';
 import type { PalcoDaFicha } from './ponte';
 import { useRolagem } from './Rolagem';
 import type { Figurante } from './tipos';
-import { useFicha, usePalco } from './ui';
+import { Dobra, useFicha, usePalco } from './ui';
 
 export function PalcoDaPersona({ palco }: { palco: PalcoDaFicha }) {
   const { cena, eu, joga, passa } = palco;
-  const { s, up } = useFicha();
+  const { s, c, up } = useFicha();
   const { toast } = usePalco();
   const { combate, solta, fechaDados } = useRolagem();
   const [sel, setSel] = useState('');
@@ -34,7 +34,7 @@ export function PalcoDaPersona({ palco }: { palco: PalcoDaFicha }) {
       return;
     }
     if (!perto) {
-      toast('Fora do alcance. Ande para a frente, ou escolha outra arma.');
+      toast('Fora do alcance: o lugar do alvo conta da frente da fila dele.');
       return;
     }
     const { risco } = golpe;
@@ -102,43 +102,51 @@ export function PalcoDaPersona({ palco }: { palco: PalcoDaFicha }) {
       {!meu ? (
         <p className="texto fraco">Sua Persona ainda não está na cena.</p>
       ) : (
-        <div className="ficante">
-          <ArmasDaPersona
-            id={meu.id}
-            f={s}
-            golpe={golpe}
-            arma={(novo) => {
-              setGolpe(novo);
-              if (novo) fechaDados?.();
-            }}
-          />
-          <div>
-            <div className="sub">
-              Andar ({PA_DE_MOVER} PA) · você tem {s.pa.c} de {s.pa.m} PA
-            </div>
-            <div className="linha">
-              <Passos
-                um={meu}
-                trava={trava}
-                move={(lugar) => {
-                  gasta(PA_DE_MOVER);
-                  joga({ t: 'mover', lugar });
-                }}
-              />
-              {passa && cena.vez === meu.id && (
-                <button className="tbtn forte" onClick={passa}>
-                  Terminar a minha vez
-                </button>
-              )}
-            </div>
-            <div className="linha">
-              <ImagemDoPalco
-                tem={!!s.corpo}
-                on={(corpo) => up('corpo', (antes) => ({ ...antes, corpo }))}
-              />
+        <Dobra
+          t={cena.vez === meu.id ? 'É a sua vez: agir pelo palco' : 'Agir pelo palco'}
+          className="solta"
+        >
+          <div className="ficante">
+            <ArmasDaPersona
+              id={meu.id}
+              f={s}
+              golpe={golpe}
+              arma={(novo) => {
+                setGolpe(novo);
+                if (novo) fechaDados?.();
+              }}
+            />
+            <div>
+              <div className="sub">
+                Andar ({PA_DE_MOVER} PA) · você tem {s.pa.c} de {s.pa.m} PA
+              </div>
+              <div className="linha">
+                <Passos
+                  um={meu}
+                  trava={trava}
+                  move={(lugar) => {
+                    gasta(PA_DE_MOVER);
+                    joga({ t: 'mover', lugar });
+                  }}
+                />
+                {passa && cena.vez === meu.id && (
+                  <button className="tbtn forte" onClick={passa}>
+                    Terminar a minha vez
+                  </button>
+                )}
+              </div>
+              <div className="linha">
+                <ImagemDoPalco
+                  tem={s.corpo}
+                  retrato={s.portrait}
+                  papel={s.papel}
+                  cor={c.papel.cor}
+                  on={(corpo) => up('corpo', (antes) => ({ ...antes, corpo }))}
+                />
+              </div>
             </div>
           </div>
-        </div>
+        </Dobra>
       )}
     </Palco>
   );

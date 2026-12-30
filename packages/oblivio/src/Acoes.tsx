@@ -179,15 +179,16 @@ function Usos({ n }: { n: string }) {
 }
 
 const TIPOS_DE_COMPANHIA = [
-  ['Devota', '+1 Velocidade'],
-  ['Guardiã', '+1 Proteção'],
-  ['Hábil', '+1 Coragem'],
+  ['Devota', '+1 Velocidade', 2, ['duelo', 'bandidagem', 'esforco', 'mundo', 'rastro', 'reflexos']],
+  ['Guardiã', '+1 Proteção', 3, ['duelo', 'emocional', 'esforco', 'mistico', 'reflexos', 'saber']],
+  ['Hábil', '+1 Coragem', 1, ['emocional', 'mistico', 'mundo', 'rastro', 'saber', 'social']],
 ] as const;
 /** Quem Comanda diz como é a Companhia. */
 export function Companhia() {
   const { s, up } = useFicha();
   if (s.papel !== 'quem_comanda') return null;
   const atual = s.companhia ?? { n: '', t: '', con: '', c: 0 };
+  const doTipo = TIPOS_DE_COMPANHIA.find(([t]) => t === atual.t);
   const muda = (parte: Partial<typeof atual>) =>
     up('companhia', (antes) => {
       const nova = { ...atual, ...antes.companhia, ...parte };
@@ -218,10 +219,41 @@ export function Companhia() {
           <Qual
             l="Conhecimento da Companhia"
             v={atual.con}
-            opcoes={CONHECIMENTOS.map(({ n }) => n)}
+            opcoes={CONHECIMENTOS.filter(({ k }) =>
+              (doTipo?.[3] as readonly string[] | undefined)?.includes(k),
+            ).map(({ n }) => n)}
             vazio="Conhecimento dela…"
             on={(con) => muda({ con })}
           />
+          <div className="linha">
+            <Texto
+              className="cresce"
+              placeholder="o equipamento que ela leva"
+              aria-label="O equipamento que a Companhia leva"
+              v={atual.leva ?? ''}
+              on={(leva) => muda({ leva })}
+            />
+            {atual.t === 'Guardiã' && (
+              <label className="mini">
+                Proteção dele
+                <Numero className="curtinho" v={atual.prot ?? 0} on={(prot) => muda({ prot })} />
+              </label>
+            )}
+          </div>
+          <div className="phdesc">
+            Ao seu lado, dá esse Conhecimento e +{doTipo?.[2]} de espaço na mochila.{' '}
+            {atual.t === 'Devota' && 'Devoção: some 1d4 a um teste já feito.'}
+            {atual.t === 'Guardiã' &&
+              'Salvaguarda: se leva uma Proteção, segura esse tanto de PE em cada ataque.'}
+            {atual.t === 'Hábil' && 'Habilidosa: Conhecimento especializado soma 3, e não 2.'} Com 5
+            PE ela vai embora, e volta na próxima Cena.
+          </div>
+          {atual.t === 'Devota' && (
+            <>
+              <Usos n="Devoção" />
+              <UsarHabilidade n="Devoção" />
+            </>
+          )}
         </>
       )}
     </div>

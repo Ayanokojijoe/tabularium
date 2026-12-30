@@ -1,7 +1,8 @@
 import { dificuldade } from './automacao';
+import { bonusDe, comBonus } from './regras';
 import { useRolagem } from './Rolagem';
 import { CONHECIMENTOS } from './textos';
-import { Desenho, useFicha } from './ui';
+import { Desenho, Numero, useFicha } from './ui';
 
 /** Os testes que a Náusea atrapalha. */
 const FISICOS = ['esforco', 'reflexos'];
@@ -34,15 +35,16 @@ export function Conhecimentos() {
       </div>
       {CONHECIMENTOS.map(({ k, n, cor, x }) => {
         const on = !!s.conh[k];
+        const { especializado, daCompanhia, original, valor } = bonusDe(s, k);
+        const mudou = valor !== original;
+        const poe = (quanto: number) => up(`conh ${k}`, (antes) => comBonus(antes, k, quanto));
         const tipo = FISICOS.includes(k) ? 'fisico' : 'outro';
         const { por } = dificuldade(s, tipo);
-        /** O Sabe-tudo num que já sabia. */
-        const mais = s.habil.filter((hab) => hab.n === `Sabe-tudo: ${n} +1`).length;
         return (
           <div
             key={k}
-            className={`con${on ? ' esp' : ''}`}
-            style={on ? { borderColor: cor, background: `${cor}1f` } : undefined}
+            className={`con${especializado ? ' esp' : ''}`}
+            style={especializado ? { borderColor: cor, background: `${cor}1f` } : undefined}
           >
             <div className="conhead">
               <Desenho n={`con_${k}`} className="cicon" />
@@ -66,16 +68,45 @@ export function Conhecimentos() {
                 style={{ color: cor }}
                 aria-label={`Rolar ${n}`}
                 onClick={() =>
-                  testa({ n, zona: dificuldade(s, tipo).zona, esp: on, mais, dona: ficha })
+                  testa({
+                    n,
+                    zona: dificuldade(s, tipo).zona,
+                    esp: especializado,
+                    mais: valor - (especializado ? 2 : 0),
+                    dona: ficha,
+                  })
                 }
               >
                 {n}
               </button>
-              <span className="b2" style={on ? { color: cor } : undefined}>
-                +{(on ? 2 : 0) + mais}
+              <span className="bonus" role="group" aria-label={`Bônus de ${n}`}>
+                <button aria-label={`${n}: menos 1`} onClick={() => poe(valor - 1)}>
+                  −
+                </button>
+                <Numero
+                  className="b2"
+                  aria-label={`${n}: bônus`}
+                  min={-99}
+                  v={valor}
+                  on={poe}
+                  style={especializado ? { color: cor } : undefined}
+                />
+                <button aria-label={`${n}: mais 1`} onClick={() => poe(valor + 1)}>
+                  +
+                </button>
               </span>
             </div>
+            {mudou && (
+              <button
+                className="espb largo volta"
+                aria-label={`${n}: voltar ao original`}
+                onClick={() => poe(original)}
+              >
+                ↺ original +{original}
+              </button>
+            )}
             <div className="condesc">
+              {daCompanhia && <b>Pela Companhia. </b>}
               {por && <b className="warn">Mais difícil: {por}. </b>}
               {x}
             </div>

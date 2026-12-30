@@ -1,6 +1,22 @@
 /* As Ameaças: a lista, a ficha de cada uma e o criador. */
 import { useMemo, useState } from 'react';
-import { AMEACAS, BASE_DO_GRAU, COR_DO_GRAU, GRAUS, TIPOS_DE_AMEACA } from './ameacas';
+import {
+  AMEACAS,
+  ARQUETIPOS,
+  aspectosDaAmeaca,
+  BASE_DO_GRAU,
+  COR_DO_GRAU,
+  DANO_DO_GRAU,
+  GRAUS,
+  habilidadeDoArquetipo,
+  limiarDe,
+  maximoDeHabilidades,
+  maximoDeRegioes,
+  pontosDoGrau,
+  REGIOES_DA_AMEACA,
+  regioesQueRestam,
+  TIPOS_DE_AMEACA,
+} from './ameacas';
 import { escolheArquivo, leRetrato, porque } from './arquivos';
 import { confirma } from './Confirmacao';
 import { faixas, NIVEIS, temDado, ZONAS } from './dados';
@@ -61,13 +77,13 @@ export function Bestiario({ cena }: { cena: PoeNaCena }) {
           Criar Ameaça
         </button>
       </div>
-      <div className="linha" role="group" aria-label="Grau">
+      <div className="linha" role="group" aria-label="Nível">
         <button
           className={`espb largo${grau ? '' : ' on'}`}
           aria-pressed={!grau}
           onClick={() => setGrau(0)}
         >
-          Todos os Graus
+          Todos os Níveis
         </button>
         {GRAUS.map((g) => (
           <button
@@ -77,7 +93,7 @@ export function Bestiario({ cena }: { cena: PoeNaCena }) {
             style={{ color: COR_DO_GRAU[g - 1] }}
             onClick={() => setGrau(grau === g ? 0 : g)}
           >
-            Grau {g}
+            Nível {g}
           </button>
         ))}
       </div>
@@ -95,7 +111,7 @@ export function Bestiario({ cena }: { cena: PoeNaCena }) {
             <span className="diz">
               <b>{b.n}</b>
               <small className="grau">
-                Grau {b.g} · {b.tp}
+                Nível {b.g} · {b.tp}
               </small>
               <small>
                 Estresse {b.lim} · Proteção {b.prot}
@@ -106,7 +122,8 @@ export function Bestiario({ cena }: { cena: PoeNaCena }) {
       </div>
       {!achadas.length && <p className="texto fraco">Nada com esse filtro.</p>}
       <p className="hint">
-        As Ameaças prontas são exemplos da ficha, com números próprios. Não são as do livro.
+        As Ameaças prontas são ideias da ficha, com os números na conta do Playtest 1.4. Não são as
+        do livro.
       </p>
     </>
   );
@@ -187,9 +204,17 @@ export function FichaDaAmeaca({
             <Retrato b={b} s={150} />
           </div>
           <p className="grau">
-            Grau {b.g} · {b.tp}
+            Nível {b.g} · {b.tp}
+            {b.arq?.length ? ` · ${b.arq.join(' e ')}` : ''}
           </p>
           <p className="texto">{b.x}</p>
+          <p className="texto">
+            <b>
+              {p ? `${regioesQueRestam(b, p.pe)} de ` : ''}
+              {b.reg ?? REGIOES_DA_AMEACA} {b.reg === 1 ? 'região' : 'regiões'}
+            </b>
+            : ataca com todas, e perde uma a cada {limiarDe(b)} PE. {b.intr ?? 1} ela nunca perde.
+          </p>
         </div>
         <div>
           <div className="numeros">
@@ -291,6 +316,8 @@ const ameacaNova = (): Ameaca => {
     vel,
     pa: 5,
     dif,
+    reg: REGIOES_DA_AMEACA,
+    intr: 1,
     esp: [],
     ac: [{ n: 'Ataque', t: 'Ação', d, al: '1', te: 'Reflexos', x: '' }],
   };
@@ -345,8 +372,10 @@ export function CriadorDeAmeaca({ b, cena }: { b?: Ameaca; cena?: PoeNaCena | un
   const mudaAcao = (i: number, parte: Partial<AcaoDaAmeaca>) =>
     muda({ ac: nova.ac.map((acao, j) => (j === i ? { ...acao, ...parte } : acao)) });
   const existe = hb.am.some(({ id }) => id === nova.id);
+  /** O dano dos ataques acompanha o Nível, se ainda era o de um Nível. */
   const usaGrau = (g: number) => {
-    const { lim, prot, vel, atributo, dif } = BASE_DO_GRAU[g - 1];
+    const { lim, prot, vel, atributo, dif, d } = BASE_DO_GRAU[g - 1];
+    const antes = BASE_DO_GRAU[nova.g - 1].d;
     muda({
       g,
       lim,
@@ -360,7 +389,26 @@ export function CriadorDeAmeaca({ b, cena }: { b?: Ameaca; cena?: PoeNaCena | un
         determinacao: atributo,
         mente: atributo,
       },
+      reg: Math.min(nova.reg ?? REGIOES_DA_AMEACA, maximoDeRegioes(g)),
+      intr: Math.min(nova.intr ?? 1, g),
+      ac: nova.ac.map((acao) => (acao.d === antes ? { ...acao, d } : acao)),
     });
+  };
+  const pontos = ATRIBUTOS.reduce((soma, [chave]) => soma + nova.a[chave], 0);
+  const conta = aspectosDaAmeaca(nova.g, nova.a);
+  const [ataque, habilidade] = DANO_DO_GRAU[nova.g - 1];
+  const cabem = maximoDeHabilidades(nova.g, nova.intr);
+  const arq = nova.arq ?? [];
+  const trocaArquetipo = (nome: string) => {
+    const [dele] = habilidadeDoArquetipo(nome);
+    muda(
+      arq.includes(nome)
+        ? {
+            arq: arq.filter((cada) => cada !== nome),
+            ac: nova.ac.filter(({ n, x }) => n !== dele.n || x !== dele.x),
+          }
+        : { arq: [...arq, nome], ac: [dele, ...nova.ac] },
+    );
   };
   const salva = () => {
     const pronta = { ...nova, n: nova.n.trim(), meu: true };
@@ -410,7 +458,13 @@ export function CriadorDeAmeaca({ b, cena }: { b?: Ameaca; cena?: PoeNaCena | un
             )}
           </div>
           <div className="linha">
-            <ImagemDoPalco tem={!!nova.corpo} on={(corpo) => muda({ corpo })} />
+            <ImagemDoPalco
+              dentro
+              tem={nova.corpo}
+              retrato={nova.img}
+              cor={COR_DO_GRAU[nova.g - 1]}
+              on={(corpo) => muda({ corpo })}
+            />
           </div>
           <div className="silhuetas" role="group" aria-label="Silhueta">
             {Object.keys(ICONES).map((ic) => (
@@ -443,7 +497,7 @@ export function CriadorDeAmeaca({ b, cena }: { b?: Ameaca; cena?: PoeNaCena | un
           <Campo l="Como é">
             <Area v={nova.x} on={(x) => muda({ x })} />
           </Campo>
-          <div className="sub">Grau: escolher troca os números abaixo pelos dele</div>
+          <div className="sub">Nível: escolher troca os números abaixo pelos dele</div>
           <div className="linha">
             {GRAUS.map((g) => (
               <button
@@ -453,9 +507,51 @@ export function CriadorDeAmeaca({ b, cena }: { b?: Ameaca; cena?: PoeNaCena | un
                 style={{ color: COR_DO_GRAU[g - 1] }}
                 onClick={() => usaGrau(g)}
               >
-                Grau {g}
+                Nível {g}
               </button>
             ))}
+          </div>
+          <div className="sub">Arquétipo: até 2, e cada um dá uma habilidade</div>
+          <div className="linha">
+            {ARQUETIPOS.map(([nome, x]) => (
+              <button
+                key={nome}
+                className={`espb largo${arq.includes(nome) ? ' on' : ''}`}
+                aria-pressed={arq.includes(nome)}
+                title={x}
+                disabled={arq.length > 1 && !arq.includes(nome)}
+                onClick={() => trocaArquetipo(nome)}
+              >
+                {nome}
+              </button>
+            ))}
+          </div>
+          <div className="sub">
+            Atributos: {pontos} de {pontosDoGrau(nova.g)} pontos
+          </div>
+          <div className="grid g5">
+            {ATRIBUTOS.map(([chave, rotulo, curto]) => (
+              <div key={chave}>
+                <span className="nome">{curto}</span>
+                <Conta
+                  l={rotulo}
+                  v={nova.a[chave]}
+                  on={(valor) => muda({ a: { ...nova.a, [chave]: valor } })}
+                />
+              </div>
+            ))}
+          </div>
+          <div className="linha">
+            <button
+              className="espb largo forte"
+              onClick={() => muda({ lim: conta.lim, prot: conta.prot, vel: conta.vel })}
+            >
+              Usar a conta dos atributos
+            </button>
+            <span className="fraco">
+              Estresse {conta.lim} · Proteção {conta.prot} · Velocidade {conta.vel} · Dor{' '}
+              {conta.dor}
+            </span>
           </div>
           <div className="grid g4">
             {(
@@ -476,18 +572,21 @@ export function CriadorDeAmeaca({ b, cena }: { b?: Ameaca; cena?: PoeNaCena | un
               </Campo>
             ))}
           </div>
-          <div className="grid g5">
-            {ATRIBUTOS.map(([chave, rotulo, curto]) => (
-              <div key={chave}>
-                <span className="nome">{curto}</span>
-                <Conta
-                  l={rotulo}
-                  v={nova.a[chave]}
-                  on={(valor) => muda({ a: { ...nova.a, [chave]: valor } })}
-                />
-              </div>
-            ))}
+          <div className="grid g2">
+            <Campo l={`Regiões, até ${maximoDeRegioes(nova.g)}`}>
+              <Numero
+                v={nova.reg ?? REGIOES_DA_AMEACA}
+                min={1}
+                on={(reg) => muda({ reg, intr: Math.min(nova.intr ?? 1, reg) })}
+              />
+            </Campo>
+            <Campo l={`Quantas nunca perde, até ${nova.g}`}>
+              <Numero v={nova.intr ?? 1} min={1} on={(intr) => muda({ intr })} />
+            </Campo>
           </div>
+          <p className="texto miudo">
+            Ataca com todas as regiões, e perde uma a cada {limiarDe(nova)} PE.
+          </p>
           <Campo l="Dificuldade dos testes contra ela">
             <select
               value={nova.dif}
@@ -519,7 +618,12 @@ export function CriadorDeAmeaca({ b, cena }: { b?: Ameaca; cena?: PoeNaCena | un
               </button>
             ))}
           </div>
-          <div className="sub">O que ela faz</div>
+          <div className="sub">
+            O que ela faz: {nova.ac.length} de {cabem} habilidades
+          </div>
+          <p className="texto miudo">
+            Dano médio do Nível: ataque {ataque}+{conta.dor}, habilidade {habilidade}.
+          </p>
           {nova.ac.map((acao, i) => (
             <div key={i} className="habcard grid">
               <div className="linha">

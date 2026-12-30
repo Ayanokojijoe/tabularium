@@ -5,11 +5,14 @@ import {
   comecaOutra,
   cura,
   curaDaVolta,
+  curaDoDescanso,
   curaIgual,
   custoEmPa,
+  DESCANSOS,
   destinosDe,
   escudoEmGuarda,
   espalha,
+  estaFora,
   feridasDe,
   foraDeAcao,
   paga,
@@ -17,15 +20,17 @@ import {
   peQueChega,
   proximoTurno,
   quantoCura,
+  salvaguarda,
   semMazela,
   sofre,
   sofreEm,
   volta,
 } from './automacao';
-import { comPe, deCarne, metade, perdeu, REGIOES, type Partilha } from './regras';
+import { achaItem, comGambiarra, gastaUso, modsDaGambiarra } from './itens';
+import { comPe, deCarne, metade, perdeu, REGIOES, torsoCheio, type Partilha } from './regras';
 import { useRolagem } from './Rolagem';
 import { MAZELAS } from './textos';
-import type { Destino, Ficha } from './tipos';
+import type { Destino, Ficha, Parte } from './tipos';
 import { Conta, Desenho, Janela, Numero, useFicha, usePalco } from './ui';
 import { comUsos, PERIODOS, usosDe } from './usos';
 
@@ -244,9 +249,16 @@ function SofreDano() {
   const [pe, setPe] = useState(1);
   const guarda = escudoEmGuarda(s);
   const [onde, setOnde] = useState<Destino>(guarda >= 0 ? `item:${guarda}` : 'torso');
-  const chega = peQueChega(s, pe);
+  const segura = salvaguarda(s);
+  const [ataque, setAtaque] = useState(true);
+  const vem = ataque ? Math.max(0, pe - segura) : pe;
+  const chega = peQueChega(s, vem);
   const qual = [...corpo, ...itens].find(({ k }) => k === onde);
   const passa = qual ? Math.max(0, qual.c + chega - qual.m) : 0;
+  const cabeEm = corpo.filter(({ k, c, m }) => k !== onde && c < m);
+  const [outra, setOutra] = useState<Parte | ''>('');
+  const resto = (cabeEm.find(({ k }) => k === outra) ??
+    [...cabeEm].sort((a, b) => b.m - b.c - (a.m - a.c))[0]) as { k: Parte } | undefined;
   return (
     <Janela
       t="Sofrer dano"
@@ -257,10 +269,10 @@ function SofreDano() {
           </button>
           <button
             className="tbtn forte"
-            disabled={!pe || !qual}
+            disabled={!chega || !qual}
             onClick={() => {
-              up('dano', (antes) => sofre(antes, onde, pe));
-              toast(`${qual?.nome}: ${chega} PE`);
+              up('dano', (antes) => sofre(antes, onde, vem, resto?.k));
+              toast(passa ? `${chega} PE, ${passa} em outra parte` : `${qual?.nome}: ${chega} PE`);
               close();
             }}
           >
@@ -312,9 +324,31 @@ function SofreDano() {
       )}
       {s.maz.carnefraca && <p className="texto warn">Carne Fraca: o dano dobra, e ela acaba.</p>}
       {passa > 0 && (
-        <p className="texto warn">
-          Passa {passa} do limite dessa parte. O que sobra não entra: ponha em outra.
-        </p>
+        <label className="linha">
+          <span className="warn">Não cabe tudo ali. Os outros {passa} PE vão para</span>
+          <select
+            className="curto"
+            aria-label="Para onde vai o que sobra"
+            value={resto?.k ?? ''}
+            onChange={(evento) => setOutra(evento.target.value as Parte)}
+          >
+            {!resto && <option value="">nenhuma: tudo cheio</option>}
+            {cabeEm.map(({ k, curto, c, m }) => (
+              <option key={k} value={k}>
+                {curto} {c}/{m}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {segura > 0 && (
+        <button
+          className={`espb largo${ataque ? ' on' : ''}`}
+          aria-pressed={ataque}
+          onClick={() => setAtaque(!ataque)}
+        >
+          É um ataque: a Companhia segura {segura}
+        </button>
       )}
     </Janela>
   );
@@ -325,8 +359,8 @@ export function BotoesDoCorpo() {
   const { s, c, up } = useFicha();
   const { open, toast } = usePalco();
   const curar = useCura();
-  const cheio = c.pe >= c.total && c.total > 0;
-  const caiu = s.foa > 0 && !!s.maz.semreacao && !!s.maz.nochao;
+  const cheio = torsoCheio(s) || (c.pe >= c.total && c.total > 0);
+  const caiu = estaFora(s);
   return (
     <div className="z linha botoesDoCorpo">
       <button className="tbtn forte" onClick={() => open(<SofreDano />)}>
@@ -368,7 +402,7 @@ export function BotoesDoCorpo() {
                 t="Voltar a si"
                 pe={curaDaVolta(s)}
                 modo="cura"
-                texto={`Recupera ${curaDaVolta(s)} PE e levanta.`}
+                texto={`Recupera ${curaDaVolta(s)} PE. Continua No Chão até se mover.`}
                 aplica={(vai) => up('foa', (antes) => volta(antes, vai))}
               />,
             )
@@ -431,6 +465,10 @@ export function Turno() {
           className="espb largo"
           title={`Devolve os usos por ${periodo}`}
           onClick={() => {
+            if (periodo === 'Descanso') {
+              open(<Descansar />);
+              return;
+            }
             up('usos', (antes) => comecaOutra(antes, periodo));
             toast(`Usos por ${periodo} de volta`);
           }}
@@ -439,6 +477,122 @@ export function Turno() {
         </button>
       ))}
     </div>
+  );
+}
+
+/** A Cena de Descanso: a qualidade diz quanto cura. */
+function Descansar() {
+  const { s, up } = useFicha();
+  const { open, close, toast } = usePalco();
+  const fogueira = achaItem(s, 'Fogueira');
+  const [usa, setUsa] = useState(false);
+  const descansa = (vai: Partilha) =>
+    up('descanso', (antes) => {
+      const onde = usa ? achaItem(antes, 'Fogueira') : -1;
+      return comecaOutra(cura(onde < 0 ? antes : gastaUso(antes, onde), vai), 'Descanso');
+    });
+  return (
+    <Janela t="Descansar">
+      <p className="texto">
+        Cura o Estresse, tira a Lentidão e devolve os usos. Como foi o descanso?
+        {s.maz.fome && ' A Fome corta a cura pela metade.'}
+      </p>
+      <div className="alvos">
+        {DESCANSOS.map(([nome, soma, x]) => {
+          const pe = curaDoDescanso(s, soma);
+          return (
+            <button
+              key={nome}
+              className="alvo"
+              onClick={() =>
+                open(
+                  <Reparte
+                    t={`Descanso ${nome}`}
+                    pe={pe}
+                    modo="cura"
+                    aplica={(vai) => {
+                      descansa(vai);
+                      toast('Descansou: usos de volta');
+                    }}
+                  />,
+                )
+              }
+            >
+              <b>
+                {nome}: {pe} PE
+              </b>
+              <span>{x}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="linha">
+        {fogueira >= 0 && (
+          <button
+            className={`espb largo${usa ? ' on' : ''}`}
+            aria-pressed={usa}
+            onClick={() => setUsa(!usa)}
+          >
+            Gastar a Fogueira
+          </button>
+        )}
+        <button
+          className="espb largo"
+          onClick={() => {
+            descansa({});
+            toast('Usos por Descanso de volta');
+            close();
+          }}
+        >
+          Só devolver os usos
+        </button>
+      </div>
+      <p className="fraco miudo">
+        No escuro ou num Buraco, só com Fogueira. Prótese e Amparo não curam com descanso.
+      </p>
+    </Janela>
+  );
+}
+
+/** Escolhe em que equipamento, e qual modificação, até o fim da Cena. */
+function Gambiarra({ aplica }: { aplica: (i: number, nome: string) => void }) {
+  const { s } = useFicha();
+  const { close } = usePalco();
+  const quais = s.inv.flatMap((item, i) => modsDaGambiarra(item).map((mod) => ({ item, i, mod })));
+  return (
+    <Janela t="Gambiarra">
+      <p className="texto">
+        {quais.length
+          ? 'Vale até o fim da Cena. Depois ela solta, e o equipamento sofre 2 PE.'
+          : 'Nada carregado aceita uma modificação de custo até 2.'}
+      </p>
+      <div className="alvos">
+        {quais.map(({ item, i, mod }) => (
+          <button
+            key={`${i}${mod.n}`}
+            className="alvo"
+            title={mod.ef}
+            onClick={() => {
+              aplica(i, mod.n);
+              close();
+            }}
+          >
+            <b>{mod.n}</b>
+            <span>em {item.n || 'item'}</span>
+          </button>
+        ))}
+        <button
+          className="alvo"
+          onClick={() => {
+            aplica(-1, '');
+            close();
+          }}
+        >
+          <b>Em outra Persona</b>
+          <span>só gasta o uso</span>
+        </button>
+      </div>
+    </Janela>
   );
 }
 
@@ -509,6 +663,20 @@ export function UsarHabilidade({ n }: { n: string }) {
     'Ajudar os Necessitados': () =>
       curar({ t: nome, pe: metade(s.mente), pa, gasta, naProtese: true }),
     'Última Esperança': () => curar({ t: nome, pe: s.mente, pa, gasta, soEmMim: true }),
+    Devoção: () => soGasta() && solta('Devoção, soma ao teste', '1d4'),
+    Gambiarra: () =>
+      open(
+        <Gambiarra
+          aplica={(i, qual) =>
+            acao(
+              'usos',
+              pa,
+              (antes) => (i < 0 ? gasta(antes) : comGambiarra(gasta(antes), i, qual)),
+              i < 0 ? nome : `${qual} até o fim da Cena`,
+            )
+          }
+        />,
+      ),
     Bálsamo: () => open(<TiraMazela t={nome} pa={pa} />),
     'Lamber Feridas': () =>
       acao(

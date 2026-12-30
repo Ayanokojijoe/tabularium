@@ -2,7 +2,7 @@
 import { useEffect, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react';
 import { alcanceDe, distancia, LUGARES } from './cena';
 import ICONES from './icones';
-import { figura } from './imagens';
+import { arteDoPapel, figura } from './imagens';
 import { PAPEIS } from './papeis';
 import { MAZELAS } from './textos';
 import type { CenaNoPalco, Figurante, Lado, Medida } from './tipos';
@@ -23,7 +23,7 @@ export const CENARIOS: readonly (readonly [chave: string, nome: string, desenho:
   ['nevoa', 'Névoa', 'bg_vortice'],
   ['vazio', 'Vazio', 'bg_entropia'],
 ];
-const cenario = (fundo: string) => {
+export const cenario = (fundo: string) => {
   if (fundo.startsWith('data:')) return fundo;
   const desenho = CENARIOS.find(([chave]) => chave === fundo)?.[2];
   return desenho ? figura(desenho) : '';
@@ -77,6 +77,8 @@ export function Imagem({ um }: { um: Figurante }) {
       />
     );
   }
+  const arte = arteDoPapel(um.ic);
+  if (arte) return <img className="corpo arte" src={arte} alt="" draggable={false} />;
   return um.foto ? (
     <img className="moldura" src={um.foto} alt="" draggable={false} />
   ) : (
@@ -160,6 +162,7 @@ export function Palco({
   vale,
   podeMover,
   aoMover,
+  aoPor,
   topo,
   children,
 }: {
@@ -174,6 +177,8 @@ export function Palco({
   vale?: (um: Figurante) => boolean;
   podeMover?: (um: Figurante) => boolean;
   aoMover?: (id: string, lugar: number, lado: Lado) => void;
+  /** Põe alguém num lugar vazio. */
+  aoPor?: ((lugar: number, lado: Lado) => void) | undefined;
   topo?: ReactNode;
   /** O painel de quem está escolhido. */
   children?: ReactNode;
@@ -265,6 +270,20 @@ export function Palco({
           {([0, 1] as const).flatMap((lado) =>
             Array.from({ length: LUGARES }, (_, i) => {
               const lugar = i + 1;
+              if (aoPor && !mira && !noLugar.some((um) => um.lado === lado && um.lugar === lugar)) {
+                return (
+                  <button
+                    key={`${lado}${lugar}`}
+                    className={`marca vaga l${lado} p${lugar}`}
+                    aria-label={`Pôr alguém no lugar ${lugar} ${lado ? 'do outro lado' : 'do nosso lado'}`}
+                    onClick={() => aoPor(lugar, lado)}
+                    {...solta(lugar, lado)}
+                  >
+                    <b>+</b>
+                    {lugar}
+                  </button>
+                );
+              }
               return (
                 <span
                   key={`${lado}${lugar}`}
@@ -306,7 +325,14 @@ export function Palco({
                 {...pega(um)}
                 {...solta(um.lugar, um.lado)}
               >
-                <span className={`imagem${um.vira ? ' vira' : ''}`}>
+                <span
+                  className={`imagem${
+                    // A figura do Papel olha para o outro lado.
+                    !!um.vira !== (um.lado === 1 && !um.corpo && !!arteDoPapel(um.ic))
+                      ? ' vira'
+                      : ''
+                  }`}
+                >
                   <Imagem um={um} />
                 </span>
                 {novo?.para === um.id && (

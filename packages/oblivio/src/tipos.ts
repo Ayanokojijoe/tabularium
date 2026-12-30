@@ -74,6 +74,8 @@ export interface Item {
   q?: number;
   /** As modificações, pelo nome. */
   mods?: string[];
+  /** A modificação da Gambiarra, que sai no fim da Cena. */
+  ga?: string;
   /** Rodadas de luz que restam. */
   ac?: number;
   /** Escudo em Prontidão: dobra a Proteção até o próximo turno. */
@@ -121,6 +123,8 @@ export interface Ficha {
   notas: string;
   estresse: Record<Regiao, Estresse>;
   conh: Record<string, boolean>;
+  /** O que a pessoa pôs, ou tirou, à mão em cada Conhecimento. */
+  conhMais?: Record<string, number>;
   maz: Record<string, boolean>;
   fardos: Record<string, boolean>;
   habsel: Record<string, boolean>;
@@ -139,7 +143,15 @@ export interface Ficha {
   /** Os usos já gastos de cada Habilidade. */
   usos?: Record<string, number>;
   /** A criatura de Quem Comanda. */
-  companhia?: { n: string; t: string; con: string; c: number };
+  companhia?: {
+    n: string;
+    t: string;
+    con: string;
+    c: number;
+    /** O equipamento que ela leva, e quanto de Proteção ele dá. */
+    leva?: string;
+    prot?: number;
+  };
   inv: Item[];
   /** Quantas vezes ficou Fora de Ação. */
   foa: number;
@@ -188,6 +200,11 @@ export interface Ameaca {
   pa: number;
   /** A dificuldade dos testes contra ela. */
   dif: Zona;
+  /** Quantas regiões tem, e quantas dessas nunca perde. */
+  reg?: number;
+  intr?: number;
+  /** Os Arquétipos, até 2. */
+  arq?: string[];
   esp: string[];
   ac: AcaoDaAmeaca[];
   /** Criada na mesa. */
@@ -221,6 +238,8 @@ export interface NaCena {
   ob: string;
   /** No palco: 0 é o lado das Personas. */
   lado?: Lado;
+  /** Caiu, mesmo sem chegar ao limite: o torso encheu. */
+  fora?: boolean;
   /** De 1, na frente, a 4. 0: na reserva. */
   lugar?: number;
   /** A imagem olha para o outro lado. */

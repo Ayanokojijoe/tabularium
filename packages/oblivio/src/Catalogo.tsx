@@ -1,7 +1,8 @@
 /* O catálogo de equipamentos, numa janela com busca e filtros. */
 import { useState } from 'react';
 import { EQUIPAMENTOS, MODIFICACOES } from './equipamento';
-import { comItem, faltaPara, quantosDe } from './itens';
+import { useAcao } from './Vida';
+import { comEconomia, comItem, custoDeFabricar, fabrica, faltaPara, quantosDe } from './itens';
 import { contas, doCatalogo } from './regras';
 import { acha, Desenho, Janela, useFicha, usePalco } from './ui';
 
@@ -17,6 +18,9 @@ export const JanelaDoCatalogo = () => (
 export function Catalogo() {
   const { s, up } = useFicha();
   const { toast } = usePalco();
+  const acao = useAcao();
+  const recursos = quantosDe(s, 'Recurso');
+  const podeFabricar = quantosDe(s, 'Kit de Ferramentas') > 0 || !!s.habsel['Forja Viva (Passivo)'];
   const [busca, setBusca] = useState('');
   const [tipo, setTipo] = useState('');
   const { usados, espacos } = contas(s);
@@ -26,6 +30,7 @@ export function Catalogo() {
       return {
         nome,
         regra,
+        grupo,
         itens: itens.filter(({ n, st, ef }) => acha(busca, n, st, ef, grupo)),
       };
     })
@@ -61,7 +66,7 @@ export function Catalogo() {
           ))}
         </div>
       </div>
-      {grupos.map(({ nome, regra, itens }) => (
+      {grupos.map(({ nome, regra, grupo, itens }) => (
         <section key={nome} aria-label={nome}>
           <h4 className="catGrupo">
             {nome} {regra && <small>{regra}</small>}
@@ -70,6 +75,8 @@ export function Catalogo() {
             {itens.map((item) => {
               const falta = faltaPara(s, doCatalogo(item));
               const tenho = quantosDe(s, item.n);
+              const cheio = custoDeFabricar({ item, grupo });
+              const custo = cheio && comEconomia(s, grupo.split(' ')[0], cheio);
               return (
                 <article key={item.n} className="catItem">
                   <Desenho n={item.img} />
@@ -105,6 +112,28 @@ export function Catalogo() {
                   >
                     + Pegar{tenho ? ` (tem ${tenho})` : ''}
                   </button>
+                  {!!custo && (
+                    <button
+                      className="tbtn"
+                      aria-label={`Fabricar: ${item.n}`}
+                      disabled={!podeFabricar || recursos < custo}
+                      title={
+                        podeFabricar
+                          ? `Depois de passar no teste de Engenhosidade. Você tem ${recursos} Recursos.`
+                          : 'Precisa de um Kit de Ferramentas'
+                      }
+                      onClick={() =>
+                        acao(
+                          'item',
+                          5,
+                          (antes) => fabrica(antes, doCatalogo(item), custo),
+                          `${item.n} fabricado`,
+                        )
+                      }
+                    >
+                      Fabricar: {custo} {custo === 1 ? 'Recurso' : 'Recursos'}
+                    </button>
+                  )}
                 </article>
               );
             })}

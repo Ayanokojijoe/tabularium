@@ -1,0 +1,1907 @@
+{
+  "app": "segunda-ordem",
+  "v": 1,
+  "aviso": "Este é um conteúdo não oficial, publicado sob a Licença da Comunidade de Ordem Paranormal. Contém material gerado por inteligência artificial.",
+  "fichas": [
+    {
+      "modo": "playtest",
+      "nome": "Alan",
+      "nv": 2,
+      "at": {
+        "f": 6,
+        "m": 8,
+        "e": 8
+      },
+      "per": {
+        "acro": 4,
+        "apt": 6,
+        "atle": 4,
+        "crime": 6,
+        "disc": 6,
+        "enga": 6,
+        "furt": 4,
+        "inti": 4,
+        "intu": 4,
+        "luta": 4,
+        "maq": 4,
+        "med": 4,
+        "ocul": 4,
+        "perc": 8,
+        "pers": 4,
+        "pesq": 6,
+        "pont": 4,
+        "sobr": 4,
+        "tec": 4,
+        "vig": 6,
+        "anim": 4,
+        "ofic": 4,
+        "brux": 4
+      },
+      "apt": "Humanas",
+      "pv": 10,
+      "pvM": 10,
+      "pd": 16,
+      "pdM": 16,
+      "impM": 3,
+      "hab": [
+        {
+          "id": "p1",
+          "n": "Foco Mental",
+          "x": "Em um *teste mental*, gaste *2 PD* para somar +[4].",
+          "uso": {
+            "pd": 2,
+            "d": 4,
+            "at": "m"
+          }
+        },
+        {
+          "id": "p2",
+          "n": "Ímpeto",
+          "x": "Você tem uma *barra de ímpeto* com três *espaços*. Quando *falha* em um *teste*, enche um espaço.\nEsvazie espaços para:\n- {i} somar +[4] em um *teste*.\n- {i}{i}{i} subir um *atributo* em um *passo* até a cena acabar."
+        }
+      ],
+      "resumo": "Réveillon de 2021 para 2022.",
+      "hist": "Arqueólogo, está em casa fechando a mala. *Amanhã voa para o Iraque*, para escavar um sítio da antiga Mesopotâmia.\nÉ a chance de deixar alguma coisa para trás. Há três meses descobriu um *tumor no cérebro*, e lhe deram um ano.\nNum grupo de apoio pela internet, ficou próximo de *Gustavo*, que sofre por deixar a mulher e a filha.\nLá fora começam os fogos. *Depois, tudo escurece.*",
+      "cap": 6,
+      "pa": 0,
+      "nat": "q",
+      "nlv": [3, 3],
+      "era": 0,
+      "riq": 2,
+      "t": "a",
+      "perf": "Executor",
+      "ocup": "Cientista",
+      "nota": "Ídolo de Pedra, Ato I, nível 2."
+    },
+    {
+      "modo": "playtest",
+      "nome": "Edgar",
+      "nv": 2,
+      "at": {
+        "f": 10,
+        "m": 6,
+        "e": 6
+      },
+      "per": {
+        "acro": 4,
+        "apt": 4,
+        "atle": 8,
+        "crime": 6,
+        "disc": 4,
+        "enga": 4,
+        "furt": 4,
+        "inti": 6,
+        "intu": 4,
+        "luta": 6,
+        "maq": 4,
+        "med": 4,
+        "ocul": 4,
+        "perc": 6,
+        "pers": 4,
+        "pesq": 4,
+        "pont": 4,
+        "sobr": 6,
+        "tec": 4,
+        "vig": 6,
+        "anim": 4,
+        "ofic": 4,
+        "brux": 4
+      },
+      "pv": 18,
+      "pvM": 18,
+      "pd": 10,
+      "pdM": 10,
+      "impM": 3,
+      "hab": [
+        {
+          "id": "p3",
+          "n": "Esforço e Suor",
+          "x": "Uma *perícia física* que você escolhe sobe *um passo*. O aumento já está na ficha.",
+          "t": "Passiva"
+        },
+        {
+          "id": "p4",
+          "n": "Ímpeto",
+          "x": "Você tem uma *barra de ímpeto* com três *espaços*. Quando *falha* em um *teste*, enche um espaço.\nEsvazie espaços para:\n- {i} somar +[4] em um *teste*.\n- {i}{i}{i} subir um *atributo* em um *passo* até a cena acabar."
+        }
+      ],
+      "resumo": "Réveillon de 2021 para 2022.",
+      "hist": "Passa a virada sozinho no apartamento, com espumante barato e uma *live de futebol* no celular.\nPouco antes do Natal, soube que tem uma *doença degenerativa*. Dois anos, no máximo.\nContinuou indo ao porto, carregar e descarregar, sem saber direito *para quê*.\nNa tela, a contagem chega aos últimos segundos. *Depois, tudo escurece.*",
+      "cap": 10,
+      "pa": 0,
+      "nat": "q",
+      "nlv": [3, 3],
+      "era": 0,
+      "riq": 2,
+      "t": "a",
+      "perf": "Executor",
+      "ocup": "Operário",
+      "nota": "Ídolo de Pedra, Ato I, nível 2."
+    },
+    {
+      "modo": "playtest",
+      "nome": "Eloísa",
+      "nv": 2,
+      "at": {
+        "f": 8,
+        "m": 8,
+        "e": 6
+      },
+      "per": {
+        "acro": 6,
+        "apt": 4,
+        "atle": 4,
+        "crime": 6,
+        "disc": 6,
+        "enga": 4,
+        "furt": 4,
+        "inti": 4,
+        "intu": 8,
+        "luta": 4,
+        "maq": 4,
+        "med": 4,
+        "ocul": 4,
+        "perc": 6,
+        "pers": 4,
+        "pesq": 6,
+        "pont": 4,
+        "sobr": 4,
+        "tec": 6,
+        "vig": 4,
+        "anim": 4,
+        "ofic": 4,
+        "brux": 4
+      },
+      "pv": 12,
+      "pvM": 12,
+      "pd": 14,
+      "pdM": 14,
+      "impM": 3,
+      "hab": [
+        {
+          "id": "p5",
+          "n": "Avaliação",
+          "x": "Gaste *uma ação e 2 PD* para estudar alguém ou um lugar. Você guarda [4][4] para testes ligados a esse alvo: os dois de uma vez ou um em cada teste. O máximo guardado é dois.",
+          "t": "Ação",
+          "uso": {
+            "d": 4
+          }
+        },
+        {
+          "id": "p6",
+          "n": "Foco Emocional",
+          "x": "Em um *teste emocional*, gaste *2 PD* para somar +[4].",
+          "uso": {
+            "pd": 2,
+            "d": 4,
+            "at": "e"
+          }
+        }
+      ],
+      "resumo": "Réveillon de 2021 para 2022.",
+      "hist": "Influencer, ganha a vida mostrando uma *rotina perfeita*: maquiagem, moda, gratidão e publicidade.\nNinguém sabe das dores de cabeça, das tonturas e do *sangue na tosse*. Tristeza não dá curtida.\nO que é de verdade está na sala: a esposa, *Mara*, e o filho, *Bruninho*. Ela abraça os dois e começa a gravar a contagem.\n*Depois, tudo escurece.*",
+      "cap": 8,
+      "pa": 0,
+      "nat": "q",
+      "nlv": [3, 3],
+      "era": 0,
+      "riq": 2,
+      "t": "a",
+      "perf": "Analista",
+      "ocup": "Artista",
+      "nota": "Ídolo de Pedra, Ato I, nível 2."
+    },
+    {
+      "modo": "playtest",
+      "nome": "Kênia",
+      "nv": 2,
+      "at": {
+        "f": 6,
+        "m": 10,
+        "e": 6
+      },
+      "per": {
+        "acro": 6,
+        "apt": 6,
+        "atle": 6,
+        "crime": 4,
+        "disc": 6,
+        "enga": 4,
+        "furt": 4,
+        "inti": 4,
+        "intu": 6,
+        "luta": 4,
+        "maq": 4,
+        "med": 4,
+        "ocul": 4,
+        "perc": 6,
+        "pers": 4,
+        "pesq": 6,
+        "pont": 4,
+        "sobr": 4,
+        "tec": 8,
+        "vig": 6,
+        "anim": 4,
+        "ofic": 4,
+        "brux": 4
+      },
+      "apt": "Atualidades",
+      "pv": 12,
+      "pvM": 12,
+      "pd": 12,
+      "pdM": 12,
+      "impM": 3,
+      "hab": [
+        {
+          "id": "p7",
+          "n": "Avaliação",
+          "x": "Gaste *uma ação e 2 PD* para estudar alguém ou um lugar. Você guarda [4][4] para testes ligados a esse alvo: os dois de uma vez ou um em cada teste. O máximo guardado é dois.",
+          "t": "Ação",
+          "uso": {
+            "d": 4
+          }
+        },
+        {
+          "id": "p8",
+          "n": "Conhecimento Técnico",
+          "x": "Uma *perícia mental* que você escolhe sobe *um passo*. O aumento já está na ficha.",
+          "t": "Passiva"
+        }
+      ],
+      "resumo": "Réveillon de 2021 para 2022.",
+      "hist": "De dia cursava *Direito* e sonhava com um concurso. De noite resolvia problema de internet por telefone, e chegou a funcionária do mês. No fim de semana, nadava.\nO *lúpus* tirou primeiro a piscina, depois a faculdade. Quando nenhum tratamento funcionou, o resto perdeu a graça.\nAceitou o plantão da virada porque pagava melhor. Come salgadinho num *escritório quase vazio* e escuta os fogos.\n*Depois, tudo escurece.*",
+      "cap": 6,
+      "pa": 0,
+      "nat": "q",
+      "nlv": [3, 3],
+      "era": 0,
+      "riq": 2,
+      "t": "a",
+      "perf": "Analista",
+      "ocup": "Profissional de Escritório",
+      "nota": "Ídolo de Pedra, Ato I, nível 2."
+    },
+    {
+      "modo": "playtest",
+      "nome": "Victor",
+      "nv": 2,
+      "at": {
+        "f": 8,
+        "m": 6,
+        "e": 8
+      },
+      "per": {
+        "acro": 4,
+        "apt": 6,
+        "atle": 6,
+        "crime": 4,
+        "disc": 6,
+        "enga": 4,
+        "furt": 4,
+        "inti": 4,
+        "intu": 4,
+        "luta": 4,
+        "maq": 4,
+        "med": 4,
+        "ocul": 4,
+        "perc": 6,
+        "pers": 4,
+        "pesq": 8,
+        "pont": 4,
+        "sobr": 4,
+        "tec": 4,
+        "vig": 6,
+        "anim": 4,
+        "ofic": 4,
+        "brux": 4
+      },
+      "apt": "Humanas",
+      "pv": 14,
+      "pvM": 14,
+      "pd": 14,
+      "pdM": 14,
+      "impM": 3,
+      "hab": [
+        {
+          "id": "p9",
+          "n": "Mentoria",
+          "x": "Para *ajudar* alguém, faça um teste da mesma perícia (DT 7). Se passar, a pessoa pode trocar *um dado* dela pelo *maior dado* que você tirou."
+        },
+        {
+          "id": "p10",
+          "n": "Prontidão",
+          "x": "Quando um *conflito começa*, gaste *3 PD* para agir uma rodada *antes de todo mundo*."
+        }
+      ],
+      "resumo": "Réveillon de 2021 para 2022.",
+      "hist": "Dá aula de *literatura* no ensino médio. Foi à festa de uns amigos para não ficar em casa pensando no diagnóstico.\nPassou horas conversando com *Gustavo*, que comemorava com a família o que chamou de último ano novo. Falar com alguém na mesma situação aliviou um pouco.\nGustavo indicou um *grupo de apoio* pela internet. Os fogos começaram no meio da conversa.\n*Depois, tudo escurece.*",
+      "cap": 8,
+      "pa": 0,
+      "nat": "q",
+      "nlv": [3, 3],
+      "era": 0,
+      "riq": 2,
+      "t": "a",
+      "perf": "Vigilante",
+      "ocup": "Professor",
+      "nota": "Ídolo de Pedra, Ato I, nível 2."
+    },
+    {
+      "modo": "playtest",
+      "nome": "Amanda",
+      "nv": 6,
+      "at": {
+        "f": 8,
+        "m": 8,
+        "e": 8
+      },
+      "per": {
+        "acro": 4,
+        "apt": 8,
+        "atle": 4,
+        "crime": 6,
+        "disc": 6,
+        "enga": 6,
+        "furt": 4,
+        "inti": 4,
+        "intu": 8,
+        "luta": 4,
+        "maq": 6,
+        "med": 6,
+        "ocul": 4,
+        "perc": 10,
+        "pers": 4,
+        "pesq": 10,
+        "pont": 4,
+        "sobr": 4,
+        "tec": 10,
+        "vig": 4,
+        "anim": 4,
+        "ofic": 4,
+        "brux": 4
+      },
+      "apt": "Burocracia",
+      "px": [
+        {
+          "id": "p11",
+          "n": "Aptidão (Exatas)",
+          "a": "m",
+          "d": 8
+        }
+      ],
+      "pv": 26,
+      "pvM": 26,
+      "pd": 26,
+      "pdM": 26,
+      "impM": 5,
+      "hab": [
+        {
+          "id": "p12",
+          "n": "Avaliação",
+          "x": "Gaste *uma ação e 2 PD* para estudar alguém ou um lugar. Você guarda [4][4] para testes ligados a esse alvo: os dois de uma vez ou um em cada teste. O máximo guardado é dois.",
+          "t": "Ação",
+          "uso": {
+            "d": 4
+          }
+        },
+        {
+          "id": "p13",
+          "n": "Foco Mental",
+          "x": "Em um *teste de Mente*, gaste *4* {p} para somar +[8].",
+          "uso": {
+            "pd": 4,
+            "d": 8,
+            "at": "m"
+          }
+        },
+        {
+          "id": "p14",
+          "n": "Olhar Infalível",
+          "x": "Em um teste para *examinar* alguma coisa, gaste *2* {p} para rolar *um dos dados* de novo.",
+          "uso": {
+            "pd": 2,
+            "re": true,
+            "ps": ["perc", "pesq", "med", "ocul", "tec", "apt"]
+          }
+        }
+      ],
+      "idade": "25",
+      "hist": "Prodígio da *ciência forense*, fechou casos que ninguém fechava. Fala pouco, confia menos ainda.\nAté o dia em que achou, na cena de um crime, um *elemento que a química não explica*. Procurar a resposta a levou até a Ordo Realitas. Lá, a desconfiança dela virou a melhor ferramenta da equipe.",
+      "cap": 8,
+      "pa": 0,
+      "nat": "q",
+      "nlv": [3, 3],
+      "era": 0,
+      "riq": 2,
+      "t": "a",
+      "perf": "Analista",
+      "ocup": "Cientista",
+      "nota": "Ídolo de Pedra, Ato II, nível 6."
+    },
+    {
+      "modo": "playtest",
+      "nome": "Antônio",
+      "nv": 6,
+      "at": {
+        "f": 6,
+        "m": 12,
+        "e": 6
+      },
+      "per": {
+        "acro": 4,
+        "apt": 10,
+        "atle": 4,
+        "crime": 8,
+        "disc": 10,
+        "enga": 8,
+        "furt": 6,
+        "inti": 4,
+        "intu": 8,
+        "luta": 4,
+        "maq": 4,
+        "med": 4,
+        "ocul": 10,
+        "perc": 8,
+        "pers": 4,
+        "pesq": 4,
+        "pont": 6,
+        "sobr": 4,
+        "tec": 6,
+        "vig": 8,
+        "anim": 4,
+        "ofic": 4,
+        "brux": 4
+      },
+      "apt": "Humanas",
+      "px": [
+        {
+          "id": "p15",
+          "n": "Aptidão (Burocracia)",
+          "a": "m",
+          "d": 8
+        }
+      ],
+      "pv": 24,
+      "pvM": 24,
+      "pd": 24,
+      "pdM": 24,
+      "impM": 5,
+      "hab": [
+        {
+          "id": "p16",
+          "n": "Amor pela Descoberta",
+          "x": "Quando descobre *algo novo* ao examinar uma cena, você recupera *1* {p}.",
+          "t": "Passiva"
+        },
+        {
+          "id": "p17",
+          "n": "Avaliação",
+          "x": "Gaste *uma ação e 2 PD* para estudar alguém ou um lugar. Você guarda [4][4] para testes ligados a esse alvo: os dois de uma vez ou um em cada teste. O máximo guardado é dois.",
+          "t": "Ação",
+          "uso": {
+            "d": 4
+          }
+        },
+        {
+          "id": "p18",
+          "n": "Mentoria",
+          "x": "Para *ajudar* alguém, faça um teste da mesma perícia (DT 7). Se passar, a pessoa pode trocar *um dado* dela pelo *maior dado* que você tirou."
+        }
+      ],
+      "idade": "60",
+      "hist": "Pesquisador respeitado na universidade, tem um projeto de *filosofia da ciência* que os colegas acham uma piada.\nEle deixa que riam. O projeto é *fachada*: o que ele estuda de verdade são as manifestações do paranormal, e quem lê os resultados é a Ordo Realitas.",
+      "cap": 6,
+      "pa": 0,
+      "nat": "q",
+      "nlv": [3, 3],
+      "era": 0,
+      "riq": 2,
+      "t": "a",
+      "perf": "Analista",
+      "ocup": "Professor",
+      "nota": "Ídolo de Pedra, Ato II, nível 6."
+    },
+    {
+      "modo": "playtest",
+      "nome": "Heitor",
+      "nv": 6,
+      "at": {
+        "f": 10,
+        "m": 6,
+        "e": 8
+      },
+      "per": {
+        "acro": 4,
+        "apt": 8,
+        "atle": 10,
+        "crime": 4,
+        "disc": 6,
+        "enga": 4,
+        "furt": 4,
+        "inti": 6,
+        "intu": 4,
+        "luta": 10,
+        "maq": 4,
+        "med": 4,
+        "ocul": 4,
+        "perc": 10,
+        "pers": 4,
+        "pesq": 6,
+        "pont": 8,
+        "sobr": 4,
+        "tec": 4,
+        "vig": 8,
+        "anim": 4,
+        "ofic": 4,
+        "brux": 4
+      },
+      "apt": "Tática",
+      "pv": 34,
+      "pvM": 34,
+      "pd": 20,
+      "pdM": 20,
+      "impM": 5,
+      "hab": [
+        {
+          "id": "p19",
+          "n": "Ímpeto",
+          "x": "Sua *barra de ímpeto* tem *cinco espaços*. Cada teste que *falha* enche um. No fim da cena, ela esvazia.\nEsvazie espaços para:\n- {i} somar +[4] em um *teste*.\n- {i}{i} somar +[10] em um *teste*.\n- {i}{i}{i} subir um *atributo* em um *passo* até a cena acabar.\n- {i}{i}{i}{i}{i} fazer *mais uma ação* na rodada."
+        },
+        {
+          "id": "p20",
+          "n": "Incansável",
+          "x": "*Uma vez por conflito*, perca *5 PV* para fazer *mais uma ação* na rodada.",
+          "t": "Ação livre"
+        },
+        {
+          "id": "p21",
+          "n": "Linha de Tiro",
+          "x": "Você sabe usar *armas de fogo*. Quando ataca com uma, gaste *4* {p} para somar +[10].",
+          "uso": {
+            "pd": 4,
+            "d": 10,
+            "ps": ["pont"]
+          }
+        }
+      ],
+      "idade": "31",
+      "hist": "Largou a polícia e virou *linha de frente* da Ordo Realitas.\nÉ grande, sério, e tem no pescoço uma *cicatriz* sobre a qual ninguém pergunta. Quem trabalha com ele conhece o outro lado: um sorriso discreto, guardado para os amigos.",
+      "cap": 10,
+      "pa": 0,
+      "nat": "q",
+      "nlv": [3, 3],
+      "era": 0,
+      "riq": 2,
+      "t": "a",
+      "perf": "Executor",
+      "ocup": "Policial",
+      "nota": "Ídolo de Pedra, Ato II, nível 6."
+    },
+    {
+      "modo": "playtest",
+      "nome": "Raven",
+      "nv": 6,
+      "at": {
+        "f": 10,
+        "m": 8,
+        "e": 6
+      },
+      "per": {
+        "acro": 4,
+        "apt": 10,
+        "atle": 8,
+        "crime": 4,
+        "disc": 6,
+        "enga": 4,
+        "furt": 4,
+        "inti": 6,
+        "intu": 4,
+        "luta": 6,
+        "maq": 10,
+        "med": 4,
+        "ocul": 4,
+        "perc": 8,
+        "pers": 4,
+        "pesq": 4,
+        "pont": 10,
+        "sobr": 8,
+        "tec": 4,
+        "vig": 10,
+        "anim": 4,
+        "ofic": 4,
+        "brux": 4
+      },
+      "apt": "Tática",
+      "pv": 28,
+      "pvM": 28,
+      "pd": 24,
+      "pdM": 24,
+      "impM": 3,
+      "hab": [
+        {
+          "id": "p22",
+          "n": "Estoico",
+          "x": "Você soma +[6] em *testes de trauma*. No primeiro da cena, recupera *9* {p}.",
+          "t": "Passiva"
+        },
+        {
+          "id": "p23",
+          "n": "Ímpeto",
+          "x": "Sua *barra de ímpeto* tem *três espaços*. Cada *teste* que *falha* enche um.\nEsvazie espaços para:\n- {i} somar +[4] em um *teste*.\n- {i}{i}{i} subir um *atributo* em um *passo* até a cena acabar."
+        },
+        {
+          "id": "p24",
+          "n": "Para Bellum",
+          "x": "Você sabe usar *armas de fogo*, e as suas causam *+2* de dano.",
+          "t": "Passiva"
+        }
+      ],
+      "idade": "29",
+      "hist": "Queria voar desde criança. Passou pela academia de oficiais, virou *piloto* e serviu fora do país.\nAlguma coisa mudou numa *missão de paz*, e ela não conta o quê. Voltou, deixou a Força Aérea e hoje divide o tempo entre a aviação civil e a Ordo Realitas.",
+      "cap": 10,
+      "pa": 0,
+      "nat": "q",
+      "nlv": [3, 3],
+      "era": 0,
+      "riq": 2,
+      "t": "a",
+      "perf": "Executor",
+      "ocup": "Militar",
+      "nota": "Ídolo de Pedra, Ato II, nível 6."
+    },
+    {
+      "modo": "playtest",
+      "nome": "Val",
+      "nv": 6,
+      "at": {
+        "f": 6,
+        "m": 10,
+        "e": 8
+      },
+      "per": {
+        "acro": 4,
+        "apt": 10,
+        "atle": 4,
+        "crime": 4,
+        "disc": 10,
+        "enga": 6,
+        "furt": 4,
+        "inti": 4,
+        "intu": 8,
+        "luta": 4,
+        "maq": 4,
+        "med": 10,
+        "ocul": 8,
+        "perc": 6,
+        "pers": 8,
+        "pesq": 6,
+        "pont": 10,
+        "sobr": 4,
+        "tec": 10,
+        "vig": 4,
+        "anim": 4,
+        "ofic": 4,
+        "brux": 4
+      },
+      "apt": "Exatas",
+      "pv": 18,
+      "pvM": 18,
+      "pd": 32,
+      "pdM": 32,
+      "impM": 5,
+      "hab": [
+        {
+          "id": "p25",
+          "n": "Prontidão",
+          "x": "No *começo de um conflito*, gaste *3 PD* para ter uma rodada só sua, *antes de todos*."
+        },
+        {
+          "id": "p26",
+          "n": "Técnica Medicinal",
+          "x": "Quando você cura alguém, a pessoa recupera *+1 PV*. Se a cura rola dados, é *+1 por dado*.",
+          "t": "Passiva"
+        },
+        {
+          "id": "p27",
+          "n": "Varredura Ampla",
+          "x": "Quando *investiga* um ponto de interesse, escolha *duas perícias*. Você recebe a informação das duas."
+        }
+      ],
+      "idade": "28",
+      "hist": "Vem de uma família de *caçadores esportivos*, e passou anos tentando caber nela. Aprendeu a mirar muito bem.\nTudo mudou depois de *um encontro com o paranormal*. Foi estudar medicina: em vez de tirar vidas, queria salvar.",
+      "cap": 6,
+      "pa": 0,
+      "nat": "q",
+      "nlv": [3, 3],
+      "era": 0,
+      "riq": 2,
+      "t": "a",
+      "perf": "Vigilante",
+      "ocup": "Médico",
+      "nota": "Ídolo de Pedra, Ato II, nível 6."
+    },
+    {
+      "modo": "vigilia",
+      "nome": "Sorcha Roth",
+      "nv": 3,
+      "at": {
+        "f": 8,
+        "m": 6,
+        "e": 8
+      },
+      "per": {
+        "acro": 4,
+        "apt": 4,
+        "atle": 8,
+        "crime": 4,
+        "disc": 8,
+        "enga": 4,
+        "furt": 4,
+        "inti": 4,
+        "intu": 6,
+        "luta": 8,
+        "maq": 4,
+        "med": 6,
+        "ocul": 4,
+        "perc": 6,
+        "pers": 4,
+        "pesq": 4,
+        "pont": 4,
+        "sobr": 4,
+        "tec": 4,
+        "vig": 8,
+        "anim": 4,
+        "ofic": 4,
+        "brux": 4
+      },
+      "apt": "Erudição",
+      "pv": 22,
+      "pvM": 22,
+      "pd": 14,
+      "pdM": 14,
+      "impM": 5,
+      "hab": [
+        {
+          "id": "p28",
+          "n": "Prontidão",
+          "x": "*Uma vez por rodada*, quando você ou alguém em *alcance curto* faz um teste, gaste *2 PD* para que *um dos dados* seja rolado de novo. Não vale para dado que caiu em *1*.\nEm *combate*, você pode agir *na sua fase ou em uma depois*, mesmo que os outros já tenham rolado.",
+          "t": "Reação",
+          "uso": {
+            "pd": 2,
+            "re": true
+          }
+        },
+        {
+          "id": "p29",
+          "n": "Guardiã",
+          "x": "Você tem *+1 PV por patamar*, já somado. *Uma vez por rodada*, quando alguém em *alcance curto* é atacado, gaste *2 PD* para *tomar o lugar* dessa pessoa no ataque.",
+          "t": "Reação"
+        },
+        {
+          "id": "p30",
+          "n": "Instinto de Sobrevivência",
+          "x": "Com *metade dos PV ou menos*, você sobe *um passo* em *todos os testes*.",
+          "t": "Passiva"
+        }
+      ],
+      "resumo": "Uma infância interrompida, uma lança e poucas palavras.",
+      "hist": "Nasceu numa vila de pescadores. Era criança quando os *vikings* chegaram pela praia, e não sobrou vila.\nCresceu nas estradas. Foi *batedora e mercenária* de chefes de clã, e aprendeu a dormir pouco e a escutar muito.\nParou em *Ballynyr*, onde vigia os caminhos que chegam na aldeia. Fala só o necessário e desconfia de quem sorri demais.",
+      "rel": [
+        {
+          "id": "p31",
+          "n": "Cavan",
+          "g": 1,
+          "x": "Alguém tem que proteger um homem bom desse jeito.",
+          "us": false
+        },
+        {
+          "id": "p32",
+          "n": "Cormac",
+          "g": 1,
+          "x": "O sotaque e a postura não combinam com a história dele.",
+          "us": false
+        },
+        {
+          "id": "p33",
+          "n": "Malik",
+          "g": 0,
+          "x": "Pergunta demais. Ela fica de olho.",
+          "us": false
+        },
+        {
+          "id": "p34",
+          "n": "Muirenn",
+          "g": 2,
+          "x": "Admira o que ela sabe fazer com a floresta.",
+          "us": false
+        },
+        {
+          "id": "p35",
+          "n": "Rhiona",
+          "g": 2,
+          "x": "A lança que a mantém viva saiu daquela forja.",
+          "us": false
+        },
+        {
+          "id": "p36",
+          "n": "Rowan",
+          "g": 1,
+          "x": "Respeita o trabalho dele, de longe do lobo.",
+          "us": false
+        },
+        {
+          "id": "p37",
+          "n": "Sira",
+          "g": 0,
+          "x": "Quem anda assim já lutou no mar. Por que esconder?",
+          "us": false
+        }
+      ],
+      "it": [
+        {
+          "id": "p38",
+          "n": "Lança",
+          "e": 2,
+          "x": "arma corpo a corpo, dano RA+2, um passo a mais no primeiro ataque contra quem ainda não a atacou",
+          "d": "Haste de dois metros com ponta de metal. Mantém o inimigo longe: quem vem para cima encontra a ponta primeiro."
+        },
+        {
+          "id": "p39",
+          "n": "Escudo",
+          "e": 1,
+          "x": "se perder um teste de ataque oposto e somar 7 ou mais, tira a sua RB do dano",
+          "d": "Tábuas redondas com borda de ferro. Serve de mesa, de maca e de teto na chuva."
+        },
+        {
+          "id": "p40",
+          "n": "Elmo aberto",
+          "e": 1,
+          "x": "1 de armadura, Percepção desce 1 passo",
+          "d": "Protege o alto da cabeça e o nariz. O rosto fica livre, o ouvido nem tanto."
+        }
+      ],
+      "cap": 8,
+      "pa": 1,
+      "nat": "q",
+      "nlv": [3, 3],
+      "era": 0,
+      "riq": 2,
+      "t": "a",
+      "perf": "Vigilante",
+      "ocup": "Talentosa",
+      "nota": "A Vigília, oneshot, nível 3."
+    },
+    {
+      "modo": "vigilia",
+      "nome": "Irmão Cavan",
+      "nv": 3,
+      "at": {
+        "f": 6,
+        "m": 10,
+        "e": 6
+      },
+      "per": {
+        "acro": 6,
+        "apt": 6,
+        "atle": 10,
+        "crime": 4,
+        "disc": 8,
+        "enga": 4,
+        "furt": 4,
+        "inti": 4,
+        "intu": 6,
+        "luta": 8,
+        "maq": 4,
+        "med": 6,
+        "ocul": 6,
+        "perc": 6,
+        "pers": 4,
+        "pesq": 8,
+        "pont": 4,
+        "sobr": 4,
+        "tec": 4,
+        "vig": 6,
+        "anim": 4,
+        "ofic": 4,
+        "brux": 4
+      },
+      "apt": "Erudição",
+      "pv": 15,
+      "pvM": 15,
+      "pd": 15,
+      "pdM": 15,
+      "impM": 5,
+      "hab": [
+        {
+          "id": "p41",
+          "n": "Análise",
+          "x": "Gaste *uma ação* para ganhar *2 marcadores*, até o máximo de *4*. Depois de rolar, cada marcador gasto muda *um dado em 1*, para mais ou para menos, e pode virar *crítico*. No fim da cena, eles somem.",
+          "t": "Ação",
+          "uso": {
+            "mud": true
+          },
+          "bar": {
+            "v": 0,
+            "m": 4
+          }
+        },
+        {
+          "id": "p42",
+          "n": "Tratar Feridas",
+          "x": "Gaste *uma ação e 2 PD* e teste *Medicina* (DT 7). Se passar, a pessoa recupera PV igual à sua *RA*. Só *uma vez por cena* em cada um.",
+          "t": "Ação",
+          "uso": {
+            "pd": 2,
+            "ps": ["med"]
+          }
+        },
+        {
+          "id": "p43",
+          "n": "Mentoria",
+          "x": "Quando *ajuda* alguém, faça um teste da mesma perícia (DT 7). Se passar, a pessoa pode trocar *um dado* dela pela sua *RA*."
+        }
+      ],
+      "resumo": "Do Mosteiro do Olmo Cinzento.",
+      "hist": "Tinha sete anos quando o irmão morreu de fome no inverno. A família, sem saída, entregou o menino ao *Mosteiro do Olmo Cinzento*.\nLá aprendeu a ler, a cuidar das contas e a trabalhar com as mãos. Fez os votos e foi mandado para *Ballynyr*, ensinar hinos e plantio.\n*Rhiona* abriu as portas da aldeia para ele. Nem todas: o que ele prega esbarra nas crenças antigas do lugar.\nGosta de contas certas, de bons conselhos e de letra bonita.",
+      "rel": [
+        {
+          "id": "p44",
+          "n": "Cormac",
+          "g": 1,
+          "x": "Percebeu que ele é nobre, e guarda o segredo.",
+          "us": false
+        },
+        {
+          "id": "p45",
+          "n": "Malik",
+          "g": 1,
+          "x": "Admira tanto conhecimento, mas ainda de longe.",
+          "us": false
+        },
+        {
+          "id": "p46",
+          "n": "Muirenn",
+          "g": 0,
+          "x": "Não aprova as tradições dela. Também não a odeia.",
+          "us": false
+        },
+        {
+          "id": "p47",
+          "n": "Rhiona",
+          "g": 3,
+          "x": "A amiga mais próxima. A admiração já passou do que os votos permitem.",
+          "us": false
+        },
+        {
+          "id": "p48",
+          "n": "Rowan",
+          "g": 0,
+          "x": "Queria conversar mais com ele.",
+          "us": false
+        },
+        {
+          "id": "p49",
+          "n": "Sira",
+          "g": 0,
+          "x": "Espera ela melhorar para fazer perguntas.",
+          "us": false
+        },
+        {
+          "id": "p50",
+          "n": "Sorcha",
+          "g": 0,
+          "x": "Ela deve ter sofrido muito.",
+          "us": false
+        }
+      ],
+      "it": [
+        {
+          "id": "p51",
+          "n": "Porrete",
+          "e": 1,
+          "x": "arma corpo a corpo, dano RA+1",
+          "d": "Galho grosso, com a ponta mais pesada. Qualquer aldeão tem um atrás da porta."
+        }
+      ],
+      "cap": 6,
+      "pa": 0,
+      "nat": "q",
+      "nlv": [3, 3],
+      "era": 0,
+      "riq": 2,
+      "t": "a",
+      "perf": "Analista",
+      "ocup": "Professor",
+      "nota": "A Vigília, oneshot, nível 3."
+    },
+    {
+      "modo": "vigilia",
+      "nome": "Rowan Lobo Castanho",
+      "nv": 3,
+      "at": {
+        "f": 8,
+        "m": 8,
+        "e": 6
+      },
+      "per": {
+        "acro": 6,
+        "apt": 4,
+        "atle": 6,
+        "crime": 4,
+        "disc": 4,
+        "enga": 4,
+        "furt": 6,
+        "inti": 4,
+        "intu": 4,
+        "luta": 6,
+        "maq": 4,
+        "med": 6,
+        "ocul": 4,
+        "perc": 8,
+        "pers": 4,
+        "pesq": 4,
+        "pont": 10,
+        "sobr": 8,
+        "tec": 4,
+        "vig": 6,
+        "anim": 6,
+        "ofic": 4,
+        "brux": 4
+      },
+      "pv": 20,
+      "pvM": 20,
+      "pd": 12,
+      "pdM": 12,
+      "impM": 5,
+      "hab": [
+        {
+          "id": "p52",
+          "n": "Prontidão",
+          "x": "*Uma vez por rodada*, quando você ou alguém em *alcance curto* faz um teste, gaste *2 PD* para que *um dos dados* seja rolado de novo. Não vale para dado que caiu em *1*.\nEm *combate*, você pode agir *na sua fase ou em uma depois*, mesmo que os outros já tenham rolado.",
+          "t": "Reação",
+          "uso": {
+            "pd": 2,
+            "re": true
+          }
+        },
+        {
+          "id": "p53",
+          "n": "Esquiva",
+          "x": "*Uma vez por rodada*, quando você é atacado, teste *Acrobacia* contra o ataque. Se vencer, *escapa* do golpe.",
+          "t": "Ação livre"
+        },
+        {
+          "id": "p54",
+          "n": "Espectro, o Lobo",
+          "x": "Um *lobo* luta do seu lado e soma +[6] nos seus *ataques corpo a corpo*. Se o dado dele cair em *1*, ele se *machuca* e não ajuda mais até o fim da *cena*.",
+          "uso": {
+            "d": 6,
+            "ps": ["luta"]
+          }
+        }
+      ],
+      "resumo": "Dizem que ele enxerga pelos olhos do bicho.",
+      "hist": "Filho do meio de uma família grande de camponeses, sobrou para ele ser aprendiz do tio, o caçador *Fergus Mac Colum*.\nUm dia encontrou no mato um *lobo castanho ferido*. Em vez de terminar o serviço, cuidou dele. O lobo ficou, e ganhou o nome de *Espectro*.\nNa aldeia, cochicham sobre os dois. Rowan não liga: prefere a companhia dos bichos.",
+      "rel": [
+        {
+          "id": "p55",
+          "n": "Cavan",
+          "g": 0,
+          "x": "Dá bons conselhos.",
+          "us": false
+        },
+        {
+          "id": "p56",
+          "n": "Cormac",
+          "g": 1,
+          "x": "Sabe de onde ele veio. Não é ameaça.",
+          "us": false
+        },
+        {
+          "id": "p57",
+          "n": "Malik",
+          "g": 0,
+          "x": "Tem medo de lobo por causa de uma história.",
+          "us": false
+        },
+        {
+          "id": "p58",
+          "n": "Muirenn",
+          "g": 2,
+          "x": "Leva caça para ela. Os dois vivem do lado de fora.",
+          "us": false
+        },
+        {
+          "id": "p59",
+          "n": "Rhiona",
+          "g": 1,
+          "x": "Leva minério do brejo para a forja.",
+          "us": false
+        },
+        {
+          "id": "p60",
+          "n": "Sira",
+          "g": 0,
+          "x": "Só viu uma vez.",
+          "us": false
+        },
+        {
+          "id": "p61",
+          "n": "Sorcha",
+          "g": 0,
+          "x": "Deixa rastro demais.",
+          "us": false
+        }
+      ],
+      "it": [
+        {
+          "id": "p62",
+          "n": "Arco curto de teixo",
+          "e": 2,
+          "x": "arma à distância, dano RA+1",
+          "d": "Curto o bastante para atirar no meio das árvores. A madeira escura veio da floresta de Ballynyr."
+        },
+        {
+          "id": "p63",
+          "n": "Lança de javali",
+          "e": 2,
+          "x": "arma corpo a corpo, dano RA+2, um passo a mais no primeiro ataque da cena",
+          "d": "Tem uma travessa abaixo da ponta, para o bicho não subir pela haste."
+        }
+      ],
+      "cap": 8,
+      "pa": 0,
+      "nat": "q",
+      "nlv": [3, 3],
+      "era": 0,
+      "riq": 2,
+      "t": "a",
+      "perf": "Vigilante",
+      "ocup": "Adestrador",
+      "nota": "A Vigília, oneshot, nível 3."
+    },
+    {
+      "modo": "vigilia",
+      "nome": "Muirenn da Lua Pálida",
+      "nv": 3,
+      "at": {
+        "f": 8,
+        "m": 8,
+        "e": 8
+      },
+      "per": {
+        "acro": 4,
+        "apt": 8,
+        "atle": 6,
+        "crime": 4,
+        "disc": 6,
+        "enga": 4,
+        "furt": 4,
+        "inti": 6,
+        "intu": 6,
+        "luta": 4,
+        "maq": 4,
+        "med": 8,
+        "ocul": 8,
+        "perc": 4,
+        "pers": 4,
+        "pesq": 6,
+        "pont": 6,
+        "sobr": 8,
+        "tec": 4,
+        "vig": 6,
+        "anim": 4,
+        "ofic": 4,
+        "brux": 4
+      },
+      "apt": "Folclore",
+      "pv": 15,
+      "pvM": 15,
+      "pd": 17,
+      "pdM": 17,
+      "impM": 5,
+      "hab": [
+        {
+          "id": "p64",
+          "n": "Ímpeto",
+          "x": "Você tem uma *barra de ímpeto* com *cinco espaços*. Sempre que *falha em um teste*, enche um. Como *ação livre*, gaste espaços para:\n- *1 espaço.* Somar +[4] em um teste.\n- *3 espaços.* Subir *um atributo* em um passo até o fim da cena.\n- *3 espaços.* Em conflito, fazer *uma ação extra*.\nNo fim da cena, a barra esvazia."
+        },
+        {
+          "id": "p65",
+          "n": "Arsenal de Herborista",
+          "x": "Você começa com três preparados. Cada um serve *uma vez*.\n- *Tônico de urtiga-feroz.* Sobe o *Físico* de quem bebe em um passo até o fim da cena.\n- *Bálsamo de confrei.* Recupera [4][4] *PV*.\n- *Pote de vespas.* Ataque à distância com *Sobrevivência*, dano *RA+1*. Quem continuar de pé *perde a próxima ação*."
+        }
+      ],
+      "resumo": "Apareceu num cesto, com uma lua na testa.",
+      "hist": "Numa manhã de outono, alguém deixou um *cesto com um bebê* perto da aldeia. A marca branca e redonda na testa bastou: disseram que era coisa das *fadas*.\nQuem ficou com ela foi *Marróg Niamh*, a velha curandeira que todos chamavam de bruxa, e só procuravam de noite.\nMarróg morreu. Muirenn assumiu o lugar dela e protege a aldeia inteira, inclusive quem não merece.",
+      "rel": [
+        {
+          "id": "p66",
+          "n": "Cavan",
+          "g": 0,
+          "x": "Um homem de outra fé, em terra que não é dele.",
+          "us": false
+        },
+        {
+          "id": "p67",
+          "n": "Cormac",
+          "g": 0,
+          "x": "Mais um de fora.",
+          "us": false
+        },
+        {
+          "id": "p68",
+          "n": "Malik",
+          "g": 0,
+          "x": "Tolo. Perigoso, não.",
+          "us": false
+        },
+        {
+          "id": "p69",
+          "n": "Rhiona",
+          "g": 0,
+          "x": "Não gosta de tanto ferro virando arma.",
+          "us": false
+        },
+        {
+          "id": "p70",
+          "n": "Rowan",
+          "g": 2,
+          "x": "O único amigo. Aparece com caça e sem perguntas.",
+          "us": false
+        },
+        {
+          "id": "p71",
+          "n": "Sira",
+          "g": 0,
+          "x": "Já sarou faz tempo, e as duas sabem disso.",
+          "us": false
+        },
+        {
+          "id": "p72",
+          "n": "Sorcha",
+          "g": 0,
+          "x": "Duvida que ela a defendesse.",
+          "us": false
+        }
+      ],
+      "it": [
+        {
+          "id": "p73",
+          "n": "Faca ritual",
+          "e": 1,
+          "x": "arma corpo a corpo, dano RA+0",
+          "d": "Cabo de osso, lâmina curta e escura. Corta ervas, cordões e a própria palma, quando o rito pede."
+        },
+        {
+          "id": "p74",
+          "n": "Maleta de medicina",
+          "e": 1,
+          "x": "",
+          "d": "Potes de barro, linho, agulhas de osso e feixes de ervas, cada um amarrado com um nó diferente."
+        }
+      ],
+      "cap": 8,
+      "pa": 0,
+      "nat": "q",
+      "nlv": [3, 3],
+      "era": 0,
+      "riq": 2,
+      "t": "a",
+      "perf": "Executor",
+      "ocup": "Herborista",
+      "nota": "A Vigília, oneshot, nível 3."
+    },
+    {
+      "modo": "vigilia",
+      "nome": "Malik Ibn Qamar",
+      "nv": 3,
+      "at": {
+        "f": 6,
+        "m": 6,
+        "e": 10
+      },
+      "per": {
+        "acro": 4,
+        "apt": 8,
+        "atle": 6,
+        "crime": 4,
+        "disc": 6,
+        "enga": 4,
+        "furt": 4,
+        "inti": 4,
+        "intu": 4,
+        "luta": 4,
+        "maq": 4,
+        "med": 4,
+        "ocul": 4,
+        "perc": 10,
+        "pers": 6,
+        "pesq": 6,
+        "pont": 8,
+        "sobr": 6,
+        "tec": 4,
+        "vig": 4,
+        "anim": 4,
+        "ofic": 4,
+        "brux": 4
+      },
+      "apt": "Erudição",
+      "pv": 15,
+      "pvM": 15,
+      "pd": 19,
+      "pdM": 19,
+      "impM": 5,
+      "hab": [
+        {
+          "id": "p75",
+          "n": "Ímpeto",
+          "x": "Você tem uma *barra de ímpeto* com *cinco espaços*. Sempre que *falha em um teste*, enche um. Como *ação livre*, gaste espaços para:\n- *1 espaço.* Somar +[4] em um teste.\n- *3 espaços.* Subir *um atributo* em um passo até o fim da cena.\n- *3 espaços.* Em conflito, fazer *uma ação extra*.\nNo fim da cena, a barra esvazia."
+        },
+        {
+          "id": "p76",
+          "n": "Ímpeto Fervilhante",
+          "x": "No *começo de cada cena*, você enche *um espaço* da sua barra de ímpeto.",
+          "t": "Passiva"
+        }
+      ],
+      "resumo": "Anota tudo, para não esquecer de voltar.",
+      "hist": "Nasceu no *Emirado de Al-Andalus*, criado com os versos dos grandes poetas. Um dia, ler sobre o mundo deixou de bastar.\nPartiu atrás de conhecimento. Cruzou a *Península Ibérica*, depois o canal, e foi parar em *Ballynyr*, onde faz frio e ninguém conhece laranja.\nPergunta sobre tudo e escreve tudo no *diário*: palavras, receitas, bichos e lendas.",
+      "rel": [
+        {
+          "id": "p77",
+          "n": "Cavan",
+          "g": 1,
+          "x": "Letra linda. Queria aprender.",
+          "us": false
+        },
+        {
+          "id": "p78",
+          "n": "Cormac",
+          "g": 1,
+          "x": "Vocabulário fino demais para um andarilho.",
+          "us": false
+        },
+        {
+          "id": "p79",
+          "n": "Muirenn",
+          "g": 1,
+          "x": "Guarda um saber que não está em livro nenhum.",
+          "us": false
+        },
+        {
+          "id": "p80",
+          "n": "Rhiona",
+          "g": 0,
+          "x": "Escuta uma história até o fim.",
+          "us": false
+        },
+        {
+          "id": "p81",
+          "n": "Rowan",
+          "g": 0,
+          "x": "O lobo lembra uma superstição antiga. Melhor manter distância.",
+          "us": false
+        },
+        {
+          "id": "p82",
+          "n": "Sira",
+          "g": 1,
+          "x": "Tem curiosidade sobre o caminho que ela fez.",
+          "us": false
+        },
+        {
+          "id": "p83",
+          "n": "Sorcha",
+          "g": 0,
+          "x": "Sente o olhar dela nas costas.",
+          "us": false
+        }
+      ],
+      "it": [
+        {
+          "id": "p84",
+          "n": "Arco composto de Al-Andalus",
+          "e": 2,
+          "x": "arma à distância, dano RA+1, perfuração",
+          "d": "Camadas de madeira, chifre e tendão, curvado ao contrário. Pequeno, elástico e mais forte do que parece."
+        },
+        {
+          "id": "p85",
+          "n": "Diário de viagem",
+          "e": 1,
+          "x": "Anote o que descobriu. Ajuda a recapitular",
+          "d": "Capa de couro inchada de tanto papel. Tem mapas, palavras novas, desenhos de bichos e a data de cada chegada."
+        }
+      ],
+      "cap": 6,
+      "pa": 0,
+      "nat": "q",
+      "nlv": [3, 3],
+      "era": 0,
+      "riq": 2,
+      "t": "a",
+      "perf": "Executor",
+      "ocup": "Explorador",
+      "nota": "A Vigília, oneshot, nível 3."
+    },
+    {
+      "modo": "vigilia",
+      "nome": "Sira Cissé",
+      "nv": 3,
+      "at": {
+        "f": 8,
+        "m": 6,
+        "e": 8
+      },
+      "per": {
+        "acro": 6,
+        "apt": 6,
+        "atle": 6,
+        "crime": 8,
+        "disc": 4,
+        "enga": 4,
+        "furt": 10,
+        "inti": 4,
+        "intu": 4,
+        "luta": 8,
+        "maq": 4,
+        "med": 4,
+        "ocul": 4,
+        "perc": 6,
+        "pers": 4,
+        "pesq": 4,
+        "pont": 4,
+        "sobr": 4,
+        "tec": 4,
+        "vig": 6,
+        "anim": 4,
+        "ofic": 4,
+        "brux": 4
+      },
+      "apt": "Erudição",
+      "pv": 20,
+      "pvM": 20,
+      "pd": 12,
+      "pdM": 12,
+      "impM": 5,
+      "hab": [
+        {
+          "id": "p86",
+          "n": "Prontidão",
+          "x": "*Uma vez por rodada*, quando você ou alguém em *alcance curto* faz um teste, gaste *2 PD* para que *um dos dados* seja rolado de novo. Não vale para dado que caiu em *1*.\nEm *combate*, você pode agir *na sua fase ou em uma depois*, mesmo que os outros já tenham rolado.",
+          "t": "Reação",
+          "uso": {
+            "pd": 2,
+            "re": true
+          }
+        },
+        {
+          "id": "p87",
+          "n": "Antecipação Tática",
+          "x": "No *começo de um combate*, gaste *2 PD* para ganhar *uma rodada* em que só você age, *antes de todo mundo*."
+        },
+        {
+          "id": "p88",
+          "n": "Sorrateiro",
+          "x": "Em testes de *Crime ou Furtividade*, gaste *3 PD* para somar +[8].",
+          "uso": {
+            "pd": 3,
+            "d": 8,
+            "ps": ["crime", "furt"]
+          }
+        }
+      ],
+      "resumo": "Está bem melhor do que finge.",
+      "hist": "Filha de mercadores do *reino de Wagadu*, cruzou o deserto em caravanas até o Mediterrâneo, e se apaixonou pelo *mar*.\nTrabalhou em navio mercante. Numa taverna, enfrentou sozinha um bando de *vikings*, e eles gostaram tanto que a levaram na tripulação.\nUma tempestade partiu o barco. Foi achada na costa e tratada por *Muirenn*. Em *Ballynyr*, esconde o passado e finge que ainda está fraca.",
+      "rel": [
+        {
+          "id": "p89",
+          "n": "Cavan",
+          "g": 1,
+          "x": "A influência dele pode devolver ela ao mar.",
+          "us": false
+        },
+        {
+          "id": "p90",
+          "n": "Cormac",
+          "g": 1,
+          "x": "Ele também esconde alguma coisa.",
+          "us": false
+        },
+        {
+          "id": "p91",
+          "n": "Malik",
+          "g": 0,
+          "x": "Perguntas que ninguém precisava fazer.",
+          "us": false
+        },
+        {
+          "id": "p92",
+          "n": "Muirenn",
+          "g": 1,
+          "x": "Está viva por causa dela.",
+          "us": false
+        },
+        {
+          "id": "p93",
+          "n": "Rhiona",
+          "g": 1,
+          "x": "Outra pessoa que a aldeia escuta. Pode ser útil.",
+          "us": false
+        },
+        {
+          "id": "p94",
+          "n": "Rowan",
+          "g": 0,
+          "x": "Só viu uma vez.",
+          "us": false
+        },
+        {
+          "id": "p95",
+          "n": "Sorcha",
+          "g": 1,
+          "x": "Reconhece força quando vê.",
+          "us": false
+        }
+      ],
+      "it": [
+        {
+          "id": "p96",
+          "n": "Machado de batalha nórdico",
+          "e": 2,
+          "x": "arma corpo a corpo, dano RA+3, corte",
+          "d": "Lâmina longa e fina num cabo comprido, com entalhes gastos. Uma arma viking na mão de quem diz que nunca lutou."
+        }
+      ],
+      "cap": 8,
+      "pa": 0,
+      "nat": "q",
+      "nlv": [3, 3],
+      "era": 0,
+      "riq": 2,
+      "t": "a",
+      "perf": "Vigilante",
+      "ocup": "Viking",
+      "nota": "A Vigília, oneshot, nível 3."
+    },
+    {
+      "modo": "vigilia",
+      "nome": "Cormac Coluim",
+      "nv": 3,
+      "at": {
+        "f": 8,
+        "m": 8,
+        "e": 6
+      },
+      "per": {
+        "acro": 4,
+        "apt": 6,
+        "atle": 6,
+        "crime": 4,
+        "disc": 8,
+        "enga": 4,
+        "furt": 4,
+        "inti": 4,
+        "intu": 4,
+        "luta": 8,
+        "maq": 4,
+        "med": 4,
+        "ocul": 4,
+        "perc": 6,
+        "pers": 6,
+        "pesq": 6,
+        "pont": 4,
+        "sobr": 8,
+        "tec": 4,
+        "vig": 8,
+        "anim": 4,
+        "ofic": 4,
+        "brux": 4
+      },
+      "apt": "Guerra",
+      "px": [
+        {
+          "id": "p97",
+          "n": "Aptidão (Erudição)",
+          "a": "m",
+          "d": 6
+        },
+        {
+          "id": "p98",
+          "n": "Aptidão (Nobreza)",
+          "a": "m",
+          "d": 6
+        }
+      ],
+      "pv": 17,
+      "pvM": 17,
+      "pd": 15,
+      "pdM": 15,
+      "impM": 5,
+      "hab": [
+        {
+          "id": "p99",
+          "n": "Ímpeto",
+          "x": "Você tem uma *barra de ímpeto* com *cinco espaços*. Sempre que *falha em um teste*, enche um. Como *ação livre*, gaste espaços para:\n- *1 espaço.* Somar +[4] em um teste.\n- *3 espaços.* Subir *um atributo* em um passo até o fim da cena.\n- *3 espaços.* Em conflito, fazer *uma ação extra*.\nNo fim da cena, a barra esvazia."
+        },
+        {
+          "id": "p100",
+          "n": "Herança",
+          "x": "Sua *categoria de riqueza* é *uma acima* da normal. Você começa com *itens melhores*.",
+          "t": "Passiva"
+        },
+        {
+          "id": "p101",
+          "n": "Plano Estratégico",
+          "x": "Gaste *uma ação e 3 PD* para montar um plano e teste *Aptidão (Guerra)*, DT 7. Se passar, você e seus aliados ganham [6], e +[6] a cada *3 pontos* acima da dificuldade. Usem em *qualquer teste* até o fim da cena.",
+          "t": "Ação",
+          "uso": {
+            "d": 6
+          }
+        }
+      ],
+      "resumo": "Herdeiro de uma casa que ele não quis.",
+      "hist": "Único herdeiro dos *Coluim*, casa nobre de Strathclyde. Teve mestres de esgrima, de etiqueta, de línguas e de política, e nenhuma escolha.\nNa *noite da consagração*, raspou o selo da família da espada, pegou um barco e sumiu.\nEm *Ballynyr*, diz que é um andarilho. As mãos, o sotaque e a espada dizem outra coisa.",
+      "rel": [
+        {
+          "id": "p102",
+          "n": "Cavan",
+          "g": 2,
+          "x": "A única conversa à altura que ele achou ali.",
+          "us": false
+        },
+        {
+          "id": "p103",
+          "n": "Malik",
+          "g": 1,
+          "x": "Gosta das histórias dele.",
+          "us": false
+        },
+        {
+          "id": "p104",
+          "n": "Muirenn",
+          "g": 0,
+          "x": "Tem medo do que ela pode ver.",
+          "us": false
+        },
+        {
+          "id": "p105",
+          "n": "Rhiona",
+          "g": 1,
+          "x": "A líder que ele nunca conseguiu ser.",
+          "us": false
+        },
+        {
+          "id": "p106",
+          "n": "Rowan",
+          "g": 0,
+          "x": "Inveja um pouco aquela liberdade.",
+          "us": false
+        },
+        {
+          "id": "p107",
+          "n": "Sira",
+          "g": 0,
+          "x": "Prefere evitar.",
+          "us": false
+        },
+        {
+          "id": "p108",
+          "n": "Sorcha",
+          "g": 1,
+          "x": "Confia num soldado mais do que num lorde.",
+          "us": false
+        }
+      ],
+      "it": [
+        {
+          "id": "p109",
+          "n": "Espada forjada em castelo",
+          "e": 1,
+          "x": "arma corpo a corpo, dano RA+3, crítico com dois valores iguais de 5 ou mais",
+          "d": "Aço bom, guarda e pomo de bronze trabalhado, bainha de couro com placas em nó. O selo da família foi raspado do metal."
+        },
+        {
+          "id": "p110",
+          "n": "Adaga",
+          "e": 1,
+          "x": "arma corpo a corpo, dano RA+1, perfuração. Pequena: +d6 para esconder",
+          "d": "Lâmina curta em bainha de couro escuro, costurada à mão. Fica na cintura, meio escondida pelo manto."
+        },
+        {
+          "id": "p111",
+          "n": "Cota de malha",
+          "e": 0,
+          "x": "2 de armadura, Furtividade desce 1 passo",
+          "d": "Milhares de anéis de ferro. Segura corte muito bem, e tilinta a cada passo."
+        }
+      ],
+      "cap": 8,
+      "pa": 2,
+      "nat": "q",
+      "nlv": [3, 3],
+      "era": 0,
+      "riq": 2,
+      "t": "a",
+      "perf": "Executor",
+      "ocup": "Aristocrata",
+      "nota": "A Vigília, oneshot, nível 3."
+    },
+    {
+      "modo": "vigilia",
+      "nome": "Rhiona Mac Tuirenn",
+      "nv": 3,
+      "at": {
+        "f": 10,
+        "m": 6,
+        "e": 6
+      },
+      "per": {
+        "acro": 4,
+        "apt": 4,
+        "atle": 8,
+        "crime": 4,
+        "disc": 6,
+        "enga": 4,
+        "furt": 4,
+        "inti": 4,
+        "intu": 4,
+        "luta": 10,
+        "maq": 4,
+        "med": 4,
+        "ocul": 4,
+        "perc": 6,
+        "pers": 6,
+        "pesq": 4,
+        "pont": 4,
+        "sobr": 4,
+        "tec": 4,
+        "vig": 8,
+        "anim": 4,
+        "ofic": 4,
+        "brux": 4
+      },
+      "px": [
+        {
+          "id": "p112",
+          "n": "Ofício (Metalurgia)",
+          "a": "m",
+          "d": 8
+        }
+      ],
+      "oc": ["ofic"],
+      "pv": 22,
+      "pvM": 22,
+      "pd": 12,
+      "pdM": 12,
+      "impM": 5,
+      "hab": [
+        {
+          "id": "p113",
+          "n": "Análise",
+          "x": "Gaste *uma ação* para ganhar *2 marcadores*, até o máximo de *4*. Depois de rolar, cada marcador gasto muda *um dado em 1*, para mais ou para menos, e pode virar *crítico*. No fim da cena, eles somem.",
+          "t": "Ação",
+          "uso": {
+            "mud": true
+          },
+          "bar": {
+            "v": 0,
+            "m": 4
+          }
+        },
+        {
+          "id": "p114",
+          "n": "Leitura de Combate",
+          "x": "Quando gasta *uma ação para se defender*, você ganha *1 marcador* de Análise.",
+          "t": "Passiva"
+        },
+        {
+          "id": "p115",
+          "n": "Segredo do Aço",
+          "x": "Você sabe usar *armas e armaduras de guerra*. A armadura que veste dá *+1 ponto de armadura*.",
+          "t": "Passiva"
+        }
+      ],
+      "resumo": "Se é de ferro em Ballynyr, passou pela mão dela.",
+      "hist": "Filha do ferreiro. Quando o pai adoeceu, ela *assumiu a forja*, e o trabalho ficou melhor.\nTira ferro do minério do brejo e faz de tudo, da panela à ponta de lança. Metade dos homens da região já pediu a mão dela. Nenhum levou.\nFoi ela quem ajudou o *irmão Cavan* a ser aceito na aldeia.",
+      "rel": [
+        {
+          "id": "p116",
+          "n": "Cavan",
+          "g": 2,
+          "x": "Passam horas falando de contas, e ela gosta.",
+          "us": false
+        },
+        {
+          "id": "p117",
+          "n": "Cormac",
+          "g": 1,
+          "x": "De qual forja saiu aquela espada?",
+          "us": false
+        },
+        {
+          "id": "p118",
+          "n": "Malik",
+          "g": 1,
+          "x": "Histórias boas, do lado do fogo.",
+          "us": false
+        },
+        {
+          "id": "p119",
+          "n": "Muirenn",
+          "g": 0,
+          "x": "Já cuidou de gente doente dali.",
+          "us": false
+        },
+        {
+          "id": "p120",
+          "n": "Rowan",
+          "g": 1,
+          "x": "Traz o minério do brejo.",
+          "us": false
+        },
+        {
+          "id": "p121",
+          "n": "Sira",
+          "g": 0,
+          "x": "Espera a hora certa de perguntar.",
+          "us": false
+        },
+        {
+          "id": "p122",
+          "n": "Sorcha",
+          "g": 1,
+          "x": "Dorme melhor sabendo quem vigia a estrada.",
+          "us": false
+        }
+      ],
+      "it": [
+        {
+          "id": "p123",
+          "n": "Martelo de forja",
+          "e": 2,
+          "x": "arma corpo a corpo, dano RA+3",
+          "d": "Pesado, de cabo curto. Já deu forma a quase todo ferro de Ballynyr."
+        },
+        {
+          "id": "p124",
+          "n": "Tenaz",
+          "e": 1,
+          "x": "",
+          "d": "Cabos longos, para segurar ferro em brasa. Também arranca prego e segura o que não se deve tocar."
+        }
+      ],
+      "cap": 10,
+      "pa": 0,
+      "nat": "q",
+      "nlv": [3, 3],
+      "era": 0,
+      "riq": 2,
+      "t": "a",
+      "perf": "Analista",
+      "ocup": "Ferreira",
+      "nota": "A Vigília, oneshot, nível 3."
+    }
+  ]
+}

@@ -13,9 +13,10 @@ import dualidade from '../community/dualidade.json';
 import masmorras from '../community/masmorras-5e.json';
 import pathfinder from '../community/pathfinder-2e.json';
 import sacramento from '../community/sacramento.json';
+import segundaOrdem from '../community/segunda-ordem.json';
 import { BUILTIN_TEMPLATES, RETIRED_TEMPLATES } from './index';
 
-const COMMUNITY = [dualidade, masmorras, pathfinder, sacramento] as SystemTemplate[];
+const COMMUNITY = [dualidade, masmorras, pathfinder, sacramento, segundaOrdem] as SystemTemplate[];
 
 describe.each(COMMUNITY.map((template) => [template.id, template] as const))(
   'sistema da comunidade %s',
@@ -269,5 +270,50 @@ describe('D&D 5e, ficha do Estúdio (SRD)', () => {
       expect(creature.hp).toBeGreaterThan(0);
       expect(creature.initiative).toMatch(/^[+−-]\d+$/);
     }
+  });
+});
+
+describe('Segunda Ordem (fã)', () => {
+  const template = segundaOrdem as SystemTemplate;
+  const pages = template.codex ?? [];
+
+  it('segue a licença: aviso no começo, IA declarada e nome sem a marca', () => {
+    expect(template.name).not.toMatch(/ordem paranormal/i);
+    expect(template.author).toBe('Oliver');
+    expect(template.description).toMatch(
+      /^Este é um conteúdo não oficial, publicado sob a Licença da Comunidade de Ordem Paranormal\. Contém material gerado por inteligência artificial\./,
+    );
+  });
+
+  it('cada perícia rola o dado do atributo com o dela', () => {
+    const rolls = template.fields.flatMap((field) =>
+      field.type === 'computed' && field.rollDiceFrom ? [field.rollDiceFrom] : [],
+    );
+    expect(rolls).toHaveLength(23);
+    expect(rolls).toContainEqual(['fisico', 'luta_dado']);
+  });
+
+  it('o crítico soma os dois maiores dados', () => {
+    const combat = pages.find((page) => page.title === 'Combate');
+    expect(combat?.body).toContain('dois maiores dados');
+  });
+
+  it('traz os 156 rituais, separados por elemento', () => {
+    const rituals = pages.filter((page) => page.category?.startsWith('Rituais'));
+    expect(rituals).toHaveLength(12);
+    const count = rituals.reduce((sum, page) => sum + page.body.split('\n### ').length - 1, 0);
+    expect(count).toBe(156);
+  });
+
+  it('não deixa marcas da ficha original nos textos', () => {
+    expect(JSON.stringify(template)).not.toMatch(/\{(i|p|pd)\}|\[\d+\]|undefined/);
+  });
+
+  it('o ataque do Hemóforo tira o dano do próprio teste', () => {
+    const [creature] = template.bestiary ?? [];
+    expect(creature).toMatchObject({ id: 'hemoforo', hp: 20 });
+    expect(creature?.attacks[0]).toMatchObject({ roll: '1d6+1d8' });
+    expect(creature?.attacks[0]?.notes).toContain('RA+2');
+    expect(creature?.attacks[0]?.damage).toBeUndefined();
   });
 });

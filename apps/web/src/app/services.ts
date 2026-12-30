@@ -198,7 +198,7 @@ export function createServices(
   const discord = new DiscordService(discordNotices, campaignRepository, sendWebhook, clock);
   const chat = new DexieChatRepository(db);
   const tracks = new DexieTrackRepository(db);
-  const files = new FileService(sheetRepository, templateRepository, catalog, clock, ids);
+  const files = new FileService(sheetRepository, templateRepository, catalog, clock, ids, device);
   const session = new LiveSessionManager(
     campaignRepository,
     sheetRepository,

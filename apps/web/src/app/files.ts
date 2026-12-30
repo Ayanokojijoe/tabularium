@@ -1,20 +1,31 @@
 import {
   checkCompatibility,
+  createSheet,
   FORMAT_VERSION,
+  MAX_IMPORT_BYTES,
   parseExport,
   serializeExport,
   type CharacterSheet,
+  type DeviceRepository,
   type Issue,
   type SheetRepository,
   type SystemTemplate,
   type TemplateRepository,
 } from '@tabula/domain';
+import { SEGUNDA_ORDEM_TEMPLATE_ID } from '@/components/sheet/segunda-ordem/template-id';
 import type { TemplateCatalog } from './catalog';
 import { copyName, type Clock, type IdGenerator } from './sheets';
 
 export type ImportResult =
   | { ok: true; kind: 'template'; template: SystemTemplate }
-  | { ok: true; kind: 'sheet'; sheet: CharacterSheet; installedTemplate: boolean }
+  | {
+      ok: true;
+      kind: 'sheet';
+      sheet: CharacterSheet;
+      installedTemplate: boolean;
+      /** Quantas fichas vieram no arquivo, se foi mais de uma. */
+      total?: number;
+    }
   | { ok: false; issues: Issue[] };
 
 const failure = (code: string, message: string): ImportResult => ({
@@ -56,6 +67,7 @@ export class FileService {
     private readonly catalog: TemplateCatalog,
     private readonly clock: Clock,
     private readonly ids: IdGenerator,
+    private readonly device: DeviceRepository,
   ) {}
 
   /** Ficha exportada com o template embutido: o arquivo abre em qualquer instalação. */
@@ -104,7 +116,58 @@ export class FileService {
     return { ok: true, kind: 'template', template };
   }
 
+  /**
+   * O arquivo da ficha avulsa "Segunda Ordem": cada personagem vira uma ficha do sistema de fãs,
+   * que já precisa estar instalado. `null` se o arquivo for outra coisa.
+   */
+  private async importSegundaOrdem(text: string): Promise<ImportResult | null> {
+    if (text.length > MAX_IMPORT_BYTES || !text.includes('segunda-ordem')) return null;
+    const { readSegundaOrdem } = await import('@/components/sheet/segunda-ordem/convert');
+    const file = readSegundaOrdem(text);
+    if (!file) return null;
+    if (file.characters.length === 0) {
+      return failure('sem-personagens', 'Este arquivo não traz nenhum personagem.');
+    }
+    const template = await this.catalog.get(SEGUNDA_ORDEM_TEMPLATE_ID);
+    if (!template) {
+      return failure(
+        'template-ausente',
+        'Instale antes o sistema "Segunda Ordem (fã)", pela Comunidade.',
+      );
+    }
+    const compiled = this.catalog.compile(template);
+    const ownerId = await this.device.getDeviceId();
+    const created: CharacterSheet[] = [];
+    for (const { name, values, portrait } of file.characters) {
+      const blank = createSheet(compiled, {
+        id: this.ids.newId(),
+        name,
+        ownerId,
+        now: this.clock.now(),
+      });
+      const sheet: CharacterSheet = {
+        ...blank,
+        ...(portrait && { portrait }),
+        values: { ...blank.values, ...values },
+      };
+      await this.sheets.save(sheet);
+      created.push(sheet);
+    }
+    const [sheet] = created;
+    if (!sheet) return null;
+    return {
+      ok: true,
+      kind: 'sheet',
+      sheet,
+      installedTemplate: false,
+      ...(created.length > 1 && { total: created.length }),
+    };
+  }
+
   async import(text: string): Promise<ImportResult> {
+    const converted = await this.importSegundaOrdem(text);
+    if (converted) return converted;
+
     const parsed = parseExport(text);
     if (!parsed.ok) return { ok: false, issues: parsed.error };
     const envelope = parsed.value;

@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import type { SystemTemplate } from '@tabula/domain';
 import { TabulaDatabase } from '@tabula/storage';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import segundaOrdem from '../../../../packages/templates/community/segunda-ordem.json';
 import { slugify } from './files';
 import { createServices, type Services } from './services';
 import { copyName } from './sheets';
@@ -201,5 +202,32 @@ describe('utilitários', () => {
   it('copyName respeita o limite de 100 caracteres', () => {
     expect(copyName('a'.repeat(100))).toHaveLength(100);
     expect(copyName('a'.repeat(100)).endsWith(' (cópia)')).toBe(true);
+  });
+});
+
+describe('arquivo da ficha avulsa "Segunda Ordem"', () => {
+  const file = JSON.stringify({
+    app: 'segunda-ordem',
+    v: 1,
+    fichas: [
+      { t: 'a', nome: 'Ana', at: { f: 8 }, pv: 5, pvM: 12 },
+      { t: 'a', nome: 'Beto' },
+      { t: 'c', nome: 'Bicho' },
+    ],
+  });
+
+  it('pede o sistema antes', async () => {
+    const result = await services.files.import(file);
+    expect(result).toMatchObject({ ok: false, issues: [{ code: 'template-ausente' }] });
+  });
+
+  it('cria uma ficha por personagem, com os valores', async () => {
+    await services.files.installTemplate(segundaOrdem as SystemTemplate);
+    const result = await services.files.import(file);
+    expect(result).toMatchObject({ ok: true, kind: 'sheet', total: 2 });
+    const sheets = await services.sheetRepository.list();
+    expect(sheets.map((sheet) => sheet.name).sort()).toEqual(['Ana', 'Beto']);
+    const ana = sheets.find((sheet) => sheet.name === 'Ana');
+    expect(ana?.values).toMatchObject({ fisico: 'd8', pv: { current: 5, max: 12 } });
   });
 });

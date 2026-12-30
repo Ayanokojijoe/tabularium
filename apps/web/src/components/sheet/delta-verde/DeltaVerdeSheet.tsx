@@ -10,6 +10,7 @@ import {
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { useServices } from '@/app/services-context';
+import { SheetDock } from '@/components/live/SheetDock';
 import { Opening } from '../Opening';
 import { pictureOf } from '../picture';
 import { changesFrom } from '../saved-sheet';
@@ -103,20 +104,23 @@ function Sheet({
   );
 
   return (
-    <FolhaDaDelta
-      ponte={{
-        nome: sheetName,
-        ficha: read?.ficha ?? null,
-        daFicha: read?.mesa ?? NADA_CRIADO,
-        criado: made,
-        aoCriar: saveMade,
-        aoMudar: save,
-        aoRolar: roll,
-        voltar: back,
-        ferramentas: tools,
-        menu,
-        notas: notes,
-      }}
-    />
+    <>
+      <FolhaDaDelta
+        ponte={{
+          nome: sheetName,
+          ficha: read?.ficha ?? null,
+          daFicha: read?.mesa ?? NADA_CRIADO,
+          criado: made,
+          aoCriar: saveMade,
+          aoMudar: save,
+          aoRolar: roll,
+          voltar: back,
+          ferramentas: tools,
+          menu,
+          notas: notes,
+        }}
+      />
+      <SheetDock sheetId={sheetId} />
+    </>
   );
 }

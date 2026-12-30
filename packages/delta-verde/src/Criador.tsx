@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
-import { Lacos, Motivacoes } from './Mente';
-import { EscolhaDeOcupacao, ResumoDaOcupacao } from './Ocupacoes';
-import { Pericias } from './Pericias';
+import { Lacos, Motivacoes } from './TelaDaMente';
+import { EscolhaDeOcupacao, ResumoDaOcupacao } from './TelaDeOcupacoes';
+import { Pericias } from './TelaDePericias';
 import { dado, umDe } from './dados';
 import { CARACTERISTICAS } from './pericias';
 import {

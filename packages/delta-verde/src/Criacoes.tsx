@@ -1,8 +1,8 @@
 import type { Criado } from './tipos';
 import { confirma } from './Confirmacao';
-import { CriadorDeEpoca } from './Epocas';
-import { CriadorDeOcupacao } from './Ocupacoes';
-import { CriadorDePericia } from './Pericias';
+import { CriadorDeEpoca } from './TelaDeEpocas';
+import { CriadorDeOcupacao } from './TelaDeOcupacoes';
+import { CriadorDePericia } from './TelaDePericias';
 import { BotaoIcone, useFicha } from './ui';
 
 interface DaLinha {

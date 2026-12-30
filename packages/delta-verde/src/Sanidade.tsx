@@ -564,7 +564,8 @@ function ResultadoDaSanidade({
               <>
                 {s.col ? (
                   <p role="status" className="mt-1">
-                    <b>{s.col.n}.</b> {s.col.x} Dura {s.col.q} {s.col.u}, ou até o mestre dizer.
+                    <b>{s.col.n}.</b> {s.col.x} Dura {s.col.q}{' '}
+                    {s.col.q === 1 ? s.col.u.replace(/s$/, '') : s.col.u}, ou até o mestre dizer.
                   </p>
                 ) : (
                   <div className="grid gap-1.5 mt-1">

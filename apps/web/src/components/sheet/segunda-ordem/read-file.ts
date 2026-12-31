@@ -1,21 +1,15 @@
-import type { DeviceRepository, SheetValues } from '@tabula/domain';
-import { splitSheet, SHEET_MAX } from './character';
+import type { DeviceRepository } from '@tabula/domain';
+import type { ReadCharacter, ReadFile } from '../loose-file';
+import { splitSheet, SHEET_MAX } from '../saved-sheet';
 import { convertCharacter, readSegundaOrdem } from './convert';
 import { flushKit, openKit } from './kit';
-import { pictureOf } from './picture';
-
-export interface ReadCharacter {
-  name: string;
-  values: SheetValues;
-  /** O retrato do arquivo, ainda no tamanho original. */
-  image: Blob | null;
-}
+import { pictureOf } from '../picture';
 
 /** Os personagens do arquivo da ficha avulsa, com a folha inteira. `null` se for outra coisa. */
 export async function readCharacters(
   device: DeviceRepository,
   text: string,
-): Promise<{ characters: ReadCharacter[]; creatures: number } | null> {
+): Promise<ReadFile | null> {
   const file = readSegundaOrdem(text);
   if (!file) return null;
   const kit = await openKit(device, 'arquivo');

@@ -75,6 +75,8 @@ import { DndSheet } from '@/components/sheet/dnd/lazy';
 import { DND_TEMPLATE_ID } from '@/components/sheet/dnd/template-id';
 import { PathfinderSheet } from '@/components/sheet/pathfinder/lazy';
 import { PATHFINDER_TEMPLATE_ID } from '@/components/sheet/pathfinder/rules';
+import { ChamadoDeCthulhuSheet } from '@/components/sheet/chamado-de-cthulhu/lazy';
+import { CTHULHU_TEMPLATE_ID } from '@/components/sheet/chamado-de-cthulhu/template-id';
 import { SacramentoSheet } from '@/components/sheet/sacramento/lazy';
 import { SACRAMENTO_TEMPLATE_ID } from '@/components/sheet/sacramento/template-id';
 import { SegundaOrdemSheet } from '@/components/sheet/segunda-ordem/lazy';
@@ -310,8 +312,16 @@ function SheetEditor({
   const isDnd = template.id === DND_TEMPLATE_ID;
   const isSacramento = template.id === SACRAMENTO_TEMPLATE_ID;
   const isSegundaOrdem = template.id === SEGUNDA_ORDEM_TEMPLATE_ID;
+  const isCthulhu = template.id === CTHULHU_TEMPLATE_ID;
   const ownSheet =
-    isMysterium || isOnePiece || isVacuo || isPathfinder || isDnd || isSacramento || isSegundaOrdem;
+    isMysterium ||
+    isOnePiece ||
+    isVacuo ||
+    isPathfinder ||
+    isDnd ||
+    isSacramento ||
+    isSegundaOrdem ||
+    isCthulhu;
 
   // Com outra moldura, voltar, descansar e o menu ficam nela.
   const back = Frame ? null : (
@@ -329,7 +339,7 @@ function SheetEditor({
     <>
       <DiceButton className="max-md:hidden" />
       {/* Sem aba própria no sistema, os bônus ficam neste botão. As de D&D e de Sacramento têm os ajustes delas. */}
-      {!template.bonusTab && !Frame && !isDnd && !isSacramento && !isSegundaOrdem && (
+      {!template.bonusTab && !Frame && !isDnd && !isSacramento && !isSegundaOrdem && !isCthulhu && (
         <BonusesButton editor={bonusEditor} />
       )}
     </>
@@ -534,6 +544,30 @@ function SheetEditor({
               />
             ) : isSegundaOrdem ? (
               <SegundaOrdemSheet
+                campaignId={playerCampaign?.id}
+                back={back}
+                tools={tools}
+                menu={menu}
+                sheetId={id}
+                sheetName={sheet.name}
+                onRename={rename}
+                portrait={sheet.portrait}
+                compiled={compiled}
+                values={values}
+                derived={derived}
+                onChange={onChange}
+                newItemId={() => crypto.randomUUID()}
+                notes={
+                  <SheetNotes
+                    sheetId={id}
+                    notes={sheet.notes ?? []}
+                    codex={codex}
+                    campaignId={playerCampaign?.id}
+                  />
+                }
+              />
+            ) : isCthulhu ? (
+              <ChamadoDeCthulhuSheet
                 campaignId={playerCampaign?.id}
                 back={back}
                 tools={tools}

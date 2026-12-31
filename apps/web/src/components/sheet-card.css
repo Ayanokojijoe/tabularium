@@ -241,6 +241,33 @@ a:hover .cartao-figura :is(.op-cena, .m-cena) * {
   background: var(--so-cor);
 }
 
+/* Chamado de Cthulhu: a cor, a letra e o fundo da época ou do tema do personagem */
+.cartao-cthulhu {
+  background: hsl(var(--ct-h) var(--ct-s) 7%);
+}
+.cartao-cthulhu .cartao-figura {
+  background: radial-gradient(
+    110% 85% at 50% 0,
+    hsl(var(--ct-h) var(--ct-s) 20%),
+    hsl(var(--ct-h) var(--ct-s) 7%) 85%
+  );
+}
+.cartao-cthulhu .cartao-cena {
+  position: absolute;
+  inset: 0;
+}
+.cartao-ficha.cartao-cthulhu h3 {
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--ct-cor);
+  font-family: var(--ct-letra), var(--font-heading);
+  font-weight: 400;
+}
+.cartao-cthulhu .cartao-inicial {
+  background: var(--ct-cor);
+  font-family: var(--ct-letra), var(--font-heading);
+}
+
 /* No celular, mais baixo: cabem mais fichas na tela. */
 @media (max-width: 40rem) {
   .cartao-figura {

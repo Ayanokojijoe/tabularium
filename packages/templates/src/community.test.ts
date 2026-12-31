@@ -9,6 +9,7 @@ import {
   type SystemTemplate,
 } from '@tabula/domain';
 import { describe, expect, it } from 'vitest';
+import cthulhu from '../community/chamado-de-cthulhu.json';
 import dualidade from '../community/dualidade.json';
 import masmorras from '../community/masmorras-5e.json';
 import pathfinder from '../community/pathfinder-2e.json';
@@ -16,7 +17,14 @@ import sacramento from '../community/sacramento.json';
 import segundaOrdem from '../community/segunda-ordem.json';
 import { BUILTIN_TEMPLATES, RETIRED_TEMPLATES } from './index';
 
-const COMMUNITY = [dualidade, masmorras, pathfinder, sacramento, segundaOrdem] as SystemTemplate[];
+const COMMUNITY = [
+  cthulhu,
+  dualidade,
+  masmorras,
+  pathfinder,
+  sacramento,
+  segundaOrdem,
+] as SystemTemplate[];
 
 describe.each(COMMUNITY.map((template) => [template.id, template] as const))(
   'sistema da comunidade %s',
@@ -315,5 +323,32 @@ describe('Segunda Ordem (fã)', () => {
     expect(creature?.attacks[0]).toMatchObject({ roll: '1d6+1d8' });
     expect(creature?.attacks[0]?.notes).toContain('RA+2');
     expect(creature?.attacks[0]?.damage).toBeUndefined();
+  });
+});
+
+describe('Chamado de Cthulhu (fã)', () => {
+  const template = cthulhu as SystemTemplate;
+
+  it('traz o aviso da Política de Material de Fãs da Chaosium e o crédito dos ícones', () => {
+    expect(template.description).toContain('Política de Material de Fãs da Chaosium');
+    expect(template.description).toContain('proibido cobrar');
+    expect(template.description).toContain('CC BY 3.0');
+  });
+
+  it('testes em 1d100, com menos sendo melhor, e o bestiário só do Guardião', () => {
+    expect(template).toMatchObject({ checkDice: '1d100', lowerIsBetter: true });
+    expect(template.bestiaryForPlayers ?? false).toBe(false);
+    const creatures = template.bestiary ?? [];
+    expect(new Set(creatures.map(({ id }) => id)).size).toBe(creatures.length);
+    for (const { stats, attacks } of creatures) {
+      expect(stats.map(({ label }) => label)).toEqual(
+        expect.arrayContaining(template.creatureStats ?? []),
+      );
+      expect(attacks.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('tem outro id que o sistema de Chamado que já está na comunidade', () => {
+    expect(template.id).not.toBe('chamado-cthulhu-7e-fan');
   });
 });

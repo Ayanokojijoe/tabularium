@@ -25,6 +25,8 @@ import { DndSheet } from '@/components/sheet/dnd/lazy';
 import { DND_TEMPLATE_ID } from '@/components/sheet/dnd/template-id';
 import { PathfinderSheet } from '@/components/sheet/pathfinder/lazy';
 import { PATHFINDER_TEMPLATE_ID } from '@/components/sheet/pathfinder/rules';
+import { ChamadoDeCthulhuSheet } from '@/components/sheet/chamado-de-cthulhu/lazy';
+import { CTHULHU_TEMPLATE_ID } from '@/components/sheet/chamado-de-cthulhu/template-id';
 import { SacramentoSheet } from '@/components/sheet/sacramento/lazy';
 import { SACRAMENTO_TEMPLATE_ID } from '@/components/sheet/sacramento/template-id';
 import { SegundaOrdemSheet } from '@/components/sheet/segunda-ordem/lazy';
@@ -215,6 +217,7 @@ function PlayerSheet({
   const isDnd = compiled.template.id === DND_TEMPLATE_ID;
   const isSacramento = compiled.template.id === SACRAMENTO_TEMPLATE_ID;
   const isSegundaOrdem = compiled.template.id === SEGUNDA_ORDEM_TEMPLATE_ID;
+  const isCthulhu = compiled.template.id === CTHULHU_TEMPLATE_ID;
   if (
     isMysterium ||
     isOnePiece ||
@@ -222,7 +225,8 @@ function PlayerSheet({
     isPathfinder ||
     isDnd ||
     isSacramento ||
-    isSegundaOrdem
+    isSegundaOrdem ||
+    isCthulhu
   ) {
     const backLink = (
       <Button variant="ghost" size="icon" asChild>
@@ -234,9 +238,11 @@ function PlayerSheet({
     const tools = (
       <>
         <DiceButton className="max-md:hidden" />
-        {!compiled.template.bonusTab && !isDnd && !isSacramento && !isSegundaOrdem && (
-          <BonusesButton editor={bonusEditor} />
-        )}
+        {!compiled.template.bonusTab &&
+          !isDnd &&
+          !isSacramento &&
+          !isSegundaOrdem &&
+          !isCthulhu && <BonusesButton editor={bonusEditor} />}
       </>
     );
     const rest = (
@@ -282,6 +288,8 @@ function PlayerSheet({
                 <DndSheet {...common} notes={notes} />
               ) : isSegundaOrdem ? (
                 <SegundaOrdemSheet {...common} campaignId={campaignId} notes={notes} />
+              ) : isCthulhu ? (
+                <ChamadoDeCthulhuSheet {...common} campaignId={campaignId} notes={notes} />
               ) : isSacramento ? (
                 <SacramentoSheet {...common} campaignId={campaignId} notes={notes} />
               ) : isVacuo ? (

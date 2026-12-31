@@ -29,7 +29,8 @@ import { Helmet, Scanner } from '@/components/sheet/vacuo/parts';
 import { VACUO_TEMPLATE_ID } from '@/components/sheet/vacuo/rules';
 import { lookOf as sacramentoLook } from '@/components/sheet/sacramento/look';
 import { SACRAMENTO_TEMPLATE_ID } from '@/components/sheet/sacramento/template-id';
-import { useCover } from '@/components/sheet/segunda-ordem/use-cover';
+import { useCthulhuCover } from '@/components/sheet/chamado-de-cthulhu/use-cover';
+import { useSegundaOrdemCover } from '@/components/sheet/segunda-ordem/use-cover';
 import { ResourceSummary } from '@/components/live/PlayerCard';
 import { useLiveSession } from '@/components/live/use-live-session';
 import {
@@ -109,7 +110,11 @@ export function useSheetAtTable(): string | undefined {
 }
 
 /** A aparência do cartão é a da ficha que ele abre, com o tema escolhido nela. */
-function cardLook(sheet: PosterSheet, cover: ReturnType<typeof useCover>) {
+function cardLook(
+  sheet: PosterSheet,
+  cover: ReturnType<typeof useSegundaOrdemCover>,
+  cthulhu: ReturnType<typeof useCthulhuCover>,
+) {
   const { src } = sheet.portrait ?? {};
   const image = src && <img src={src} alt="" loading="lazy" />;
   if (sheet.templateRef.id === ONE_PIECE_TEMPLATE_ID) {
@@ -226,6 +231,26 @@ function cardLook(sheet: PosterSheet, cover: ReturnType<typeof useCover>) {
       ),
     };
   }
+  if (cthulhu) {
+    return {
+      className: 'dark cartao-cthulhu',
+      style: {
+        '--ct-cor': cthulhu.cor,
+        '--ct-letra': cthulhu.letra,
+        '--ct-h': cthulhu.matiz,
+        '--ct-s': cthulhu.forca,
+      } as CSSProperties,
+      figure: (
+        <>
+          <span
+            className="cartao-cena"
+            style={{ background: cthulhu.fundo, opacity: cthulhu.opacidade }}
+          />
+          {portrait}
+        </>
+      ),
+    };
+  }
   return { figure: portrait };
 }
 
@@ -249,7 +274,7 @@ export function SheetPoster({
   href?: string | undefined;
   children: ReactNode;
 }) {
-  const look = cardLook(sheet, useCover(sheet));
+  const look = cardLook(sheet, useSegundaOrdemCover(sheet), useCthulhuCover(sheet));
   return (
     <article
       {...systemTheme(template)}

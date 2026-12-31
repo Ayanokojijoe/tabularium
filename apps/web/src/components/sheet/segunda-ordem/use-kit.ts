@@ -1,6 +1,6 @@
-import type { Rolagem } from '@tabula/segunda-ordem';
 import { useEffect, useState } from 'react';
 import { useServices } from '@/app/services-context';
+import { useTableRoll } from '../use-table-roll';
 import { flushKit, openKit, type Kit } from './kit';
 
 /** Abre a ficha para este dono. `null` enquanto carrega. */
@@ -25,29 +25,12 @@ export function useKit(owner: string): Kit | null {
   return opened?.owner === owner ? opened.kit : null;
 }
 
-/** Leva as rolagens da folha para o registro da mesa. As do Mestre vão em segredo. */
-export function useTableRolls(
-  kit: Kit | null,
-  {
-    prefix = '',
-    campaignId,
-    secret = false,
-  }: { prefix?: string; campaignId?: string; secret?: boolean },
-) {
-  const { session } = useServices();
+/** Liga as rolagens da folha ao registro da mesa. */
+export function useTableRolls(kit: Kit | null, options: Parameters<typeof useTableRoll>[0]) {
+  const roll = useTableRoll(options);
   useEffect(() => {
     if (!kit) return;
-    kit.ligaMesa(({ titulo, dados, soma }: Rolagem) => {
-      const dice = dados.map(({ faces }) => `1d${faces}`).join('+');
-      const rest = soma ? `${soma > 0 ? '+' : '-'}${Math.abs(soma)}` : '';
-      void session.roll({
-        label: prefix + titulo,
-        expression: dice + rest || '0',
-        rolled: dados.map(({ valor }) => valor),
-        ...(campaignId !== undefined && { campaignId }),
-        secret,
-      });
-    });
+    kit.ligaMesa(roll);
     return () => kit.ligaMesa(null);
-  }, [kit, session, prefix, campaignId, secret]);
+  }, [kit, roll]);
 }

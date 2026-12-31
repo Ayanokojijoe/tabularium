@@ -1,6 +1,7 @@
 import type { SheetValues } from '@tabula/domain';
 import type { Ficha } from '@tabula/segunda-ordem';
-import { savedSheet, vitalsOf } from './character';
+import { savedSheet } from '../saved-sheet';
+import { vitalsOf } from './character';
 import type { Kit } from './kit';
 
 /**

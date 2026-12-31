@@ -4,13 +4,14 @@ Arquivos em preparo para o catálogo (a pasta `catalogo/`, na raiz). Eles **não
 no app, porque a licença do sistema não cobre claramente apps de ficha. No repositório da
 comunidade, cada pessoa decide instalar.
 
-| Arquivo              | Sistema                               | Licença                                       |
-| -------------------- | ------------------------------------- | --------------------------------------------- |
-| `dualidade.json`     | Compatível com Daggerheart™ (SRD 1.0) | Darrington Press Community Gaming License     |
-| `pathfinder-2e.json` | Pathfinder 2e (fã), antes Lendas d20  | Política de uso da Paizo e ORC                |
-| `masmorras-5e.json`  | D&D 5e, regras de 2014 (SRD 5.1)      | CC BY 4.0                                     |
-| `sacramento.json`    | Sacramento RPG (fã)                   | Conteúdo de fãs, não oficial                  |
-| `segunda-ordem.json` | Segunda Ordem (fã)                    | Licença da Comunidade de Ordem Paranormal 1.0 |
+| Arquivo                   | Sistema                               | Licença                                       |
+| ------------------------- | ------------------------------------- | --------------------------------------------- |
+| `dualidade.json`          | Compatível com Daggerheart™ (SRD 1.0) | Darrington Press Community Gaming License     |
+| `pathfinder-2e.json`      | Pathfinder 2e (fã), antes Lendas d20  | Política de uso da Paizo e ORC                |
+| `masmorras-5e.json`       | D&D 5e, regras de 2014 (SRD 5.1)      | CC BY 4.0                                     |
+| `sacramento.json`         | Sacramento RPG (fã)                   | Conteúdo de fãs, não oficial                  |
+| `chamado-de-cthulhu.json` | Chamado de Cthulhu (fã)               | Política de Material de Fãs da Chaosium       |
+| `segunda-ordem.json`      | Segunda Ordem (fã)                    | Licença da Comunidade de Ordem Paranormal 1.0 |
 
 Regras da DPCGL seguidas: o nome "Daggerheart" não aparece no título, só como
 "compatível com" na descrição, que traz a atribuição exigida. Antes de publicar, confira a
@@ -41,6 +42,12 @@ oficial no começo da descrição, aviso de material feito com IA, a marca fora 
 livros. Não traz imagem nenhuma. É outro sistema, separado do `ordem-paranormal-2-mysterium`. O
 `segunda-ordem-personagens.json` não é um sistema: são os 18 personagens dos playtests, com os textos
 reescritos, no formato da ficha avulsa. Com o sistema instalado, entram em **Fichas › Importar**.
+
+O `chamado-de-cthulhu.json` é uma ficha de fãs, grátis, para a 7ª edição. Segue a [Política de Material de
+Fãs da Chaosium](https://www.chaosium.com/fan-use-and-licensing-q-a/): aviso na descrição, nenhuma cobrança
+e nenhum trecho dos livros, só resumos com palavras próprias. Os ícones são de game-icons.net (CC BY 3.0); os
+desenhos das barras e das características foram feitos com IA por quem criou a ficha. É outro sistema, com
+outro `id`, separado do `chamado-cthulhu-7e-fan`, que usa a ficha comum do app.
 
 Os testes em `src/community.test.ts` passam cada arquivo pelas mesmas regras da publicação
 (`prepareSubmission`).

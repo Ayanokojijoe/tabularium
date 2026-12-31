@@ -29,6 +29,7 @@ import { Helmet, Scanner } from '@/components/sheet/vacuo/parts';
 import { VACUO_TEMPLATE_ID } from '@/components/sheet/vacuo/rules';
 import { lookOf as sacramentoLook } from '@/components/sheet/sacramento/look';
 import { SACRAMENTO_TEMPLATE_ID } from '@/components/sheet/sacramento/template-id';
+import { useCover } from '@/components/sheet/segunda-ordem/use-cover';
 import { ResourceSummary } from '@/components/live/PlayerCard';
 import { useLiveSession } from '@/components/live/use-live-session';
 import {
@@ -108,7 +109,7 @@ export function useSheetAtTable(): string | undefined {
 }
 
 /** A aparência do cartão é a da ficha que ele abre, com o tema escolhido nela. */
-function cardLook(sheet: PosterSheet) {
+function cardLook(sheet: PosterSheet, cover: ReturnType<typeof useCover>) {
   const { src } = sheet.portrait ?? {};
   const image = src && <img src={src} alt="" loading="lazy" />;
   if (sheet.templateRef.id === ONE_PIECE_TEMPLATE_ID) {
@@ -196,17 +197,36 @@ function cardLook(sheet: PosterSheet) {
       ),
     };
   }
-  return {
-    figure: (
-      <span data-retrato className="cartao-retrato">
-        {image || (
-          <span className="cartao-inicial selo-hex">
-            {(sheet.name.trim()[0] ?? '?').toLocaleUpperCase('pt-BR')}
-          </span>
-        )}
-      </span>
-    ),
-  };
+  const portrait = (
+    <span data-retrato className="cartao-retrato">
+      {image || (
+        <span className="cartao-inicial selo-hex">
+          {(sheet.name.trim()[0] ?? '?').toLocaleUpperCase('pt-BR')}
+        </span>
+      )}
+    </span>
+  );
+  if (cover) {
+    return {
+      className: 'dark cartao-segunda',
+      style: {
+        '--so-cor': cover.cor,
+        '--so-letra': `'${cover.letra}'`,
+        '--so-peso': cover.peso,
+      } as CSSProperties,
+      figure: (
+        <>
+          <span
+            className="cartao-cena"
+            data-tinge={cover.tinge || undefined}
+            style={{ backgroundImage: `url("${cover.fundo}")` }}
+          />
+          {portrait}
+        </>
+      ),
+    };
+  }
+  return { figure: portrait };
 }
 
 /** O personagem na cena do sistema, com o nome; embaixo, os recursos e o que vier em `children`. */
@@ -229,7 +249,7 @@ export function SheetPoster({
   href?: string | undefined;
   children: ReactNode;
 }) {
-  const look = cardLook(sheet);
+  const look = cardLook(sheet, useCover(sheet));
   return (
     <article
       {...systemTheme(template)}

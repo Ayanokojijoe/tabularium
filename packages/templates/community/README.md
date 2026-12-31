@@ -4,12 +4,13 @@ Arquivos em preparo para o catálogo (a pasta `catalogo/`, na raiz). Eles **não
 no app, porque a licença do sistema não cobre claramente apps de ficha. No repositório da
 comunidade, cada pessoa decide instalar.
 
-| Arquivo              | Sistema                               | Licença                                   |
-| -------------------- | ------------------------------------- | ----------------------------------------- |
-| `dualidade.json`     | Compatível com Daggerheart™ (SRD 1.0) | Darrington Press Community Gaming License |
-| `pathfinder-2e.json` | Pathfinder 2e (fã), antes Lendas d20  | Política de uso da Paizo e ORC            |
-| `masmorras-5e.json`  | D&D 5e, regras de 2014 (SRD 5.1)      | CC BY 4.0                                 |
-| `sacramento.json`    | Sacramento RPG (fã)                   | Conteúdo de fãs, não oficial              |
+| Arquivo              | Sistema                               | Licença                                       |
+| -------------------- | ------------------------------------- | --------------------------------------------- |
+| `dualidade.json`     | Compatível com Daggerheart™ (SRD 1.0) | Darrington Press Community Gaming License     |
+| `pathfinder-2e.json` | Pathfinder 2e (fã), antes Lendas d20  | Política de uso da Paizo e ORC                |
+| `masmorras-5e.json`  | D&D 5e, regras de 2014 (SRD 5.1)      | CC BY 4.0                                     |
+| `sacramento.json`    | Sacramento RPG (fã)                   | Conteúdo de fãs, não oficial                  |
+| `segunda-ordem.json` | Segunda Ordem (fã)                    | Licença da Comunidade de Ordem Paranormal 1.0 |
 
 Regras da DPCGL seguidas: o nome "Daggerheart" não aparece no título, só como
 "compatível com" na descrição, que traz a atribuição exigida. Antes de publicar, confira a
@@ -33,6 +34,13 @@ editora antes de divulgar. Os 15 NPCs, o gerador deles, a conta do perigo e os
 limites de estoque do bando são da casa. A ordem das
 cartas na iniciativa (do 2 ao Ás, e no empate Espadas, Copas, Ouros e Paus) é uma interpretação. As
 imagens da folha foram feitas com IA por quem criou a ficha; nenhuma veio do livro.
+
+O `segunda-ordem.json` é uma ficha de fãs, grátis, para o playtest da segunda edição de Ordem Paranormal.
+Segue a [Licença da Comunidade](https://ordemparanormal.com.br/licenca) (versão 1.0): aviso de conteúdo não
+oficial no começo da descrição, aviso de material feito com IA, a marca fora do nome e nenhum texto dos
+livros. Não traz imagem nenhuma. É outro sistema, separado do `ordem-paranormal-2-mysterium`. O
+`segunda-ordem-personagens.json` não é um sistema: são os 18 personagens dos playtests, com os textos
+reescritos, no formato da ficha avulsa. Com o sistema instalado, entram em **Fichas › Importar**.
 
 Os testes em `src/community.test.ts` passam cada arquivo pelas mesmas regras da publicação
 (`prepareSubmission`).

@@ -77,6 +77,8 @@ import { PathfinderSheet } from '@/components/sheet/pathfinder/lazy';
 import { PATHFINDER_TEMPLATE_ID } from '@/components/sheet/pathfinder/rules';
 import { SacramentoSheet } from '@/components/sheet/sacramento/lazy';
 import { SACRAMENTO_TEMPLATE_ID } from '@/components/sheet/sacramento/template-id';
+import { SegundaOrdemSheet } from '@/components/sheet/segunda-ordem/lazy';
+import { SEGUNDA_ORDEM_TEMPLATE_ID } from '@/components/sheet/segunda-ordem/template-id';
 import { VACUO_TEMPLATE_ID } from '@/components/sheet/vacuo/rules';
 import { VacuoSheet } from '@/components/sheet/vacuo/VacuoSheet';
 
@@ -307,7 +309,9 @@ function SheetEditor({
   const isPathfinder = template.id === PATHFINDER_TEMPLATE_ID;
   const isDnd = template.id === DND_TEMPLATE_ID;
   const isSacramento = template.id === SACRAMENTO_TEMPLATE_ID;
-  const ownSheet = isMysterium || isOnePiece || isVacuo || isPathfinder || isDnd || isSacramento;
+  const isSegundaOrdem = template.id === SEGUNDA_ORDEM_TEMPLATE_ID;
+  const ownSheet =
+    isMysterium || isOnePiece || isVacuo || isPathfinder || isDnd || isSacramento || isSegundaOrdem;
 
   // Com outra moldura, voltar, descansar e o menu ficam nela.
   const back = Frame ? null : (
@@ -325,7 +329,7 @@ function SheetEditor({
     <>
       <DiceButton className="max-md:hidden" />
       {/* Sem aba própria no sistema, os bônus ficam neste botão. As de D&D e de Sacramento têm os ajustes delas. */}
-      {!template.bonusTab && !Frame && !isDnd && !isSacramento && (
+      {!template.bonusTab && !Frame && !isDnd && !isSacramento && !isSegundaOrdem && (
         <BonusesButton editor={bonusEditor} />
       )}
     </>
@@ -507,6 +511,30 @@ function SheetEditor({
               />
             ) : isDnd ? (
               <DndSheet
+                back={back}
+                tools={tools}
+                menu={menu}
+                sheetId={id}
+                sheetName={sheet.name}
+                onRename={rename}
+                portrait={sheet.portrait}
+                compiled={compiled}
+                values={values}
+                derived={derived}
+                onChange={onChange}
+                newItemId={() => crypto.randomUUID()}
+                notes={
+                  <SheetNotes
+                    sheetId={id}
+                    notes={sheet.notes ?? []}
+                    codex={codex}
+                    campaignId={playerCampaign?.id}
+                  />
+                }
+              />
+            ) : isSegundaOrdem ? (
+              <SegundaOrdemSheet
+                campaignId={playerCampaign?.id}
                 back={back}
                 tools={tools}
                 menu={menu}

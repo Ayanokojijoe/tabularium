@@ -36,8 +36,10 @@ module.exports = {
     },
     {
       name: 'sem-ciclos',
+      comment:
+        'A folha da Segunda Ordem veio de uma página pronta, com telas que se abrem umas às outras.',
       severity: 'error',
-      from: {},
+      from: { pathNot: '^packages/segunda-ordem/src/' },
       to: { circular: true },
     },
   ],

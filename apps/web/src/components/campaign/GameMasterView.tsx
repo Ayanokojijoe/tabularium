@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import {
   ArchiveIcon,
   BookOpenIcon,
+  BookOpenTextIcon,
   DicesIcon,
   DramaIcon,
   FileTextIcon,
@@ -60,6 +61,8 @@ import { DND_TEMPLATE_ID } from '@/components/sheet/dnd/template-id';
 import { PATHFINDER_TEMPLATE_ID } from '@/components/sheet/pathfinder/rules';
 import { SacramentoBand, SacramentoDuel } from '../sheet/sacramento/lazy';
 import { SACRAMENTO_TEMPLATE_ID } from '../sheet/sacramento/template-id';
+import { SegundaOrdemTable } from '../sheet/segunda-ordem/lazy';
+import { SEGUNDA_ORDEM_TEMPLATE_ID } from '../sheet/segunda-ordem/template-id';
 import { VACUO_TEMPLATE_ID } from '@/components/sheet/vacuo/rules';
 import { VacuoTable } from '@/components/sheet/vacuo/VacuoTable';
 import { CampaignStory } from '@/components/story/CampaignStory';
@@ -100,8 +103,10 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
   const section = oneOf(CAMPAIGN_SECTIONS, place.section) ?? 'mesa';
   // Monstros e encontros, ou fichas de NPC: só nos sistemas com a área deles.
   const isSacramento = campaign.templateRef.id === SACRAMENTO_TEMPLATE_ID;
+  const isSegundaOrdem = campaign.templateRef.id === SEGUNDA_ORDEM_TEMPLATE_ID;
   const hasMonsters =
     isSacramento ||
+    isSegundaOrdem ||
     [DND_TEMPLATE_ID, PATHFINDER_TEMPLATE_ID, VACUO_TEMPLATE_ID].includes(campaign.templateRef.id);
   const absent =
     (section === 'navio' && !hasShip) ||
@@ -140,7 +145,8 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
     tab === 'calendario' ||
     (tab === 'acervo' && collection === 'documentos');
   // Os monstros têm a própria rodada: não precisam do painel ao lado nem em sessão.
-  const wide = tab === 'monstros' || (roomy && !active);
+  const creatures = isSegundaOrdem && tab === 'consulta' && reference === 'bestiario';
+  const wide = tab === 'monstros' || creatures || (roomy && !active);
   // No computador, o combate e as rolagens não são abas: o painel ao lado mostra a mesa.
   const main: CampaignSectionId = side ? 'mesa' : tab;
   const playing = active && live.music?.playing === true;
@@ -165,8 +171,8 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
       ? [
           {
             ...to('monstros'),
-            label: isSacramento ? 'NPCs' : 'Monstros',
-            icon: isSacramento ? DramaIcon : SkullIcon,
+            label: isSacramento ? 'NPCs' : isSegundaOrdem ? 'Mestre' : 'Monstros',
+            icon: isSacramento ? DramaIcon : isSegundaOrdem ? BookOpenTextIcon : SkullIcon,
             more: true,
           },
         ]
@@ -340,7 +346,8 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
                 active={reference}
                 onChange={(part) => navigate(campaignPath(campaign.id, 'consulta', part))}
               />
-              {reference === 'bestiario' && (
+              {creatures && <SegundaOrdemTable campaign={campaign} open="criaturas" />}
+              {reference === 'bestiario' && !isSegundaOrdem && (
                 <CampaignBestiary campaign={campaign} template={template} />
               )}
               {reference === 'npcs' && (
@@ -391,8 +398,13 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
               checkDice={template?.checkDice ?? '1d20'}
             />
           </div>
-          <div className={cn(tab === 'rolagens' && 'max-lg:hidden')}>
-            {active ? (
+          <div className={cn('space-y-4', tab === 'rolagens' && 'max-lg:hidden')}>
+            {/* Sem iniciativa: a rodada anda por fases. Uma mesa só: `wide` já a mostra inteira. */}
+            {active && isSegundaOrdem && !wide && (
+              <SegundaOrdemTable campaign={campaign} open="rodada" />
+            )}
+            {/* Um combate por ordem que já estava aberto continua à mão, para encerrar. */}
+            {active && (!isSegundaOrdem || inCombat) ? (
               <GameMasterInitiative
                 campaignId={campaign.id}
                 checkDice={template?.checkDice}

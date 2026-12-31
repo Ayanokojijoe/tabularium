@@ -20,6 +20,7 @@ import {
 } from 'react';
 import { toast } from 'sonner';
 import { useServices } from '@/app/services-context';
+import { downloadFile } from '@/lib/browser-files';
 import { BonusesButton, type BonusEditor } from '../Bonuses';
 import { RollContext } from '../roll-context';
 import { SheetBar } from '../SheetBar';
@@ -38,6 +39,7 @@ type Incoming =
   | { op: 'retrato'; img: string }
   | { op: 'cria'; nome: string; img: string; valores: Record<string, unknown> }
   | { op: 'abre'; id: string }
+  | { op: 'salva'; id: number; nome: string; arquivo: Blob }
   | { op: 'navio' };
 
 /** Só os campos do sistema, com valores que ele aceita. */
@@ -90,7 +92,13 @@ export function OnePiecePage({
       const incoming = event.data as (Incoming & { de?: string }) | null;
       if (incoming?.de !== 'one-piece') return;
       if (incoming.op === 'pronta') setReady(true);
-      else handler.current(incoming, send);
+      else if (incoming.op === 'salva') {
+        const { id, nome, arquivo } = incoming;
+        void downloadFile({ filename: nome, content: arquivo, type: arquivo.type }).then(
+          (foi) => send({ op: 'salvou', id, foi }),
+          () => send({ op: 'salvou', id, foi: false }),
+        );
+      } else handler.current(incoming, send);
     };
     window.addEventListener('message', listen);
     return () => window.removeEventListener('message', listen);

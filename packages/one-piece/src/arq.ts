@@ -1,8 +1,15 @@
 /* Arquivos: baixar, escolher e foto. */
+type Salvador = (nome: string, arquivo: Blob) => Promise<boolean>;
+let salvador: Salvador | undefined;
+/** Dentro do Tabularium, quem salva é o app: no Android, a página não baixa sozinha. */
+export const usaSalvador = (s: Salvador) => {
+  salvador = s;
+};
 /** Baixa o arquivo. Dentro do claude.ai o download passa pelo app. Devolve false se não foi salvo. */
 export const download = (name: string, text: string) =>
   salvaImg(name, new Blob([text], { type: 'application/json' }));
 export async function salvaImg(name: string, blob: Blob): Promise<boolean> {
+  if (salvador) return salvador(name, blob);
   const c = (
     window as unknown as {
       claude?: {

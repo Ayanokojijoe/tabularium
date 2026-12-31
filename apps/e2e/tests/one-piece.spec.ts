@@ -135,4 +135,24 @@ test('One Piece no celular: a folha cabe na tela e guarda', async ({ browser }) 
   await phone.reload();
   await toSheet(phone);
   await expect(inside(phone).getByLabel('Epíteto')).toHaveValue('a Gata');
+
+  // No Android quem salva é o app: a página sozinha não baixa arquivo.
+  await phone.evaluate(() => {
+    const saved: string[] = [];
+    Object.assign(window, {
+      saved,
+      TabulariumAndroid: {
+        saveStart: (name: string, type: string) => saved.push(name, type),
+        savePart: (part: string) => saved.push(atob(part)),
+        saveEnd: () => Reflect.get(window, 'tabulariumSaved')(true),
+      },
+    });
+  });
+  await inside(phone).getByRole('button', { name: 'Salvar JSON' }).last().click();
+  await expect(inside(phone).getByText('Arquivo salvo', { exact: true })).toBeVisible();
+  const [name, type, content] = await phone.evaluate(
+    () => Reflect.get(window, 'saved') as string[],
+  );
+  expect([name, type]).toEqual(['nami.json', 'application/json']);
+  expect(JSON.parse(content ?? '')).toMatchObject({ app: 'one-piece' });
 });

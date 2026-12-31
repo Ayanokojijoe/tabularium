@@ -5,6 +5,7 @@ import './index.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import App, { type Emb } from './App';
+import { usaSalvador } from './arq';
 import { puM, segue, type S } from './calc';
 import { usaRolador, type Rol } from './rolar';
 import { importa, lerBx, muda, semImg, FOLHA, type Val, type Vals } from './troca';
@@ -20,7 +21,8 @@ type Vem =
       navio: boolean;
     }
   | { op: 'mesa'; id: string; fichas: { id: string; nome: string; img: string; valores: Vals }[] }
-  | { op: 'rolou'; id: number; rol: Rol | null };
+  | { op: 'rolou'; id: number; rol: Rol | null }
+  | { op: 'salvou'; id: number; foi: boolean };
 const diz = (m: Record<string, unknown>) =>
   parent.postMessage({ de: 'one-piece', ...m }, location.origin);
 const espera = new Map<number, (r: Rol | null) => void>();
@@ -32,6 +34,15 @@ usaRolador(
       const id = ++conta;
       espera.set(id, ok);
       diz({ op: 'rola', id, titulo, conta: c });
+    }),
+);
+const salvando = new Map<number, (foi: boolean) => void>();
+usaSalvador(
+  (nome, arquivo) =>
+    new Promise((ok) => {
+      const id = ++conta;
+      salvando.set(id, ok);
+      diz({ op: 'salva', id, nome, arquivo });
     }),
 );
 /* Imagem da fruta e do fundo: grandes demais para a sessão, ficam neste aparelho. */
@@ -62,7 +73,7 @@ const poeImg = (id: string, s: S) => {
   }
 };
 function Ponte() {
-  const [v, setV] = useState<Exclude<Vem, { op: 'rolou' }> | null>(null),
+  const [v, setV] = useState<Exclude<Vem, { op: 'rolou' | 'salvou' }> | null>(null),
     [rev, setRev] = useState(0),
     [s, setS] = useState<S | null>(null),
     base = useRef<Vals>({}),
@@ -94,6 +105,11 @@ function Ponte() {
       if (m.op === 'rolou') {
         espera.get(m.id)?.(m.rol);
         espera.delete(m.id);
+        return;
+      }
+      if (m.op === 'salvou') {
+        salvando.get(m.id)?.(m.foi);
+        salvando.delete(m.id);
         return;
       }
       if (m.op === 'mesa') {

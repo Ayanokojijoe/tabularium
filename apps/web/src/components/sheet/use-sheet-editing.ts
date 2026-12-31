@@ -50,6 +50,15 @@ export function useSheetEditing(
   const queue = useRef(new Map<string, FieldValue>());
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
+  // A última gravação pode terminar depois que a página da ficha saiu da tela.
+  const open = useRef(false);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
+
   const save = useCallback(
     (fieldId: string) => {
       clearTimeout(timers.current.get(fieldId));
@@ -60,6 +69,7 @@ export function useSheetEditing(
       persist(fieldId, value).then(
         () => {
           setTimeout(() => {
+            if (!open.current) return;
             setPending((current) => {
               if (current[fieldId] !== value) return current; // já há um valor mais novo
               const { [fieldId]: _saved, ...rest } = current;

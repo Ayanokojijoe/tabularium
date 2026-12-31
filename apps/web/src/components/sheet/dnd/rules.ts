@@ -251,7 +251,12 @@ function basis(character: Character, library: Library) {
     worn,
     bonus,
     suffers,
-    adjust: (key: string) => character.adjust[key] ?? 0,
+    /** O ajuste à mão e o que dão os aliados que estão junto. */
+    adjust: (key: string) =>
+      character.allies.reduce(
+        (sum, { near, gives, amount }) => (near && gives === key ? sum + amount : sum),
+        character.adjust[key] ?? 0,
+      ),
     has: (list: OptionList, name: string) => chosen(character, list).includes(name),
   };
 }
@@ -921,7 +926,7 @@ function spellcasting(at: Basis, mods: Scores, proficiency: number) {
       const share = third ? 3 : half ? 2 : 1;
       casterLevels.push(Math.ceil(level / share));
       shared += Math.floor(level / share);
-      top = Math.ceil(Math.ceil(level / share) / 2);
+      top = Math.min(9, Math.ceil(Math.ceil(level / share) / 2));
     }
     const lore = id === 'bardo' && path('conhecimento');
     casting.push({

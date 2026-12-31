@@ -9,6 +9,7 @@ comunidade, cada pessoa decide instalar.
 | `dualidade.json`     | Compatível com Daggerheart™ (SRD 1.0) | Darrington Press Community Gaming License |
 | `pathfinder-2e.json` | Pathfinder 2e (fã), antes Lendas d20  | Política de uso da Paizo e ORC            |
 | `masmorras-5e.json`  | D&D 5e, regras de 2014 (SRD 5.1)      | CC BY 4.0                                 |
+| `sacramento.json`    | Sacramento RPG (fã)                   | Conteúdo de fãs, não oficial              |
 
 Regras da DPCGL seguidas: o nome "Daggerheart" não aparece no título, só como
 "compatível com" na descrição, que traz a atribuição exigida. Antes de publicar, confira a
@@ -25,6 +26,13 @@ campos. Tudo o que ele e a folha trazem (classes, magias, itens, 196 criaturas) 
 e resumido, com a atribuição exigida na descrição. O que é só dos livros pagos ficou de fora; quem tem o
 livro pode escrever o seu em **Códice › Criar o seu**. Os números calculados pela folha ficam em campos
 comuns, e o resto do personagem em campos de texto da seção "Guardado pela folha".
+
+O `sacramento.json` é uma ficha de fãs, sem ligação com a editora: os textos são resumos com palavras
+próprias e o jogo pede o livro. Não achamos uma licença de conteúdo de fãs publicada: confirme com a
+editora antes de divulgar. Os 15 NPCs, o gerador deles, a conta do perigo e os
+limites de estoque do bando são da casa. A ordem das
+cartas na iniciativa (do 2 ao Ás, e no empate Espadas, Copas, Ouros e Paus) é uma interpretação. As
+imagens da folha foram feitas com IA por quem criou a ficha; nenhuma veio do livro.
 
 Os testes em `src/community.test.ts` passam cada arquivo pelas mesmas regras da publicação
 (`prepareSubmission`).

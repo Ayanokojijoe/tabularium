@@ -1,5 +1,6 @@
 import { CREATURE_ATTACK_LIMIT, type Creature, type SystemTemplate } from '@tabula/domain';
 import { Area, Field, Order, Roll, RollingText, Section, Select, Text } from '../monstros/parts';
+import { fantasyCast, ordinary } from '../monstros/cast-fantasy';
 import type { EditorProps, MonsterSystem } from '../monstros/system';
 import { ECLIPSE_THEMES } from '../monstros/themes';
 import { useFields } from '../monstros/use-fields';
@@ -734,6 +735,25 @@ export const pathfinderMonsters = (template: SystemTemplate | undefined): Monste
     writeMonster(blankMonster({ ...wish, kind: isKind(kind) ? kind : '' })),
   adjust: adjustCreature,
   fromEclipse,
+  people: {
+    cast: fantasyCast({
+      charm: 'Diplomacia',
+      thief: 'Ladinagem',
+      craft: 'Manufatura',
+      lore: 'Sociedade',
+      perform: 'Performance',
+    }),
+    kind: 'Humanoide',
+    levels: [0, 2, 5],
+    make: ({ kind: _kind, ...wish }, random, story) => {
+      const monster = generateMonster({ ...wish, kind: 'Humanoide' }, random);
+      return writeMonster({
+        ...monster,
+        abilities: ordinary(monster.abilities, wish.level),
+        notes: story,
+      });
+    },
+  },
   encounter: {
     level: true,
     grades: THREATS.map(({ name }) => grade(name)),

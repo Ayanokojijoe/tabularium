@@ -27,6 +27,9 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
+import { BonusAllies } from '../Allies';
+import type { AllyGives } from '../ally';
+import { BonusContext } from '../Bonuses';
 import { formatNumber } from '../format';
 import { PortraitPicker } from '../Portrait';
 import { RollContext } from '../roll-context';
@@ -262,6 +265,24 @@ const PROFICIENCY_LISTS: readonly (readonly [string, readonly ProficiencyId[]])[
   ['Defesas', ['sem', 'leve', 'media', 'pesada']],
   ['Classe e magia', ['classe', 'magia']],
 ];
+const STRIKE_ALLY = 'aliado_ataque';
+const ALLY_GIVES: AllyGives = [
+  ['Perícias', SKILLS.map(({ id, name }) => [id, name] as const)],
+  [
+    'Números',
+    [
+      ['percepcao', 'Percepção e iniciativa'],
+      [STRIKE_ALLY, 'Golpes'],
+      ['fortitude', 'Fortitude'],
+      ['reflexos', 'Reflexos'],
+      ['vontade', 'Vontade'],
+      ['ca', 'CA'],
+      ['cd_classe', 'CD de classe'],
+      ['ataque_magia', 'Ataque de magia'],
+      ['cd_magia', 'CD de magia'],
+    ],
+  ],
+];
 const d20 = (bonus: number) => `1d20${bonus < 0 ? bonus : `+${bonus}`}`;
 const sentence = (parts: readonly (string | false | undefined)[]) =>
   parts.filter(Boolean).join('. ');
@@ -442,10 +463,13 @@ export function PathfinderSheet({
     )[0];
     setShown({ title, total: result.total, ...(die && { die }), damage: damage ?? [] });
   };
+  // O que os aliados somam nos golpes, que não são um campo da ficha.
+  const helped = useContext(BonusContext).get(STRIKE_ALLY)?.total ?? 0;
   const attack = (weapon: ListItem) => {
     const name = itemText(weapon, 'nome') || 'Golpe';
     const bonus =
       strike(values, weapon).bonus +
+      helped +
       strikePenalty(values, derived, weapon) +
       multipleAttack(weapon, attacksMade);
     const damage = strikeDamage(values, weapon);
@@ -728,7 +752,8 @@ export function PathfinderSheet({
       >
         {strikes.length === 0 && <p className="mut">Nenhuma arma ainda.</p>}
         {strikes.map((weapon) => {
-          const base = strike(values, weapon).bonus + strikePenalty(values, derived, weapon);
+          const base =
+            strike(values, weapon).bonus + helped + strikePenalty(values, derived, weapon);
           const name = itemText(weapon, 'nome');
           const damage = strikeDamage(values, weapon);
           return (
@@ -1578,6 +1603,9 @@ export function PathfinderSheet({
           {line('personalidade', 'Personalidade', 4, 'Manias, medos, o que faz sem pensar.')}
           {line('anotacoes', 'Notas soltas', 5, 'O que não cabe em sessão nenhuma.')}
         </div>
+      </Section>
+      <Section title="Aliados">
+        <BonusAllies gives={ALLY_GIVES} button={(on) => (on ? 'btn main' : 'btn')} />
       </Section>
       {notes && <Section title="Diário da campanha">{notes}</Section>}
     </>

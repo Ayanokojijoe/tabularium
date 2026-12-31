@@ -1,4 +1,5 @@
 import type { FieldValue, SheetValues } from '@tabula/domain';
+import { ALLIES_MAX, type Ally } from '../ally';
 import {
   ABILITIES,
   NO_HOMEBREW,
@@ -40,6 +41,7 @@ export interface Build {
   skillRanks: Record<string, number>;
   /** Ajustes à mão, por atributo ou número (`ca`, `iniciativa`…). */
   adjust: Record<string, number>;
+  allies: Ally[];
 }
 export interface Item {
   id: string;
@@ -241,6 +243,16 @@ function readBuild(value: unknown): Build {
     skills: mapOf(one.skills, texts),
     skillRanks: mapOf(one.skillRanks, count),
     adjust: mapOf(one.adjust, count),
+    allies: named(one.allies)
+      .slice(0, ALLIES_MAX)
+      .map((ally) => ({
+        id: text(ally.id),
+        name: text(ally.name),
+        text: text(ally.text),
+        gives: text(ally.gives),
+        amount: Math.max(-9, Math.min(9, count(ally.amount, 1))),
+        near: ally.near !== false,
+      })),
   };
 }
 function readUses(value: unknown): Uses {
@@ -336,6 +348,7 @@ const BUILD_KEYS = [
   'skills',
   'skillRanks',
   'adjust',
+  'allies',
 ] as const satisfies readonly (keyof Build)[];
 const USES_KEYS = [
   'used',

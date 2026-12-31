@@ -3,7 +3,7 @@ import { CameraIcon, Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
 import { CreatureSheet, useFileUrl, usePhotoPicker } from './CreatureSheet';
 import { Field, Glyph, Section, Select } from './parts';
-import type { MonsterSystem } from './system';
+import { MONSTER, type MonsterSystem } from './system';
 
 /** Gera um monstro. O que fica vazio é sorteado. */
 export function Creator({
@@ -131,7 +131,7 @@ export function Creator({
         </div>
         <p className="dim mt-4 text-[.93rem]">
           {full
-            ? 'O bestiário da campanha está cheio. Apague um monstro para guardar outro.'
+            ? `O bestiário da campanha está cheio. Apague um ${(system.noun ?? MONSTER).one} para guardar outro.`
             : system.about}
         </p>
       </Section>
@@ -166,7 +166,7 @@ export function Creator({
           </div>
           <p className="dim mt-2 text-[.93rem]">
             {onFight
-              ? 'No combate ele entra com a iniciativa já rolada, e fica guardado na galeria.'
+              ? 'No combate ele entra com a iniciativa já tirada, e fica guardado na galeria.'
               : 'Com a sessão aberta, dá para mandar direto para a iniciativa.'}
           </p>
         </div>

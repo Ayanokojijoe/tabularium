@@ -8,6 +8,7 @@ comunidade, cada pessoa decide instalar.
 | -------------------- | ------------------------------------- | ----------------------------------------- |
 | `dualidade.json`     | Compatível com Daggerheart™ (SRD 1.0) | Darrington Press Community Gaming License |
 | `pathfinder-2e.json` | Pathfinder 2e (fã), antes Lendas d20  | Política de uso da Paizo e ORC            |
+| `masmorras-5e.json`  | D&D 5e, regras de 2014 (SRD 5.1)      | CC BY 4.0                                 |
 
 Regras da DPCGL seguidas: o nome "Daggerheart" não aparece no título, só como
 "compatível com" na descrição, que traz a atribuição exigida. Antes de publicar, confira a
@@ -18,6 +19,12 @@ receberem a versão nova como atualização. Ele segue a política de uso da Pai
 Policy, paizo.com/licenses/communityuse): gratuito, não oficial e com o aviso exigido na descrição.
 O bestiário (149 criaturas) e as listas da ficha própria trazem números e resumos em português do
 conteúdo ORC do Player Core, Player Core 2, GM Core e Monster Core, sem o texto dos livros.
+
+O `masmorras-5e.json` é um sistema à parte do D&D que vem no app: tem outra folha, com guia, e outros
+campos. Tudo o que ele e a folha trazem (classes, magias, itens, 196 criaturas) sai do SRD 5.1, traduzido
+e resumido, com a atribuição exigida na descrição. O que é só dos livros pagos ficou de fora; quem tem o
+livro pode escrever o seu em **Códice › Criar o seu**. Os números calculados pela folha ficam em campos
+comuns, e o resto do personagem em campos de texto da seção "Guardado pela folha".
 
 Os testes em `src/community.test.ts` passam cada arquivo pelas mesmas regras da publicação
 (`prepareSubmission`).

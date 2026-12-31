@@ -71,6 +71,8 @@ import { PortraitPicker } from '@/components/sheet/Portrait';
 import { MysteriumSheet } from '@/components/sheet/mysterium/MysteriumSheet';
 import { OnePieceSheet } from '@/components/sheet/one-piece/OnePieceSheet';
 import { ONE_PIECE_TEMPLATE_ID } from '@/components/sheet/one-piece/rules';
+import { DndSheet } from '@/components/sheet/dnd/lazy';
+import { DND_TEMPLATE_ID } from '@/components/sheet/dnd/template-id';
 import { PathfinderSheet } from '@/components/sheet/pathfinder/lazy';
 import { PATHFINDER_TEMPLATE_ID } from '@/components/sheet/pathfinder/rules';
 import { VACUO_TEMPLATE_ID } from '@/components/sheet/vacuo/rules';
@@ -303,7 +305,8 @@ function SheetEditor({
   // Fichas próprias: o nome e o retrato ficam na folha.
   const isVacuo = template.id === VACUO_TEMPLATE_ID;
   const isPathfinder = template.id === PATHFINDER_TEMPLATE_ID;
-  const ownSheet = isMysterium || isOnePiece || isVacuo || isPathfinder;
+  const isDnd = template.id === DND_TEMPLATE_ID;
+  const ownSheet = isMysterium || isOnePiece || isVacuo || isPathfinder || isDnd;
 
   // Com outra moldura, voltar, descansar e o menu ficam nela.
   const back = Frame ? null : (
@@ -320,8 +323,8 @@ function SheetEditor({
   const tools = (
     <>
       <DiceButton className="max-md:hidden" />
-      {/* Sem aba própria no sistema, os bônus ficam neste botão. */}
-      {!template.bonusTab && !Frame && <BonusesButton editor={bonusEditor} />}
+      {/* Sem aba própria no sistema, os bônus ficam neste botão. A folha de D&D tem os ajustes dela. */}
+      {!template.bonusTab && !Frame && !isDnd && <BonusesButton editor={bonusEditor} />}
     </>
   );
   const menu = Frame ? null : (
@@ -478,6 +481,29 @@ function SheetEditor({
               />
             ) : isPathfinder ? (
               <PathfinderSheet
+                back={back}
+                tools={tools}
+                menu={menu}
+                sheetId={id}
+                sheetName={sheet.name}
+                onRename={(next) => void services.sheets.rename(id, next)}
+                portrait={sheet.portrait}
+                compiled={compiled}
+                values={values}
+                derived={derived}
+                onChange={onChange}
+                newItemId={() => crypto.randomUUID()}
+                notes={
+                  <SheetNotes
+                    sheetId={id}
+                    notes={sheet.notes ?? []}
+                    codex={codex}
+                    campaignId={playerCampaign?.id}
+                  />
+                }
+              />
+            ) : isDnd ? (
+              <DndSheet
                 back={back}
                 tools={tools}
                 menu={menu}

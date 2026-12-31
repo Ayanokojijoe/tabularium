@@ -20,6 +20,9 @@ import { ONE_PIECE_TEMPLATE_ID, textOf } from '@/components/sheet/one-piece/rule
 import { lookOf as pathfinderLook } from '@/components/sheet/pathfinder/look';
 import { ClassCard } from '@/components/sheet/pathfinder/icons';
 import { classOf } from '@/components/sheet/pathfinder/rules';
+import { ClassIcon, classIdOf } from '@/components/sheet/dnd/ClassIcon';
+import { lookOf as dndLook } from '@/components/sheet/dnd/look';
+import { DND_TEMPLATE_ID } from '@/components/sheet/dnd/template-id';
 import { PATHFINDER_TEMPLATE_ID } from '@/components/sheet/pathfinder/rules';
 import { lookOf as vacuoLook } from '@/components/sheet/vacuo/look';
 import { Helmet, Scanner } from '@/components/sheet/vacuo/parts';
@@ -145,6 +148,19 @@ function cardLook(sheet: PosterSheet) {
       figure: (
         <span data-retrato className="cartao-retrato">
           {image || <ClassCard id={classOf(sheet.values)?.id ?? ''} />}
+        </span>
+      ),
+    };
+  }
+  if (sheet.templateRef.id === DND_TEMPLATE_ID) {
+    const look = dndLook(sheet.values);
+    return {
+      className: 'dark dnd-cores',
+      theme: look['data-tema'],
+      style: look.style,
+      figure: (
+        <span data-retrato className="cartao-retrato">
+          {image || <ClassIcon id={classIdOf(textOf(sheet.values, 'classe'))} size={96} />}
         </span>
       ),
     };

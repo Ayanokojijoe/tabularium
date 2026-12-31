@@ -54,6 +54,7 @@ import { GameMasterPlayers, GameMasterSessionBar } from '@/components/live/Sessi
 import { useLiveSession } from '@/components/live/use-live-session';
 import { ONE_PIECE_TEMPLATE_ID } from '@/components/sheet/one-piece/rules';
 import { MonsterArea } from '@/components/sheet/monstros/lazy';
+import { DND_TEMPLATE_ID } from '@/components/sheet/dnd/template-id';
 import { PATHFINDER_TEMPLATE_ID } from '@/components/sheet/pathfinder/rules';
 import { VACUO_TEMPLATE_ID } from '@/components/sheet/vacuo/rules';
 import { VacuoTable } from '@/components/sheet/vacuo/VacuoTable';
@@ -94,7 +95,9 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
   const hasShip = isVacuo || campaign.templateRef.id === ONE_PIECE_TEMPLATE_ID;
   const section = oneOf(CAMPAIGN_SECTIONS, place.section) ?? 'mesa';
   // Monstros e encontros com orçamento de XP: só no Pathfinder.
-  const hasMonsters = [PATHFINDER_TEMPLATE_ID, VACUO_TEMPLATE_ID].includes(campaign.templateRef.id);
+  const hasMonsters = [DND_TEMPLATE_ID, PATHFINDER_TEMPLATE_ID, VACUO_TEMPLATE_ID].includes(
+    campaign.templateRef.id,
+  );
   const absent = (section === 'navio' && !hasShip) || (section === 'monstros' && !hasMonsters);
   const tab = absent ? 'mesa' : section;
   const collection = oneOf(COLLECTIONS, place.part) ?? 'documentos';

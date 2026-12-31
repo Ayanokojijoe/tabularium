@@ -21,6 +21,8 @@ import { SharedSheetNotes } from '@/components/sheet/SheetNotes';
 import { MysteriumSheet } from '@/components/sheet/mysterium/MysteriumSheet';
 import { OnePieceSheet } from '@/components/sheet/one-piece/OnePieceSheet';
 import { ONE_PIECE_TEMPLATE_ID } from '@/components/sheet/one-piece/rules';
+import { DndSheet } from '@/components/sheet/dnd/lazy';
+import { DND_TEMPLATE_ID } from '@/components/sheet/dnd/template-id';
 import { PathfinderSheet } from '@/components/sheet/pathfinder/lazy';
 import { PATHFINDER_TEMPLATE_ID } from '@/components/sheet/pathfinder/rules';
 import { VACUO_TEMPLATE_ID } from '@/components/sheet/vacuo/rules';
@@ -200,13 +202,14 @@ function PlayerSheet({
     </p>
   );
 
-  // Fichas próprias (Mysterium, One Piece, Vácuo, Pathfinder): o Mestre vê a mesma folha do jogador. O nome e o
+  // Fichas próprias (Mysterium, One Piece, Vácuo, Pathfinder, D&D): o Mestre vê a mesma folha do jogador. O nome e o
   // retrato são do jogador e ficam só para ver; o resto chega a ele pela sessão.
   const isMysterium = compiled.template.id === MYSTERIUM_TEMPLATE_ID;
   const isOnePiece = compiled.template.id === ONE_PIECE_TEMPLATE_ID;
   const isVacuo = compiled.template.id === VACUO_TEMPLATE_ID;
   const isPathfinder = compiled.template.id === PATHFINDER_TEMPLATE_ID;
-  if (isMysterium || isOnePiece || isVacuo || isPathfinder) {
+  const isDnd = compiled.template.id === DND_TEMPLATE_ID;
+  if (isMysterium || isOnePiece || isVacuo || isPathfinder || isDnd) {
     const backLink = (
       <Button variant="ghost" size="icon" asChild>
         <Link href={back} aria-label="Voltar à campanha">
@@ -217,7 +220,7 @@ function PlayerSheet({
     const tools = (
       <>
         <DiceButton className="max-md:hidden" />
-        {!compiled.template.bonusTab && <BonusesButton editor={bonusEditor} />}
+        {!compiled.template.bonusTab && !isDnd && <BonusesButton editor={bonusEditor} />}
       </>
     );
     const rest = (
@@ -259,6 +262,8 @@ function PlayerSheet({
                 <MysteriumSheet {...common} rest={rest} notes={notes} />
               ) : isPathfinder ? (
                 <PathfinderSheet {...common} notes={notes} />
+              ) : isDnd ? (
+                <DndSheet {...common} notes={notes} />
               ) : isVacuo ? (
                 <VacuoSheet {...common} campaignId={campaignId} notes={notes} />
               ) : (

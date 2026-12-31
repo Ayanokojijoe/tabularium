@@ -75,7 +75,8 @@ export interface MonsterSystem {
     startGrade: string;
     /** Quanto a criatura pesa para este grupo. */
     weight: (level: number, group: Group) => number;
-    describe: (total: number, group: Group) => { name: string; text: string };
+    /** `count` é quantas criaturas há, onde a multidão pesa. */
+    describe: (total: number, group: Group, count: number) => { name: string; text: string };
     draw: (
       pool: readonly { level: number; kind: string; creature: Creature }[],
       grade: string,

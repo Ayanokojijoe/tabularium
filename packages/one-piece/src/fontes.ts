@@ -1,0 +1,20 @@
+/* Letras dos temas. */
+import '@fontsource/passion-one/latin-400.css';
+import '@fontsource/passion-one/latin-700.css';
+import '@fontsource/rye/latin-400.css';
+import '@fontsource/bangers/latin-400.css';
+import '@fontsource/saira-stencil-one/latin-400.css';
+import '@fontsource/chango/latin-400.css';
+import '@fontsource/cabin/latin-400.css';
+import '@fontsource/cabin/latin-700.css';
+import '@fontsource/atkinson-hyperlegible/latin-400.css';
+import '@fontsource/atkinson-hyperlegible/latin-700.css';
+import '@fontsource/barlow/latin-400.css';
+import '@fontsource/barlow/latin-700.css';
+import '@fontsource/alegreya/latin-400.css';
+import '@fontsource/alegreya/latin-700.css';
+import '@fontsource/righteous/latin-400.css';
+import '@fontsource/special-elite/latin-400.css';
+import '@fontsource/kalam/latin-700.css';
+import '@fontsource/playfair-display/latin-900.css';
+import '@fontsource/russo-one/latin-400.css';

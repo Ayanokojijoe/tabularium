@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+@source '../../../packages/segunda-ordem/src';
+@source '../../../packages/chamado-de-cthulhu/src';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 @import './page-transition.css';

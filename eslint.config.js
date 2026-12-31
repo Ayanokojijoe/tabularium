@@ -34,6 +34,30 @@ export default tseslint.config(
     rules: reactHooks.configs.recommended.rules,
   },
   {
+    // As fichas de Oliver vieram prontas, no jeito de escrever dela: aqui valem só as regras de erro.
+    files: ['packages/{segunda-ordem,chamado-de-cthulhu}/**/*.{ts,tsx}'],
+    languageOptions: { globals: globals.browser },
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'off',
+      '@typescript-eslint/no-unused-expressions': 'off',
+      '@typescript-eslint/no-dynamic-delete': 'off',
+      'no-empty': 'off',
+      'no-useless-assignment': 'off',
+      'prefer-const': 'off',
+    },
+  },
+  {
+    // A ficha de One Piece veio de fora, com as próprias regras: aqui só valem as que pegam erro.
+    files: ['packages/one-piece/**/*.{ts,tsx}'],
+    languageOptions: { globals: globals.browser },
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'off',
+      '@typescript-eslint/no-dynamic-delete': 'off',
+      '@typescript-eslint/no-unused-expressions': 'off',
+      'no-useless-assignment': 'off',
+    },
+  },
+  {
     files: ['*.{js,cjs}', 'scripts/**/*.mjs', 'tools/*/scripts/**/*.mjs'],
     languageOptions: { globals: globals.node },
   },

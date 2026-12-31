@@ -19,7 +19,7 @@ import { replacedByNotes } from '@/components/sheet/hidden-fields';
 import { SheetLayout } from '@/components/sheet/SheetLayout';
 import { SharedSheetNotes } from '@/components/sheet/SheetNotes';
 import { MysteriumSheet } from '@/components/sheet/mysterium/MysteriumSheet';
-import { OnePieceSheet } from '@/components/sheet/one-piece/OnePieceSheet';
+import { OnePiece } from '@/components/sheet/one-piece/OnePiece';
 import { ONE_PIECE_TEMPLATE_ID } from '@/components/sheet/one-piece/rules';
 import { DndSheet } from '@/components/sheet/dnd/lazy';
 import { DND_TEMPLATE_ID } from '@/components/sheet/dnd/template-id';
@@ -295,7 +295,7 @@ function PlayerSheet({
               ) : isVacuo ? (
                 <VacuoSheet {...common} campaignId={campaignId} notes={notes} />
               ) : (
-                <OnePieceSheet {...common} bonusEditor={bonusEditor} notes={notes} />
+                <OnePiece {...common} bonusEditor={bonusEditor} notes={notes} />
               )}
             </BonusEditorContext>
           </BonusContext>

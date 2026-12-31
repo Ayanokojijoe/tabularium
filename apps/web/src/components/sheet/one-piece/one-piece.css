@@ -1938,3 +1938,25 @@ form > .op-largo {
     display: none;
   }
 }
+
+/* A ficha nova numa página própria: aqui ficam só a barra e a moldura dela. */
+.op-aberta.op-quadro .fb {
+  flex-wrap: nowrap;
+  padding: 0.4rem 0.75rem;
+}
+.op-quadro .fb-lados {
+  order: 0;
+  flex: 0 1 auto;
+}
+.op-quadro .fb-lados button {
+  flex: none;
+  padding: 0 0.8rem;
+}
+.op-quadro .fb-ferramentas {
+  margin-left: auto;
+}
+@media (max-width: 767px) {
+  .op-quadro .fb-lados button {
+    padding: 0 0.65rem;
+  }
+}

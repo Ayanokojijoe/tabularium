@@ -41,6 +41,7 @@
     "@fontsource/zilla-slab": "^6.0.0",
     "@tabula/chamado-de-cthulhu": "workspace:*",
     "@tabula/domain": "workspace:*",
+    "@tabula/one-piece": "workspace:*",
     "@tabula/segunda-ordem": "workspace:*",
     "@tabula/storage": "workspace:*",
     "@tabula/sync": "workspace:*",

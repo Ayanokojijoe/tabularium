@@ -6,7 +6,7 @@ export async function downloadFile({
   filename,
   content,
   type = 'application/json',
-}: ExportFile): Promise<boolean> {
+}: Omit<ExportFile, 'content'> & { content: string | Blob }): Promise<boolean> {
   const file = new Blob([content], { type });
   if (window.TabulariumAndroid) return saveOnAndroid(window.TabulariumAndroid, filename, file);
   const url = URL.createObjectURL(file);

@@ -54,8 +54,9 @@ export default defineConfig({
   build: {
     target: 'es2023',
     // `obs.html`: a segunda janela do app de computador, sem carregar o app inteiro.
+    // `one-piece.html`: a ficha de One Piece, com o CSS dela, dentro de um iframe.
     rolldownOptions: {
-      input: ['index.html', 'obs.html'].map((page) =>
+      input: ['index.html', 'obs.html', 'one-piece.html'].map((page) =>
         fileURLToPath(new URL(page, import.meta.url)),
       ),
     },

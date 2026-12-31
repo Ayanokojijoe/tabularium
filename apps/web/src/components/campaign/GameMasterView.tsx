@@ -55,6 +55,7 @@ import { RollLog } from '@/components/live/RollLog';
 import { GameMasterSeals, RequestRollDialog } from '@/components/live/SealPanels';
 import { GameMasterPlayers, GameMasterSessionBar } from '@/components/live/SessionPanels';
 import { useLiveSession } from '@/components/live/use-live-session';
+import { OnePieceTools } from '@/components/sheet/one-piece/OnePieceTools';
 import { ONE_PIECE_TEMPLATE_ID } from '@/components/sheet/one-piece/rules';
 import { MonsterArea } from '@/components/sheet/monstros/lazy';
 import { DND_TEMPLATE_ID } from '@/components/sheet/dnd/template-id';
@@ -106,12 +107,14 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
   // Monstros e encontros, ou fichas de NPC: só nos sistemas com a área deles.
   const isSacramento = campaign.templateRef.id === SACRAMENTO_TEMPLATE_ID;
   const isSegundaOrdem = campaign.templateRef.id === SEGUNDA_ORDEM_TEMPLATE_ID;
+  const isOnePiece = campaign.templateRef.id === ONE_PIECE_TEMPLATE_ID;
   const isCthulhu = campaign.templateRef.id === CTHULHU_TEMPLATE_ID;
   // Estes têm a mesa inteira do Mestre: criaturas, a cena e a ordem dela.
   const ownTable = isSegundaOrdem || isCthulhu;
   const hasMonsters =
     isSacramento ||
     ownTable ||
+    isOnePiece ||
     [DND_TEMPLATE_ID, PATHFINDER_TEMPLATE_ID, VACUO_TEMPLATE_ID].includes(campaign.templateRef.id);
   const absent =
     (section === 'navio' && !hasShip) ||
@@ -182,7 +185,9 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
                 ? 'Guardião'
                 : isSegundaOrdem
                   ? 'Mestre'
-                  : 'Monstros',
+                  : isOnePiece
+                    ? 'Ferramentas'
+                    : 'Monstros',
             icon: isSacramento ? DramaIcon : ownTable ? BookOpenTextIcon : SkullIcon,
             more: true,
           },
@@ -326,7 +331,12 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
             ) : (
               <CampaignShip campaign={campaign} compiled={compiled} />
             ))}
-          {main === 'monstros' && <MonsterArea campaign={campaign} template={template} />}
+          {main === 'monstros' &&
+            (isOnePiece ? (
+              compiled && <OnePieceTools campaign={campaign} compiled={compiled} />
+            ) : (
+              <MonsterArea campaign={campaign} template={template} />
+            ))}
           {main === 'bando' && <SacramentoBand campaign={campaign} template={template} />}
           {main === 'duelo' && <SacramentoDuel campaign={campaign} template={template} />}
           {main === 'acervo' && (

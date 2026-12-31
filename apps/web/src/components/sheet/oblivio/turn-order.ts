@@ -58,9 +58,9 @@ export function followTracker(
   return comecaVez(
     { ...table, vez: turn, rod: tracker.round },
     ordemDaMesa(table)[turn]?.id ?? '',
-    ({ ficha, protM }) => {
+    ({ ficha, protM, mais = 0 }) => {
       const sheet = sheets.find(({ id }) => id === ficha)?.f;
-      return sheet ? contas(sheet).protecao : protM;
+      return sheet ? contas(sheet).protecao + mais : protM;
     },
   );
 }

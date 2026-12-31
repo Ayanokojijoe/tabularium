@@ -15,6 +15,7 @@ export const STAGE_PLACES = 4;
 
 const PlaceSchema = z.number().int().min(1).max(STAGE_PLACES);
 const AmountSchema = z.number().int().min(0).max(999);
+const MoveSchema = z.string().max(60);
 const MeterSchema = z.object({ value: AmountSchema, max: AmountSchema });
 
 const StageFigureSchema = z.object({
@@ -56,6 +57,8 @@ export const StageSchema = z.object({
   backdrop: z.string().max(40),
   /** Na ordem em que agem. */
   figures: z.array(StageFigureSchema).max(COMBATANT_LIMIT),
+  /** O palco só representa: os números mudam à mão, e nada é rolado por ele. */
+  manual: z.boolean().optional(),
   /** Os golpes que acertaram e esperam o jogador dizer onde recebe. */
   pending: z
     .array(
@@ -110,6 +113,40 @@ export const StageActionSchema = z.discriminatedUnion('kind', [
     /** Quanto tira da proteção e quanto causa de dano. */
     armor: AmountSchema,
     damage: AmountSchema,
+    /** O golpe ou a habilidade usada. */
+    move: MoveSchema.optional(),
+    /** O dano entra mesmo com proteção. */
+    direct: z.boolean().optional(),
+    /** Abre mão da própria proteção para derrubar a do alvo. */
+    ram: z.boolean().optional(),
+  }),
+  z.object({
+    kind: z.literal('curar'),
+    to: z.array(IdSchema).min(1).max(COMBATANT_LIMIT),
+    amount: AmountSchema,
+    move: MoveSchema,
+  }),
+  /** Põe ou tira uma condição, pelo nome que o sistema dá a ela. */
+  z.object({
+    kind: z.literal('marcar'),
+    to: IdSchema,
+    mark: z.string().max(40),
+    on: z.boolean(),
+    move: MoveSchema,
+  }),
+  /** Dá proteção a mais até o fim da cena. */
+  z.object({
+    kind: z.literal('proteger'),
+    to: IdSchema,
+    armor: AmountSchema,
+    move: MoveSchema,
+  }),
+  /** Só aparece no palco: o efeito é de quem recebe. */
+  z.object({
+    kind: z.literal('apoiar'),
+    to: IdSchema,
+    text: z.string().max(60),
+    move: MoveSchema,
   }),
 ]);
 export type StageAction = z.infer<typeof StageActionSchema>;

@@ -4,6 +4,7 @@ import { escolheArquivo, leCorpo, leToken, porque } from './arquivos';
 import { regioesQueRestam } from './ameacas';
 import { custoEmPa, escudoEmGuarda, salvaguarda } from './automacao';
 import { temDado, ZONAS } from './dados';
+import { jeitosDe, type HabilidadeNoPalco, type Jeito } from './habilidades';
 import { Casas, type Mira } from './Palco';
 import {
   alcanceDoItem,
@@ -35,6 +36,13 @@ export interface Golpe extends Mira {
   risco?: { regioes: Parte[]; esp: boolean };
   /** O lugar da arma na mochila, para contar a munição. */
   item?: number;
+  /** Quantos PA gasta. Sem ela, os de um ataque. */
+  pa?: number;
+  /** A Habilidade que muda o ataque, e quantas Casas avança antes. */
+  jeito?: Jeito;
+  casas?: number;
+  /** Não é ataque: a Habilidade diz o que faz. */
+  hab?: HabilidadeNoPalco;
   acao?: AcaoDaAmeaca;
   /** Quantos dados a Ameaça rola: as regiões que ainda tem. */
   dados?: number;
@@ -44,19 +52,33 @@ export interface Golpe extends Mira {
 export function ArmasDaPersona({
   id,
   f: ficha,
+  lugar,
   golpe,
   arma,
 }: {
   id: string;
   f: Ficha;
+  /** O lugar dela na fila: a Estocada anda para a frente. */
+  lugar: number;
   golpe: Golpe | null;
   arma: (golpe: Golpe | null) => void;
 }) {
   // No palco é sempre combate.
   const f = { ...ficha, tensao: true };
   const { arriscadas, esp, botoes } = useArriscar(f);
-  const custo = custoEmPa(f, PA_DO_ATAQUE);
-  const semPa = faltaPa(f.pa.c, custo);
+  const jeitos = jeitosDe(f);
+  const [comQual, setComQual] = useState('');
+  /** Uma Habilidade de outra pessoa pagou o ataque. */
+  const [gratis, setGratis] = useState(false);
+  const [quantas, setQuantas] = useState(1);
+  const jeito = jeitos.find(({ n }) => n === comQual);
+  const avanca = !!jeito?.avanca;
+  const casas = avanca ? Math.min(quantas, Math.max(0, lugar - 1)) : 0;
+  const pa = gratis ? 0 : (jeito?.pa ?? PA_DO_ATAQUE);
+  const custo = custoEmPa(f, pa);
+  const desarma = () => golpe?.risco && arma(null);
+  const semPa =
+    avanca && !casas ? 'A Estocada avança: precisa estar atrás da frente.' : faltaPa(f.pa.c, custo);
   const armas = [
     { n: 'Sem arma', d: String(somaDoDano(f)), al: '1', trava: '' },
     ...armasNaMao(f).map(({ item, i }) => ({
@@ -69,7 +91,53 @@ export function ArmasDaPersona({
   ];
   return (
     <div>
-      <div className="sub">Atacar com ({custo} PA)</div>
+      <div className="sub">
+        {jeito ? `${jeito.n}, com` : 'Atacar com'} ({custo} PA)
+      </div>
+      <div className="linha" role="group" aria-label="Jeito de atacar">
+        {jeitos.length > 0 &&
+          [{ n: '' }, ...jeitos].map(({ n }) => (
+            <button
+              key={n}
+              className={`espb largo${comQual === n ? ' on' : ''}`}
+              aria-pressed={comQual === n}
+              onClick={() => {
+                setComQual(n);
+                desarma();
+              }}
+            >
+              {n || 'Ataque comum'}
+            </button>
+          ))}
+        <button
+          className={`espb largo${gratis ? ' on' : ''}`}
+          aria-pressed={gratis}
+          title="Quando a Habilidade de outra pessoa dá o ataque: Ataque em Dupla, Instrução Decisiva"
+          onClick={() => {
+            setGratis(!gratis);
+            desarma();
+          }}
+        >
+          {gratis ? '✓ ' : ''}Sem gastar PA
+        </button>
+        {avanca && lugar > 2 && (
+          <select
+            className="curto"
+            aria-label="Quantas Casas avança"
+            value={casas}
+            onChange={(evento) => {
+              setQuantas(Number(evento.target.value));
+              desarma();
+            }}
+          >
+            {Array.from({ length: lugar - 1 }, (_, i) => (
+              <option key={i} value={i + 1}>
+                avança {i + 1}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
       <div className="linha">
         {armas.map(({ trava, ...cada }, i) => {
           const armada = golpe?.de === id && golpe.n === cada.n;
@@ -81,7 +149,19 @@ export function ArmasDaPersona({
               disabled={!arriscadas.length || !!semPa || !!trava}
               title={semPa ?? (trava || undefined)}
               onClick={() =>
-                arma(armada ? null : { de: id, ...cada, risco: { regioes: arriscadas, esp } })
+                arma(
+                  armada
+                    ? null
+                    : {
+                        de: id,
+                        ...cada,
+                        al: jeito?.al ?? cada.al,
+                        risco: { regioes: arriscadas, esp },
+                        pa,
+                        ...(jeito ? { jeito } : {}),
+                        ...(casas ? { casas } : {}),
+                      },
+                )
               }
             >
               <b>{cada.n}</b>
@@ -96,7 +176,12 @@ export function ArmasDaPersona({
           );
         })}
       </div>
-      {semPa && <p className="fraco miudo">{semPa} Eles voltam no começo do turno.</p>}
+      {semPa && (
+        <p className="fraco miudo">
+          {semPa}
+          {f.pa.c < custo && ' Eles voltam no começo do turno.'}
+        </p>
+      )}
       <div className="linha arrisca">
         <span className="fraco">Arrisca {arriscadas.length}d20:</span>
         {botoes}
@@ -169,6 +254,8 @@ export interface Sofrido {
   mazelas: string[];
   /** Quanto de Proteção perde. */
   prot: number;
+  /** Alguém na frente dividiu a dor com o alvo. */
+  reparte?: boolean;
   /** Quantos lugares vai para trás, ou para a frente se for negativo. */
   empurra?: number;
 }
@@ -181,6 +268,9 @@ export function Recebe({
   prot = 0,
   comeca = 0,
   escolhe = false,
+  escudo: naFrente,
+  reparte,
+  mao = false,
   aplica,
   desiste,
 }: {
@@ -194,12 +284,19 @@ export function Recebe({
   comeca?: number;
   /** O alvo é de quem está online: ele pode escolher onde recebe. */
   escolhe?: boolean;
+  /** O Escudo Humano de quem está na frente. */
+  escudo?: { n: string; segura: number } | undefined;
+  /** Quem pode Repartir a Dor. */
+  reparte?: string | undefined;
+  /** Sem dados: tudo é escrito à mão. */
+  mao?: boolean;
   aplica: (sofrido: Sofrido) => void;
   desiste: () => void;
 }) {
   const { ataca, solta } = useRolagem();
   /** A Guardiã segura parte do ataque. */
-  const segura = f ? salvaguarda(f) : 0;
+  const segura = mao || !f ? 0 : salvaguarda(f) + (naFrente?.segura ?? 0);
+  const [divide, setDivide] = useState(false);
   const fere = () => setPe(Math.max(0, solta(`${golpe.n} em ${nome}`, golpe.d) - segura));
   const [tira, setTira] = useState<number | null>(null);
   const [zona, setZona] = useState<Zona>(f?.maz.nochao || f?.maz.juramorte ? 'reduzida' : 'normal');
@@ -269,7 +366,11 @@ export function Recebe({
           </button>
         )}
         <Numero className="curtinho" aria-label="Quanto PE" v={pe} max={999} on={setPe} />
-        <span>PE{segura > 0 && ` (a Companhia segurou ${segura})`}</span>
+        <span>
+          PE
+          {segura > 0 &&
+            ` (${naFrente ? `Escudo Humano de ${naFrente.n}` : 'a Companhia'} segurou ${segura})`}
+        </span>
         {f && (
           <select
             className="curto"
@@ -280,6 +381,27 @@ export function Recebe({
             {escolhe && <option value="escolhe">quem joga escolhe</option>}
             <OpcoesDeDestino s={f} />
           </select>
+        )}
+        {mao && prot > 0 && (
+          <>
+            <Numero
+              className="curtinho"
+              aria-label="Quanta Proteção tira"
+              v={tira ?? 0}
+              max={prot}
+              on={setTira}
+            />
+            <span>de Proteção</span>
+          </>
+        )}
+        {reparte && pe > 1 && (
+          <button
+            className={`espb largo${divide ? ' on' : ''}`}
+            aria-pressed={divide}
+            onClick={() => setDivide(!divide)}
+          >
+            {divide ? '✓ ' : ''}Repartir a Dor com {reparte}
+          </button>
         )}
         {citadas.map(({ k, n }) => {
           const vai = mazelas.includes(k);
@@ -318,14 +440,16 @@ export function Recebe({
       <div className="linha">
         <button
           className="tbtn forte"
-          disabled={!pe && !mazelas.length && !tira && !empurra}
-          onClick={() => aplica({ pe, regiao, mazelas, prot: tira ?? 0, empurra })}
+          disabled={!mao && !pe && !mazelas.length && !tira && !empurra}
+          onClick={() => aplica({ pe, regiao, mazelas, prot: tira ?? 0, empurra, reparte: divide })}
         >
-          {tira && !pe && !mazelas.length ? 'Tirar Proteção' : 'Causar'}
+          {tira && !pe && !mazelas.length ? 'Tirar Proteção' : mao && !pe ? 'Só mostrar' : 'Causar'}
         </button>
-        <button className="tbtn" onClick={() => aplica({ pe: 0, regiao, mazelas: [], prot: 0 })}>
-          Não acertou
-        </button>
+        {!mao && (
+          <button className="tbtn" onClick={() => aplica({ pe: 0, regiao, mazelas: [], prot: 0 })}>
+            Não acertou
+          </button>
+        )}
         <button className="tbtn" onClick={desiste}>
           Cancelar
         </button>

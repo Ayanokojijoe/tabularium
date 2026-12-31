@@ -72,8 +72,11 @@ export declare function jogaNoPalco(
   deQuemJoga?: readonly string[],
   f?: Ficha,
 ): Mesa;
-export declare function feridaDoNpc(
+/** O que a jogada muda nas fichas de quem ela atinge, menos na de quem usou. */
+export declare function nasFichas(
   mesa: Mesa,
   jogada: Jogada,
-  npcs: readonly DaMesa[],
-): DaMesa | undefined;
+  ficha: string,
+  fichas: readonly DaMesa[],
+  deQuemJoga?: readonly string[],
+): DaMesa[];

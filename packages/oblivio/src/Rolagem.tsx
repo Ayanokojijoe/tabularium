@@ -35,6 +35,8 @@ interface Teste {
   dona?: Dona | undefined;
   /** PE de forçar, ainda sem região. */
   preco?: number;
+  /** O que fazer com o resultado. Na disputa, é quem rolou que diz se venceu. */
+  fim?: { disputa: boolean; faz: () => void } | undefined;
   /** O PE das falhas já foi para as regiões. */
   sofreu?: boolean;
   alvo?: Alvo | undefined;
@@ -46,7 +48,7 @@ interface Solto {
 }
 interface DaRolagem {
   fechaDados?: (() => void) | undefined;
-  testa: (teste: Pick<Teste, 'n' | 'zona' | 'esp' | 'mais' | 'dona'>) => void;
+  testa: (teste: Pick<Teste, 'n' | 'zona' | 'esp' | 'mais' | 'dona' | 'fim'>) => void;
   combate: (regioes: Parte[], esp: boolean, dona: Dona, alvo?: Alvo) => void;
   /** O Teste de Combate de uma Ameaça: um dado por região. Devolve quanto tira de Proteção. */
   ataca: (nome: string, quantos: number, zona: Zona, quieto?: boolean) => number;
@@ -251,6 +253,24 @@ export function Rolagem({
                     {curto}
                   </button>
                 ))}
+              </div>
+            )}
+            {teste.fim && !teste.preco && (
+              <div className="linha">
+                {(teste.fim.disputa || nivelDe(teste, teste.ds[0]) >= 2) && (
+                  <button
+                    className="espb largo forte"
+                    onClick={() => {
+                      setTeste(null);
+                      teste.fim?.faz();
+                    }}
+                  >
+                    {teste.fim.disputa ? 'Venci a disputa' : 'Deu certo: aplicar'}
+                  </button>
+                )}
+                <button className="espb largo" onClick={() => setTeste(null)}>
+                  {teste.fim.disputa ? 'Perdi' : 'Não deu certo'}
+                </button>
               </div>
             )}
             {teste.combate && (

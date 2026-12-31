@@ -171,7 +171,7 @@ export const curaDoDescanso = (s: Ficha, soma: number) =>
 
 /** Outra Cena, um Descanso ou uma Partida: os usos voltam, a luz apaga e o descanso tira a Lentidão. */
 export function comecaOutra(s: Ficha, periodo: Periodo): Ficha {
-  const { curado: _, ...nova } = semGambiarras(recomeca(s, periodo));
+  const { curado: _, esperanca: _repete, ...nova } = semGambiarras(recomeca(s, periodo));
   return {
     ...nova,
     // As quedas contam por Partida.

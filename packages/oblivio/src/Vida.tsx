@@ -321,7 +321,7 @@ function useOnde(vem: number) {
 }
 
 /** Sofre dano: quanto, e em que parte do corpo ou equipamento. */
-function SofreDano() {
+export function SofreDano() {
   const { s } = useFicha();
   const { close } = usePalco();
   const [pe, setPe] = useState(1);
@@ -706,7 +706,7 @@ const PA_DO_TEXTO: Record<string, number> = {
 const SOZINHAS = ['Voracidade'];
 
 /** Usa a Habilidade: gasta PA e o uso, e faz o que dá para fazer na ficha. */
-export function UsarHabilidade({ n }: { n: string }) {
+export function UsarHabilidade({ n, comNome }: { n: string; comNome?: boolean }) {
   const { s, c, up } = useFicha();
   const { open } = usePalco();
   const { solta } = useRolagem();
@@ -773,7 +773,8 @@ export function UsarHabilidade({ n }: { n: string }) {
         aria-label={`Usar: ${nome}`}
         onClick={() => (faz[nome] ?? soGasta)()}
       >
-        Usar{pa ? ` (${custoEmPa(s, pa)} PA)` : ''}
+        {comNome ? nome : 'Usar'}
+        {pa ? ` (${custoEmPa(s, pa)} PA)` : ''}
       </button>
       {nome === 'Abrir Feridas' && (
         <span className="fraco">

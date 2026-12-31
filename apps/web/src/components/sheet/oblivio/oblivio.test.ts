@@ -2,6 +2,7 @@ import { emTexto, fichaNova, leMesa, type Ficha, type Mesa } from '@tabula/obliv
 import {
   compileTemplate,
   createSheet,
+  StageActionSchema,
   StageSchema,
   TrackerSchema,
   type SheetValues,
@@ -146,6 +147,25 @@ describe('o palco que vai para a mesa', () => {
     expect(view && sceneOf(view.stage, view.pictures).noAr).toEqual([hit]);
     expect(playOf(actionOf({ t: 'receber', golpe: 'g' }))).toEqual({ t: 'receber', golpe: 'g' });
     expect(playOf(actionOf({ t: 'sair' }))).toEqual({ t: 'sair' });
+  });
+
+  it('as Habilidades e o jeito de usar o palco vão e voltam iguais', () => {
+    const plays = [
+      { t: 'ferir', para: 'r', prot: 1, pe: 2, g: 'Aríete', direto: true, ariete: true },
+      { t: 'curar', para: ['p', 'r'], pe: 3, g: 'Última Esperança' },
+      { t: 'marcar', para: 'r', k: 'nochao', poe: true, g: 'Ponto Fraco' },
+      { t: 'proteger', para: 'p', prot: 2, g: 'Feedback Defensivo' },
+      { t: 'apoiar', para: 'p', x: 'Age agora', g: 'Instrução Decisiva' },
+    ] as const;
+    for (const play of plays) {
+      const action = StageActionSchema.parse(
+        actionOf({ ...play } as Parameters<typeof actionOf>[0]),
+      );
+      expect(playOf(action)).toEqual(play);
+    }
+    const manual = stageOf({ ...table, mao: true }, sheets, [], [{ sheetId: 's' }]);
+    expect(StageSchema.parse(manual?.stage).manual).toBe(true);
+    expect(manual && sceneOf(manual.stage, manual.pictures).mao).toBe(true);
   });
 
   it('na folha de quem joga, volta a ser a cena', () => {

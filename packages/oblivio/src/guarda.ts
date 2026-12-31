@@ -11,6 +11,7 @@ import { PE_DA_COMPANHIA } from './usos';
 import { LETRAS, temaDe } from './temas';
 import type {
   GolpeNoAr,
+  HabilidadePreparada,
   Ajuste,
   Ameaca,
   Atributo,
@@ -176,6 +177,8 @@ function leCampos(valor: unknown): Ficha | null {
     habil: soltos(lido.habil).map((item) => ({ n: texto(item.n, 120), e: texto(item.e, 2000) })),
     ...leEscolhas(lido),
     ...(numero(lido.curado, 999) ? { curado: numero(lido.curado, 999) } : {}),
+    ...lePreparadas(lido.noPalco),
+    ...(numero(lido.esperanca, 9) ? { esperanca: numero(lido.esperanca, 9) } : {}),
     ...(lido.tensao === true ? { tensao: true } : {}),
     ...(numero(lido.feridas, 99) > 1 ? { feridas: numero(lido.feridas, 99) } : {}),
     inv: soltos(lido.inv).map((item) => {
@@ -227,6 +230,27 @@ function leCampos(valor: unknown): Ficha | null {
     acc: /^#[0-9a-f]{6}$/i.test(texto(lido.acc)) ? texto(lido.acc) : '',
     aj: leAjuste(lido.aj),
   };
+}
+
+const EFEITOS = ['dano', 'protecao', 'cura', 'poe', 'tira'] as const;
+/** As Habilidades que a pessoa preparou para o palco. */
+function lePreparadas(valor: unknown): Pick<Ficha, 'noPalco'> {
+  const lidas = Object.entries(solto(valor)).flatMap(([nome, cada]) => {
+    const item = solto(cada);
+    const ef = EFEITOS.find((qual) => qual === item.ef);
+    if (!ef || !nome.trim()) return [];
+    const maz = MAZELAS.find(({ k }) => k === item.maz)?.k;
+    const dela: HabilidadePreparada = {
+      ef,
+      d: texto(item.d, 40),
+      pa: numero(item.pa, 9),
+      al: texto(item.al, 20),
+      ...(item.direto === true ? { direto: true } : {}),
+      ...(maz ? { maz } : {}),
+    };
+    return [[nome.slice(0, 60), dela] as const];
+  });
+  return lidas.length ? { noPalco: Object.fromEntries(lidas.slice(0, 40)) } : {};
 }
 
 const TIPOS = ['Ação', 'Reação', 'Passiva'] as const;
@@ -329,6 +353,7 @@ export function leMesa(valor: unknown): Mesa {
       lado: item.lado === 0 || item.lado === 1 ? item.lado : undefined,
       lugar: item.lugar === undefined ? undefined : numero(item.lugar, LUGARES),
       vira: item.vira === true,
+      ...(item.mais ? { mais: numero(item.mais, 99) } : {}),
       ...(item.esc ? { esc: Math.max(50, numero(item.esc, 200)) } : {}),
       ...(item.alt ? { alt: numero(item.alt, 50) } : {}),
       ...(imagem(item.corpo) ? { corpo: imagem(item.corpo) } : {}),
@@ -352,6 +377,7 @@ export function leMesa(valor: unknown): Mesa {
     vez: numero(lido.vez, Math.max(0, ps.length - 1)),
     ini: (['pront', 'fila'] as const).find((ini) => ini === lido.ini) ?? 'vel',
     auto: lido.auto === true,
+    ...(lido.mao === true ? { mao: true } : {}),
     fundo: lido.fundo === undefined ? 'masmorra' : imagem(lido.fundo) || texto(lido.fundo, 40),
     vis: lido.vis !== false,
     tema: temaDe(texto(lido.tema)).k,

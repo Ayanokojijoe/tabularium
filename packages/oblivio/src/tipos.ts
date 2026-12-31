@@ -140,6 +140,10 @@ export interface Ficha {
   tensao?: boolean;
   /** O PE que curou dos outros nesta Cena. */
   curado?: number;
+  /** O que cada Habilidade faz no palco, quando é a pessoa quem diz. */
+  noPalco?: Record<string, HabilidadePreparada>;
+  /** Quantas vezes a Última Esperança ainda repete. */
+  esperanca?: number;
   /** Quantas Feridas, se mais de uma. */
   feridas?: number;
   /** Os usos já gastos de cada Habilidade. */
@@ -169,6 +173,19 @@ export interface Ficha {
   tema: string;
   acc: string;
   aj: Ajuste;
+}
+
+/** Uma Habilidade preparada pela pessoa, para usar no palco. */
+export interface HabilidadePreparada {
+  ef: 'dano' | 'protecao' | 'cura' | 'poe' | 'tira';
+  /** Quanto, em dados ou número. */
+  d: string;
+  pa: number;
+  al: string;
+  /** O dano passa pela Proteção. */
+  direto?: boolean;
+  /** A Mazela que põe. */
+  maz?: string;
 }
 
 export type TipoDeAcao = 'Ação' | 'Reação' | 'Passiva';
@@ -232,6 +249,8 @@ export interface NaCena {
   lim: number;
   prot: number;
   protM: number;
+  /** Proteção a mais, até o fim da Cena. */
+  mais?: number;
   pa: number;
   paM: number;
   pront: number;
@@ -285,6 +304,8 @@ export interface Mesa {
   ini?: 'fila' | 'pront' | 'vel';
   /** Na vez dela, a Ameaça ataca sozinha. */
   auto?: boolean;
+  /** O palco só representa: nada é rolado nem calculado, e o Estresse muda à mão. */
+  mao?: boolean;
   /** O cenário do palco: o nome de um, ou uma foto. */
   fundo?: string;
   lance?: Lance | undefined;
@@ -333,6 +354,8 @@ export interface CenaNoPalco {
   /** Na ordem em que agem. */
   quem: Figurante[];
   noAr?: GolpeNoAr[] | undefined;
+  /** Só representação: o Estresse muda à mão. */
+  mao?: boolean | undefined;
   lance?: Lance | undefined;
 }
 /** O que quem joga faz com a Persona dele. */
@@ -342,7 +365,22 @@ export type Jogada =
   /** Já recebeu, na ficha dela, o golpe que esperava. */
   | { t: 'receber'; golpe: string }
   | { t: 'mover'; lugar: number }
-  | { t: 'ferir'; para: string; prot: number; pe: number };
+  | {
+      t: 'ferir';
+      para: string;
+      prot: number;
+      pe: number;
+      /** O golpe ou a Habilidade. */
+      g?: string | undefined;
+      /** O PE entra mesmo com Proteção. */
+      direto?: boolean | undefined;
+      ariete?: boolean | undefined;
+    }
+  | { t: 'curar'; para: string[]; pe: number; g: string }
+  /** Põe ou tira uma Mazela. */
+  | { t: 'marcar'; para: string; k: string; poe: boolean; g: string }
+  | { t: 'proteger'; para: string; prot: number; g: string }
+  | { t: 'apoiar'; para: string; x: string; g: string };
 export interface Saida {
   faces: number;
   valor: number;

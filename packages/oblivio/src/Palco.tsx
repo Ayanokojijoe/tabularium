@@ -41,6 +41,8 @@ export interface Mira {
   de: string;
   n: string;
   al: string;
+  /** Pode cair em quem age. */
+  emMim?: boolean;
 }
 
 /** Quem está sem imagem: uma silhueta de capa, com o desenho do Papel, ou a da Ameaça. */
@@ -318,7 +320,7 @@ export function Palco({
     '--cabee1': filas[1]!.cabe,
   } as CSSProperties;
   const escolhe = (um: Figurante) => {
-    if (!atacante || !aoMirar || um.id === atacante.id) {
+    if (!atacante || !aoMirar || (um.id === atacante.id && !mira?.emMim)) {
       setPainel(true);
       return aoEscolher(um.id);
     }
@@ -432,7 +434,7 @@ export function Palco({
           {noLugar.map((um) => {
             const perto =
               !!atacante &&
-              um.id !== atacante.id &&
+              (um.id !== atacante.id || !!mira?.emMim) &&
               !!atacante.lugar &&
               distancia(atacante, um) <= alcance &&
               (vale?.(um) ?? true);
@@ -446,7 +448,7 @@ export function Palco({
                   um.id === cena.vez && 'vez',
                   um.caiu && 'caiu',
                   temCaida(um) && 'deitado',
-                  atacante && um.id !== atacante.id && (perto ? 'alvo' : 'longe'),
+                  atacante && (um.id !== atacante.id || mira?.emMim) && (perto ? 'alvo' : 'longe'),
                   !duelo && novo?.de === um.id && novo.t !== 'cura' && `ataca${novo.n % 2}`,
                   novo?.para === um.id && novo.t === 'dano' && `treme${novo.n % 2}`,
                 ]

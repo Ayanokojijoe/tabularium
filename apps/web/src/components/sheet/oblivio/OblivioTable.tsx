@@ -1,9 +1,9 @@
 import {
   acabaTurnoSozinho,
   comecaTurno,
-  feridaDoNpc,
   fichaNova,
   jogaNoPalco,
+  nasFichas,
   MesaDeOblivio,
   ordemDaMesa,
   type DaMesa,
@@ -148,7 +148,8 @@ export function OblivioTable({
     const hasBegun = (id: string) =>
       !!savedSheet(players?.find(({ sheetId }) => sheetId === id)?.sheet?.values ?? {});
     const seated = (id: string | undefined) => players?.some(({ sheetId }) => sheetId === id);
-    const ended = done && acabaTurnoSozinho(done);
+    // Na mão, nem as Mazelas causam PE sozinhas.
+    const ended = done && !before.mao ? acabaTurnoSozinho(done) : undefined;
     const turn = ordemDaMesa(after)[after.vez];
     const sheet = present.find(({ id }) => id === turn?.ficha)?.f;
     if (turn?.ficha && sheet && seated(turn.ficha) && hasBegun(turn.ficha)) {
@@ -177,6 +178,8 @@ export function OblivioTable({
     const seated = (players ?? []).map(({ sheetId }) => sheetId);
     let next = table;
     let kept = made.fi;
+    /** Uma jogada atrás da outra pode mudar a mesma ficha. */
+    let sheets = present;
     for (const { sheetId, action } of calls) {
       const play = playOf(action);
       const after = jogaNoPalco(
@@ -184,10 +187,15 @@ export function OblivioTable({
         sheetId,
         play,
         seated,
-        present.find(({ id }) => id === sheetId)?.f,
+        sheets.find(({ id }) => id === sheetId)?.f,
       );
-      const hurt = after === next ? undefined : feridaDoNpc(after, play, kept);
-      if (hurt) kept = kept.map((one) => (one.id === hurt.id ? hurt : one));
+      const touched = after === next ? [] : nasFichas(after, play, sheetId, sheets, seated);
+      for (const one of touched) {
+        sheets = sheets.map((sheet) => (sheet.id === one.id ? one : sheet));
+        if (kept.some(({ id }) => id === one.id)) {
+          kept = kept.map((sheet) => (sheet.id === one.id ? one : sheet));
+        } else apply.current?.changePlayer(one.id, one.f);
+      }
       if (action.kind === 'sair' && after !== next && next.rod) {
         const was = ordemDaMesa(next)[next.vez];
         if (was?.ficha === sheetId) apply.current?.turnPassed(next, after);

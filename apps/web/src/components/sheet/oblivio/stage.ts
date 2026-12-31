@@ -91,6 +91,7 @@ export function stageOf(
       activeId: scene.vez,
       backdrop: custom ? '' : scene.fundo.slice(0, 40),
       figures,
+      ...(scene.mao ? { manual: true } : {}),
       ...(pending.length ? { pending } : {}),
       ...(lance
         ? {
@@ -130,6 +131,7 @@ export function sceneOf(stage: Stage, pictures: ReadonlyMap<string, string>): Ce
       t: beat.kind,
       g: beat.move,
     },
+    mao: stage.manual,
     noAr: stage.pending?.map(({ id, to, from, move, damage, marks }) => ({
       id,
       para: to,
@@ -165,19 +167,82 @@ export function sceneOf(stage: Stage, pictures: ReadonlyMap<string, string>): Ce
   };
 }
 
-export const actionOf = (play: Jogada): StageAction =>
-  play.t === 'entrar' || play.t === 'sair'
-    ? { kind: play.t }
-    : play.t === 'receber'
-      ? { kind: 'receber', hit: play.golpe }
-      : play.t === 'mover'
-        ? { kind: 'mover', place: play.lugar }
-        : { kind: 'ferir', to: play.para, armor: play.prot, damage: play.pe };
-export const playOf = (action: StageAction): Jogada =>
-  action.kind === 'entrar' || action.kind === 'sair'
-    ? { t: action.kind }
-    : action.kind === 'receber'
-      ? { t: 'receber', golpe: action.hit }
-      : action.kind === 'mover'
-        ? { t: 'mover', lugar: action.place }
-        : { t: 'ferir', para: action.to, prot: action.armor, pe: action.damage };
+export function actionOf(play: Jogada): StageAction {
+  switch (play.t) {
+    case 'entrar':
+    case 'sair':
+      return { kind: play.t };
+    case 'receber':
+      return { kind: 'receber', hit: play.golpe };
+    case 'mover':
+      return { kind: 'mover', place: play.lugar };
+    case 'ferir':
+      return {
+        kind: 'ferir',
+        to: play.para,
+        armor: Math.min(999, play.prot),
+        damage: Math.min(999, play.pe),
+        ...(play.g ? { move: play.g.slice(0, 60) } : {}),
+        ...(play.direto ? { direct: true } : {}),
+        ...(play.ariete ? { ram: true } : {}),
+      };
+    case 'curar':
+      return {
+        kind: 'curar',
+        to: play.para,
+        amount: Math.min(999, play.pe),
+        move: play.g.slice(0, 60),
+      };
+    case 'marcar':
+      return {
+        kind: 'marcar',
+        to: play.para,
+        mark: play.k,
+        on: play.poe,
+        move: play.g.slice(0, 60),
+      };
+    case 'proteger':
+      return {
+        kind: 'proteger',
+        to: play.para,
+        armor: Math.min(999, play.prot),
+        move: play.g.slice(0, 60),
+      };
+    case 'apoiar':
+      return {
+        kind: 'apoiar',
+        to: play.para,
+        text: play.x.slice(0, 60),
+        move: play.g.slice(0, 60),
+      };
+  }
+}
+export function playOf(action: StageAction): Jogada {
+  switch (action.kind) {
+    case 'entrar':
+    case 'sair':
+      return { t: action.kind };
+    case 'receber':
+      return { t: 'receber', golpe: action.hit };
+    case 'mover':
+      return { t: 'mover', lugar: action.place };
+    case 'ferir':
+      return {
+        t: 'ferir',
+        para: action.to,
+        prot: action.armor,
+        pe: action.damage,
+        ...(action.move ? { g: action.move } : {}),
+        ...(action.direct ? { direto: true } : {}),
+        ...(action.ram ? { ariete: true } : {}),
+      };
+    case 'curar':
+      return { t: 'curar', para: action.to, pe: action.amount, g: action.move };
+    case 'marcar':
+      return { t: 'marcar', para: action.to, k: action.mark, poe: action.on, g: action.move };
+    case 'proteger':
+      return { t: 'proteger', para: action.to, prot: action.armor, g: action.move };
+    case 'apoiar':
+      return { t: 'apoiar', para: action.to, x: action.text, g: action.move };
+  }
+}

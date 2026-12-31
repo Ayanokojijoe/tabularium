@@ -1043,3 +1043,23 @@ body:has(.obl .guia) [data-atalhos-da-mesa] {
 .obl .noAr > .cresce {
   flex-basis: 100%;
 }
+/* Os dois jeitos de usar o palco. */
+.obl .modos {
+  margin-bottom: 8px;
+}
+.obl .modos > .alvo {
+  flex: 1 1 220px;
+}
+.obl .comAjuste {
+  display: inline-flex;
+  align-items: start;
+}
+.obl .naFolha:empty {
+  display: none;
+}
+.obl .naFolha .usos {
+  margin: 0;
+}
+.obl .habilidades {
+  margin-top: 8px;
+}

@@ -1,7 +1,7 @@
 /* A cena: quem está nela, em que ordem, e de quem é a vez. */
 import { COR_DO_GRAU, desenhoDaAmeaca } from './ameacas';
 import { dado } from './dados';
-import { acumula } from './automacao';
+import { acumula, comMazelas, cura, curaIgual, quantoCura, semMazela } from './automacao';
 import { contas, novoId, partesDe, torsoCheio } from './regras';
 import { MAZELAS } from './textos';
 import type {
@@ -171,7 +171,7 @@ export function comFicha(um: NaCena, f: Ficha | undefined): NaCena {
     pe: c.pe,
     lim: Math.max(1, c.distribuido + c.extra || c.total),
     fora: torsoCheio(f),
-    protM: c.protecao,
+    protM: c.protecao + (um.mais ?? 0),
     pa: f.pa.c,
     paM: f.pa.m,
     maz: MAZELAS.filter(({ k }) => f.maz[k]).map(({ n }) => n),
@@ -299,14 +299,28 @@ export const comLance = (mesa: Mesa, lance: Omit<Lance, 'n'>): Mesa => ({
 export function golpeia(
   mesa: Mesa,
   para: string,
-  { prot, pe, de, g }: { prot: number; pe: number; de?: string; g?: string },
+  {
+    prot,
+    pe,
+    de,
+    g,
+    direto,
+  }: {
+    prot: number;
+    pe: number;
+    de?: string;
+    g?: string | undefined;
+    /** O PE entra mesmo com Proteção. */
+    direto?: boolean | undefined;
+  },
 ): Mesa {
   const alvo = mesa.ps.find((um) => um.id === para);
   if (!alvo || (!prot && !pe)) return mesa;
   const resta = Math.max(0, alvo.prot - prot);
-  const sofre = resta ? 0 : Math.min(pe, alvo.lim - alvo.pe);
+  const entra = !resta || direto;
+  const sofre = !entra ? 0 : Math.min(pe, alvo.lim - alvo.pe);
   const tira = alvo.prot - resta;
-  const x = [tira && `−${tira} Prot.`, !resta && pe && `${pe} PE`].filter(Boolean).join(' · ');
+  const x = [tira && `−${tira} Prot.`, entra && pe && `${pe} PE`].filter(Boolean).join(' · ');
   return comLance(
     {
       ...mesa,
@@ -314,8 +328,56 @@ export function golpeia(
         um.id === para ? { ...um, prot: resta, pe: um.pe + Math.max(0, sofre) } : um,
       ),
     },
-    { de, para, g, x: x || 'Aparou', t: !resta && pe ? 'dano' : tira ? 'protecao' : 'nada' },
+    { de, para, g, x: x || 'Aparou', t: entra && pe ? 'dano' : tira ? 'protecao' : 'nada' },
   );
+}
+
+/** O Aríete: quem ataca fica sem Proteção, e a do alvo zera se cair à metade ou menos. */
+export function comAriete(mesa: Mesa, de: string, para: string, prot: number) {
+  const tem = mesa.ps.find(({ id }) => id === para)?.prot ?? 0;
+  return {
+    mesa: { ...mesa, ps: mesa.ps.map((um) => (um.id === de ? { ...um, prot: 0 } : um)) },
+    prot: Math.max(0, tem - prot) * 2 <= tem ? Math.max(prot, tem) : prot,
+  };
+}
+
+const nomeDaMazela = (k: string) => MAZELAS.find((cada) => cada.k === k)?.n ?? k;
+type Ajuda = Extract<Jogada, { t: 'curar' | 'marcar' | 'proteger' | 'apoiar' }>;
+/** O que ela muda em quem está na cena. O que fica na ficha de alguém muda nela. */
+function ajuda(um: NaCena, jogada: Ajuda): NaCena {
+  switch (jogada.t) {
+    case 'curar':
+      return um.ficha ? um : { ...um, pe: Math.max(0, um.pe - jogada.pe) };
+    case 'marcar': {
+      if (um.ficha) return um;
+      const nome = nomeDaMazela(jogada.k);
+      const sem = um.maz.filter((cada) => cada !== nome);
+      return { ...um, maz: jogada.poe ? [...sem, nome] : sem };
+    }
+    case 'proteger':
+      return {
+        ...um,
+        prot: um.prot + jogada.prot,
+        protM: um.protM + jogada.prot,
+        mais: (um.mais ?? 0) + jogada.prot,
+      };
+    case 'apoiar':
+      return um;
+  }
+}
+function contaAAjuda(jogada: Ajuda): Pick<Lance, 'x' | 't'> {
+  switch (jogada.t) {
+    case 'curar':
+      return { x: `cura ${jogada.pe} PE`, t: 'cura' };
+    case 'marcar':
+      return jogada.poe
+        ? { x: nomeDaMazela(jogada.k), t: 'dano' }
+        : { x: `sem ${nomeDaMazela(jogada.k)}`, t: 'cura' };
+    case 'proteger':
+      return { x: `+${jogada.prot} Prot.`, t: 'cura' };
+    case 'apoiar':
+      return { x: jogada.x, t: 'cura' };
+  }
 }
 
 /** O que alguém fez pela ficha dele, no palco. */
@@ -339,25 +401,64 @@ export function jogaNoPalco(
       : mesa;
   }
   if (jogada.t === 'mover') return vaiPara(mesa, quem.id, jogada.lugar);
+  if (jogada.t !== 'ferir') {
+    const quais = jogada.t === 'curar' ? jogada.para : [jogada.para];
+    const [sobre] = mesa.ps.filter(({ id }) => quais.includes(id));
+    if (!sobre) return mesa;
+    const ps = mesa.ps.map((um) => (quais.includes(um.id) ? ajuda(um, jogada) : um));
+    return comLance(
+      { ...mesa, ps },
+      { de: quem.id, para: sobre.id, g: jogada.g, ...contaAAjuda(jogada) },
+    );
+  }
   const alvo = mesa.ps.find(({ id }) => id === jogada.para);
   // Em quem joga, quem causa PE é Quem Narra, que escolhe a região.
-  return !alvo || (alvo.ficha && deQuemJoga.includes(alvo.ficha))
-    ? mesa
-    : golpeia(mesa, alvo.id, { ...jogada, de: quem.id });
+  if (!alvo || (alvo.ficha && deQuemJoga.includes(alvo.ficha))) return mesa;
+  const { g, pe } = jogada;
+  const { mesa: nova, prot } = jogada.ariete
+    ? comAriete(mesa, quem.id, alvo.id, jogada.prot)
+    : { mesa, prot: jogada.prot };
+  if (!prot && !pe) {
+    // Na mão, o golpe também aparece sem números.
+    return mesa.mao ? comLance(mesa, { de: quem.id, para: alvo.id, g, x: '', t: 'nada' }) : nova;
+  }
+  return golpeia(nova, alvo.id, { prot, pe, g, de: quem.id, direto: !!jogada.direto || mesa.mao });
 }
 
-/** O PE da jogada na ficha do NPC atingido, numa região sorteada. `mesa` é a de depois do golpe. */
-export function feridaDoNpc(
+/**
+ * O que a jogada muda nas fichas de quem ela atinge: o PE cai numa região sorteada do NPC, e a cura
+ * e as Mazelas valem para qualquer um. `mesa` é a de depois da jogada. A ficha de quem usou fica de
+ * fora: ela mesma já mudou a dela.
+ */
+export function nasFichas(
   mesa: Mesa,
   jogada: Jogada,
-  npcs: readonly Guardada[],
-): Guardada | undefined {
-  if (jogada.t !== 'ferir' || !jogada.pe) return undefined;
+  ficha: string,
+  fichas: readonly Guardada[],
+  deQuemJoga: readonly string[] = [],
+): Guardada[] {
+  const muda = (quais: readonly string[], como: (f: Ficha) => Ficha) =>
+    fichas
+      .filter(
+        ({ id }) => id !== ficha && mesa.ps.some((um) => um.ficha === id && quais.includes(um.id)),
+      )
+      .map(({ id, f }) => ({ id, f: como(f) }));
+  if (jogada.t === 'curar') {
+    return muda(jogada.para, (f) => cura(f, curaIgual(f, quantoCura(f, jogada.pe), true)));
+  }
+  if (jogada.t === 'marcar') {
+    return muda([jogada.para], (f) =>
+      jogada.poe ? comMazelas(f, [jogada.k]) : semMazela(f, jogada.k),
+    );
+  }
+  if (jogada.t !== 'ferir' || !jogada.pe) return [];
   const alvo = mesa.ps.find(({ id }) => id === jogada.para);
-  const npc = alvo && !alvo.prot ? npcs.find(({ id }) => id === alvo.ficha) : undefined;
-  if (!npc) return undefined;
-  const partes = partesDe(npc.f);
-  return { ...npc, f: acumula(npc.f, partes[dado(partes.length) - 1].k, jogada.pe) };
+  if (!alvo?.ficha || deQuemJoga.includes(alvo.ficha)) return [];
+  if (alvo.prot && !jogada.direto && !mesa.mao) return [];
+  return muda([jogada.para], (f) => {
+    const partes = partesDe(f);
+    return acumula(f, partes[dado(partes.length) - 1].k, jogada.pe);
+  });
 }
 
 /** A cena no palco, com os números. */
@@ -373,6 +474,7 @@ export function noPalco(
     fundo: mesa.fundo ?? '',
     lance: mesa.lance,
     noAr: mesa.noAr,
+    mao: mesa.mao,
     quem: ordem.map((cada): Figurante => {
       const f = fichas.find(({ id }) => id === cada.ficha)?.f;
       const um = comFicha(cada, f);

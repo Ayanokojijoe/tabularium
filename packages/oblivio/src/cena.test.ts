@@ -8,7 +8,7 @@ import {
   daFicha,
   dePe,
   distancia,
-  feridaDoNpc,
+  nasFichas,
   golpeia,
   jogaNoPalco,
   MESA_VAZIA,
@@ -283,9 +283,9 @@ describe('o palco', () => {
     expect(jogaNoPalco(m, 'ficha', noOutro, ['ficha', 'outra'])).toBe(m);
     // Um NPC com ficha pode ser alvo: o PE vai para ela.
     const depois = jogaNoPalco(m, 'ficha', noOutro, ['ficha']);
-    const npc = feridaDoNpc(depois, noOutro, [{ id: 'outra', f: divideLimite(f) }]);
+    const [npc] = nasFichas(depois, noOutro, 'ficha', [{ id: 'outra', f: divideLimite(f) }]);
     expect(npc && contas(npc.f).pe).toBe(2);
-    expect(feridaDoNpc(depois, noOutro, [])).toBeUndefined();
+    expect(nasFichas(depois, noOutro, 'ficha', [])).toEqual([]);
     expect(jogaNoPalco(m, 'de fora', { t: 'mover', lugar: 3 })).toBe(m);
     const escondido = { ...m, vis: false };
     expect(jogaNoPalco(escondido, 'ficha', { t: 'mover', lugar: 3 })).toBe(escondido);

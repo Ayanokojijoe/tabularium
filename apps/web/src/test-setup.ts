@@ -4,8 +4,8 @@ import 'fake-indexeddb/auto';
 import { configure } from '@testing-library/react';
 import { beforeEach } from 'vitest';
 
-// Esperas da tela (`findBy…`, `waitFor`): 1 s ficava apertado com a suíte em paralelo.
-configure({ asyncUtilTimeout: 3000 });
+// Esperas da tela (`findBy…`, `waitFor`): 3 s ficava apertado com a suíte em paralelo num PC de 4 núcleos.
+configure({ asyncUtilTimeout: 8000 });
 
 // Boas-vindas e dicas da primeira vez: os testes partem de um app já conhecido (os testes
 // delas limpam isto).

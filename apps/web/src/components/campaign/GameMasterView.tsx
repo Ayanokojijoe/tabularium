@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import {
   ArchiveIcon,
   BookOpenIcon,
+  BookOpenTextIcon,
   DicesIcon,
   DramaIcon,
   FileTextIcon,
@@ -15,7 +16,9 @@ import {
   SettingsIcon,
   ShipIcon,
   SkullIcon,
+  SpadeIcon,
   SwordsIcon,
+  TentIcon,
   Trash2Icon,
   UsersIcon,
 } from 'lucide-react';
@@ -54,7 +57,15 @@ import { GameMasterPlayers, GameMasterSessionBar } from '@/components/live/Sessi
 import { useLiveSession } from '@/components/live/use-live-session';
 import { OnePieceTools } from '@/components/sheet/one-piece/OnePieceTools';
 import { ONE_PIECE_TEMPLATE_ID } from '@/components/sheet/one-piece/rules';
-import { MonsterArea } from '@/components/sheet/monstros/MonsterArea';
+import { MonsterArea } from '@/components/sheet/monstros/lazy';
+import { DND_TEMPLATE_ID } from '@/components/sheet/dnd/template-id';
+import { PATHFINDER_TEMPLATE_ID } from '@/components/sheet/pathfinder/rules';
+import { SacramentoBand, SacramentoDuel } from '../sheet/sacramento/lazy';
+import { SACRAMENTO_TEMPLATE_ID } from '../sheet/sacramento/template-id';
+import { ChamadoDeCthulhuTable } from '../sheet/chamado-de-cthulhu/lazy';
+import { CTHULHU_TEMPLATE_ID } from '../sheet/chamado-de-cthulhu/template-id';
+import { SegundaOrdemTable } from '../sheet/segunda-ordem/lazy';
+import { SEGUNDA_ORDEM_TEMPLATE_ID } from '../sheet/segunda-ordem/template-id';
 import { VACUO_TEMPLATE_ID } from '@/components/sheet/vacuo/rules';
 import { VacuoTable } from '@/components/sheet/vacuo/VacuoTable';
 import { CampaignStory } from '@/components/story/CampaignStory';
@@ -93,10 +104,22 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
   const isVacuo = campaign.templateRef.id === VACUO_TEMPLATE_ID;
   const hasShip = isVacuo || campaign.templateRef.id === ONE_PIECE_TEMPLATE_ID;
   const section = oneOf(CAMPAIGN_SECTIONS, place.section) ?? 'mesa';
-  // A área de monstros do AlienRPG, ou as ferramentas do Mestre de One Piece.
+  // Monstros e encontros, ou fichas de NPC: só nos sistemas com a área deles.
+  const isSacramento = campaign.templateRef.id === SACRAMENTO_TEMPLATE_ID;
+  const isSegundaOrdem = campaign.templateRef.id === SEGUNDA_ORDEM_TEMPLATE_ID;
   const isOnePiece = campaign.templateRef.id === ONE_PIECE_TEMPLATE_ID;
-  const hasMonsters = isVacuo || isOnePiece;
-  const absent = (section === 'navio' && !hasShip) || (section === 'monstros' && !hasMonsters);
+  const isCthulhu = campaign.templateRef.id === CTHULHU_TEMPLATE_ID;
+  // Estes têm a mesa inteira do Mestre: criaturas, a cena e a ordem dela.
+  const ownTable = isSegundaOrdem || isCthulhu;
+  const hasMonsters =
+    isSacramento ||
+    ownTable ||
+    isOnePiece ||
+    [DND_TEMPLATE_ID, PATHFINDER_TEMPLATE_ID, VACUO_TEMPLATE_ID].includes(campaign.templateRef.id);
+  const absent =
+    (section === 'navio' && !hasShip) ||
+    (section === 'monstros' && !hasMonsters) ||
+    ((section === 'duelo' || section === 'bando') && !isSacramento);
   const tab = absent ? 'mesa' : section;
   const collection = oneOf(COLLECTIONS, place.part) ?? 'documentos';
   const reference = oneOf(REFERENCES, place.part) ?? 'bestiario';
@@ -125,10 +148,13 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
     tab === 'historia' ||
     tab === 'mural' ||
     tab === 'navio' ||
+    tab === 'duelo' ||
+    tab === 'bando' ||
     tab === 'calendario' ||
     (tab === 'acervo' && collection === 'documentos');
   // Os monstros têm a própria rodada: não precisam do painel ao lado nem em sessão.
-  const wide = tab === 'monstros' || (roomy && !active);
+  const creatures = ownTable && tab === 'consulta' && reference === 'bestiario';
+  const wide = tab === 'monstros' || creatures || (roomy && !active);
   // No computador, o combate e as rolagens não são abas: o painel ao lado mostra a mesa.
   const main: CampaignSectionId = side ? 'mesa' : tab;
   const playing = active && live.music?.playing === true;
@@ -153,9 +179,33 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
       ? [
           {
             ...to('monstros'),
-            label: isOnePiece ? 'Ferramentas' : 'Monstros',
-            icon: SkullIcon,
+            label: isSacramento
+              ? 'NPCs'
+              : isCthulhu
+                ? 'Guardião'
+                : isSegundaOrdem
+                  ? 'Mestre'
+                  : isOnePiece
+                    ? 'Ferramentas'
+                    : 'Monstros',
+            icon: isSacramento ? DramaIcon : ownTable ? BookOpenTextIcon : SkullIcon,
             more: true,
+          },
+        ]
+      : []),
+    ...(isSacramento
+      ? [
+          {
+            ...to('bando'),
+            label: 'Bando',
+            icon: TentIcon,
+          },
+          {
+            ...to('duelo'),
+            label: 'Duelo',
+            icon: SpadeIcon,
+            live:
+              live.kind === 'mestre' && active && (live.duel !== null || live.duelCalls.length > 0),
           },
         ]
       : []),
@@ -287,6 +337,8 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
             ) : (
               <MonsterArea campaign={campaign} template={template} />
             ))}
+          {main === 'bando' && <SacramentoBand campaign={campaign} template={template} />}
+          {main === 'duelo' && <SacramentoDuel campaign={campaign} template={template} />}
           {main === 'acervo' && (
             <>
               {/* No celular, um documento aberto usa a tela: a seta dele volta à lista. */}
@@ -315,7 +367,13 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
                 active={reference}
                 onChange={(part) => navigate(campaignPath(campaign.id, 'consulta', part))}
               />
-              {reference === 'bestiario' && (
+              {creatures &&
+                (isCthulhu ? (
+                  <ChamadoDeCthulhuTable campaign={campaign} />
+                ) : (
+                  <SegundaOrdemTable campaign={campaign} open="criaturas" />
+                ))}
+              {reference === 'bestiario' && !ownTable && (
                 <CampaignBestiary campaign={campaign} template={template} />
               )}
               {reference === 'npcs' && (
@@ -366,8 +424,17 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
               checkDice={template?.checkDice ?? '1d20'}
             />
           </div>
-          <div className={cn(tab === 'rolagens' && 'max-lg:hidden')}>
-            {active ? (
+          <div className={cn('space-y-4', tab === 'rolagens' && 'max-lg:hidden')}>
+            {/* Sem iniciativa: a rodada anda por fases. Uma mesa só: `wide` já a mostra inteira. */}
+            {active && isSegundaOrdem && !wide && (
+              <SegundaOrdemTable campaign={campaign} open="rodada" />
+            )}
+            {/* A ordem é pela DES de cada um: a cena do Guardião no lugar da iniciativa rolada. */}
+            {active && isCthulhu && !wide && (
+              <ChamadoDeCthulhuTable campaign={campaign} open="ce" />
+            )}
+            {/* Um combate por ordem que já estava aberto continua à mão, para encerrar. */}
+            {active && !isCthulhu && (!isSegundaOrdem || inCombat) ? (
               <GameMasterInitiative
                 campaignId={campaign.id}
                 checkDice={template?.checkDice}

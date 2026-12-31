@@ -55,6 +55,15 @@ export function OblivioTable({
     [players, memories],
   );
 
+  /** Quem está online, com a folha pronta, escolhe onde recebe os golpes. */
+  const choosers = useMemo(
+    () =>
+      (players ?? [])
+        .filter(({ online, sheet }) => online && savedSheet(sheet?.values ?? {}))
+        .map(({ sheetId }) => sheetId),
+    [players],
+  );
+
   const stored = useCombatSheets(campaign);
   const saved = useMemo(
     () =>
@@ -204,6 +213,7 @@ export function OblivioTable({
         aoRolar: roll,
         fechaDados: () => diceTable.close(),
         mostravel: active,
+        escolhem: choosers,
         inicio: open,
       }}
     />

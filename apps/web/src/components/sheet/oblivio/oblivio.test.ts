@@ -12,7 +12,7 @@ import template from '../../../../../../packages/templates/community/oblivio.jso
 import { SHEET_FIELDS } from '../saved-sheet';
 import { SheetMemory } from './memory';
 import { changesOf } from './saving';
-import { playOf, sceneOf, stageOf } from './stage';
+import { actionOf, playOf, sceneOf, stageOf } from './stage';
 import { followTracker, trackerOf } from './turn-order';
 
 const compiled = (() => {
@@ -136,6 +136,16 @@ describe('o palco que vai para a mesa', () => {
     expect(JSON.stringify(rat)).not.toMatch(/stress|armor|points|\b7\b/);
     expect([...(shown?.pictures ?? [])]).toEqual([['p', picture]]);
     expect(stageOf({ ...table, vis: false }, sheets, [], [])).toBeNull();
+  });
+
+  it('o golpe que espera vai só para quem joga, e volta igual', () => {
+    const hit = { id: 'g', de: 'Rato', g: 'Mordida', para: 'p', pe: 4, maz: ['ferida'] };
+    const waiting = { ...table, noAr: [hit, { ...hit, id: 'h', para: 'r' }] };
+    const view = stageOf(waiting, sheets, [], [{ sheetId: 's' }]);
+    expect(StageSchema.safeParse(view?.stage).success).toBe(true);
+    expect(view && sceneOf(view.stage, view.pictures).noAr).toEqual([hit]);
+    expect(playOf(actionOf({ t: 'receber', golpe: 'g' }))).toEqual({ t: 'receber', golpe: 'g' });
+    expect(playOf(actionOf({ t: 'sair' }))).toEqual({ t: 'sair' });
   });
 
   it('na folha de quem joga, volta a ser a cena', () => {

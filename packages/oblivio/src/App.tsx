@@ -13,6 +13,7 @@ import { contas, fichaNova, novoId, papelDe } from './regras';
 import { Rolagem } from './Rolagem';
 import { aparencia, desenhoDoTema, temaDe } from './temas';
 import type { Criado, Ficha, Mesa } from './tipos';
+import { RecebeGolpe } from './Vida';
 import { Cartao, ContextoDaFicha, ContextoDoPalco, Desenho, Janela, usePalco } from './ui';
 
 /** Quantas mudanças dá para desfazer. */
@@ -208,6 +209,15 @@ export function FolhaDeOblivio({ ponte }: { ponte: PonteDaFicha }) {
   };
   const aparece = s ?? fichaNova();
   const naVez = ponte.palco?.cena.quem.find(({ id }) => id === ponte.palco?.cena.vez);
+  const [recebidos, setRecebidos] = useState<string[]>([]);
+  const [adiado, setAdiado] = useState('');
+  /** O golpe que espera ela dizer onde recebe. */
+  const [golpe] =
+    ponte.palco?.cena.noAr?.filter(
+      ({ id, para }) =>
+        !recebidos.includes(id) &&
+        ponte.palco?.cena.quem.some((um) => um.id === para && um.ficha === ponte.palco?.eu),
+    ) ?? [];
   const minhaVez = !!naVez && naVez.ficha === ponte.palco?.eu;
   return (
     <ContextoDoPalco.Provider value={palco}>
@@ -228,6 +238,11 @@ export function FolhaDeOblivio({ ponte }: { ponte: PonteDaFicha }) {
                 <span className="resumo">
                   Estresse {c.pe}/{c.total} · Coragem {c.coragem} · PA {s.pa.c}/{s.pa.m}
                 </span>
+              )}
+              {s && golpe && (
+                <button className="tbtn perigo" onClick={() => setAdiado('visto')}>
+                  Receber {golpe.pe} PE
+                </button>
               )}
               {s && ponte.ferramentas}
               {s && (
@@ -328,6 +343,21 @@ export function FolhaDeOblivio({ ponte }: { ponte: PonteDaFicha }) {
               </>
             )}
             {tela}
+            {s && golpe && adiado !== golpe.id && (
+              <ContextoDoPalco.Provider value={{ ...palco, close: () => setAdiado(golpe.id) }}>
+                <div className={adiado ? undefined : 'aposGolpe'}>
+                  <RecebeGolpe
+                    key={golpe.id}
+                    golpe={golpe}
+                    feito={() => {
+                      setRecebidos((antes) => [...antes, golpe.id]);
+                      setAdiado('');
+                      ponte.palco?.joga({ t: 'receber', golpe: golpe.id });
+                    }}
+                  />
+                </div>
+              </ContextoDoPalco.Provider>
+            )}
             {recado}
             <Confirmacao />
           </Rolagem>
@@ -467,6 +497,7 @@ export function MesaDeOblivio({ ponte }: { ponte: PonteDaMesa }) {
               ini={parte}
               aoIr={setParte}
               guardadas={ponte.guardadas}
+              escolhem={ponte.escolhem}
               abre={(qual) => {
                 const id = qual || novoId();
                 if (!qual) {

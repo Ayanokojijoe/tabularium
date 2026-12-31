@@ -263,8 +263,22 @@ export interface Lance {
   g?: string | undefined;
   t: 'dano' | 'protecao' | 'cura' | 'nada';
 }
+/** Um golpe que acertou e espera quem joga dizer onde recebe. */
+export interface GolpeNoAr {
+  id: string;
+  /** Quem atacou, pelo nome. */
+  de: string;
+  /** O golpe. */
+  g: string;
+  /** Quem recebe, pelo lugar na cena. */
+  para: string;
+  pe: number;
+  maz: string[];
+}
 export interface Mesa {
   ps: NaCena[];
+  /** Os golpes à espera de quem os recebe. */
+  noAr?: GolpeNoAr[];
   vez: number;
   rod: number;
   /** A ordem: Velocidade, Prontidão, ou a fila à mão. */
@@ -318,12 +332,15 @@ export interface CenaNoPalco {
   fundo: string;
   /** Na ordem em que agem. */
   quem: Figurante[];
+  noAr?: GolpeNoAr[] | undefined;
   lance?: Lance | undefined;
 }
 /** O que quem joga faz com a Persona dele. */
 export type Jogada =
   | { t: 'entrar' }
   | { t: 'sair' }
+  /** Já recebeu, na ficha dela, o golpe que esperava. */
+  | { t: 'receber'; golpe: string }
   | { t: 'mover'; lugar: number }
   | { t: 'ferir'; para: string; prot: number; pe: number };
 export interface Saida {

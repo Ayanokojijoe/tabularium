@@ -3,6 +3,7 @@ import { useState } from 'react';
 import {
   comCoragem,
   comecaOutra,
+  comMazelas,
   cura,
   curaDaVolta,
   curaDoDescanso,
@@ -30,7 +31,7 @@ import { achaItem, comGambiarra, gastaUso, modsDaGambiarra } from './itens';
 import { comPe, deCarne, metade, perdeu, REGIOES, torsoCheio, type Partilha } from './regras';
 import { useRolagem } from './Rolagem';
 import { MAZELAS } from './textos';
-import type { Destino, Ficha, Parte } from './tipos';
+import type { Destino, Ficha, GolpeNoAr, Parte } from './tipos';
 import { Conta, Desenho, Janela, Numero, useFicha, usePalco } from './ui';
 import { comUsos, PERIODOS, usosDe } from './usos';
 
@@ -241,17 +242,13 @@ export function OpcoesDeDestino({ s }: { s: Ficha }) {
   );
 }
 
-/** Sofre dano: quanto, e em que parte do corpo ou equipamento. */
-function SofreDano() {
+/** A escolha de onde o PE cai, e para onde vai o que não couber. */
+function useOnde(vem: number) {
   const { s, up } = useFicha();
-  const { close, toast } = usePalco();
+  const { toast } = usePalco();
   const { corpo, itens } = destinosDe(s);
-  const [pe, setPe] = useState(1);
   const guarda = escudoEmGuarda(s);
   const [onde, setOnde] = useState<Destino>(guarda >= 0 ? `item:${guarda}` : 'torso');
-  const segura = salvaguarda(s);
-  const [ataque, setAtaque] = useState(true);
-  const vem = ataque ? Math.max(0, pe - segura) : pe;
   const chega = peQueChega(s, vem);
   const qual = [...corpo, ...itens].find(({ k }) => k === onde);
   const passa = qual ? Math.max(0, qual.c + chega - qual.m) : 0;
@@ -259,6 +256,78 @@ function SofreDano() {
   const [outra, setOutra] = useState<Parte | ''>('');
   const resto = (cabeEm.find(({ k }) => k === outra) ??
     [...cabeEm].sort((a, b) => b.m - b.c - (a.m - a.c))[0]) as { k: Parte } | undefined;
+  return {
+    chega,
+    pode: !!chega && !!qual,
+    sorteia: () => {
+      const vivas = corpo.filter(({ c, m }) => c < m);
+      const sorteada = vivas[Math.floor(Math.random() * vivas.length)];
+      if (sorteada) setOnde(sorteada.k);
+    },
+    aplica: (mazelas: readonly string[] = []) => {
+      up('dano', (antes) => comMazelas(sofre(antes, onde, vem, resto?.k), mazelas));
+      toast(passa ? `${chega} PE, ${passa} em outra parte` : `${qual?.nome}: ${chega} PE`);
+    },
+    quadro: (
+      <>
+        {[
+          { l: 'Corpo', quais: corpo },
+          { l: 'Equipamento carregado', quais: itens },
+        ].map(
+          ({ l, quais }) =>
+            quais.length > 0 && (
+              <div key={l} role="group" aria-label={l}>
+                <div className="sub">{l}</div>
+                <div className="alvos">
+                  {quais.map(({ k, nome, c, m }) => (
+                    <button
+                      key={k}
+                      className={`alvo${onde === k ? ' on' : ''}`}
+                      aria-pressed={onde === k}
+                      onClick={() => setOnde(k)}
+                    >
+                      <b>{nome}</b>
+                      <span>
+                        {c}/{m}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ),
+        )}
+        {s.maz.carnefraca && <p className="texto warn">Carne Fraca: o dano dobra, e ela acaba.</p>}
+        {passa > 0 && (
+          <label className="linha">
+            <span className="warn">Não cabe tudo ali. Os outros {passa} PE vão para</span>
+            <select
+              className="curto"
+              aria-label="Para onde vai o que sobra"
+              value={resto?.k ?? ''}
+              onChange={(evento) => setOutra(evento.target.value as Parte)}
+            >
+              {!resto && <option value="">nenhuma: tudo cheio</option>}
+              {cabeEm.map(({ k, curto, c, m }) => (
+                <option key={k} value={k}>
+                  {curto} {c}/{m}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </>
+    ),
+  };
+}
+
+/** Sofre dano: quanto, e em que parte do corpo ou equipamento. */
+function SofreDano() {
+  const { s } = useFicha();
+  const { close } = usePalco();
+  const [pe, setPe] = useState(1);
+  const segura = salvaguarda(s);
+  const [ataque, setAtaque] = useState(true);
+  const { chega, pode, sorteia, aplica, quadro } = useOnde(ataque ? Math.max(0, pe - segura) : pe);
   return (
     <Janela
       t="Sofrer dano"
@@ -269,10 +338,9 @@ function SofreDano() {
           </button>
           <button
             className="tbtn forte"
-            disabled={!chega || !qual}
+            disabled={!pode}
             onClick={() => {
-              up('dano', (antes) => sofre(antes, onde, vem, resto?.k));
-              toast(passa ? `${chega} PE, ${passa} em outra parte` : `${qual?.nome}: ${chega} PE`);
+              aplica();
               close();
             }}
           >
@@ -285,62 +353,11 @@ function SofreDano() {
         <Conta l="Quanto PE" v={pe} on={setPe} max={99}>
           <Numero className="curtinho" aria-label="Quanto PE" v={pe} on={setPe} />
         </Conta>
-        <button
-          className="espb largo"
-          onClick={() => {
-            const vivas = corpo.filter(({ c, m }) => c < m);
-            const sorteada = vivas[Math.floor(Math.random() * vivas.length)];
-            if (sorteada) setOnde(sorteada.k);
-          }}
-        >
+        <button className="espb largo" onClick={sorteia}>
           Sortear a região
         </button>
       </div>
-      {[
-        { l: 'Corpo', quais: corpo },
-        { l: 'Equipamento carregado', quais: itens },
-      ].map(
-        ({ l, quais }) =>
-          quais.length > 0 && (
-            <div key={l} role="group" aria-label={l}>
-              <div className="sub">{l}</div>
-              <div className="alvos">
-                {quais.map(({ k, nome, c, m }) => (
-                  <button
-                    key={k}
-                    className={`alvo${onde === k ? ' on' : ''}`}
-                    aria-pressed={onde === k}
-                    onClick={() => setOnde(k)}
-                  >
-                    <b>{nome}</b>
-                    <span>
-                      {c}/{m}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          ),
-      )}
-      {s.maz.carnefraca && <p className="texto warn">Carne Fraca: o dano dobra, e ela acaba.</p>}
-      {passa > 0 && (
-        <label className="linha">
-          <span className="warn">Não cabe tudo ali. Os outros {passa} PE vão para</span>
-          <select
-            className="curto"
-            aria-label="Para onde vai o que sobra"
-            value={resto?.k ?? ''}
-            onChange={(evento) => setOutra(evento.target.value as Parte)}
-          >
-            {!resto && <option value="">nenhuma: tudo cheio</option>}
-            {cabeEm.map(({ k, curto, c, m }) => (
-              <option key={k} value={k}>
-                {curto} {c}/{m}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
+      {quadro}
       {segura > 0 && (
         <button
           className={`espb largo${ataque ? ' on' : ''}`}
@@ -350,6 +367,50 @@ function SofreDano() {
           É um ataque: a Companhia segura {segura}
         </button>
       )}
+    </Janela>
+  );
+}
+
+/** Um golpe acertou no palco: quem joga escolhe a região, ou o equipamento, que recebe. */
+export function RecebeGolpe({ golpe, feito }: { golpe: GolpeNoAr; feito: () => void }) {
+  const { close } = usePalco();
+  const { s } = useFicha();
+  const { chega, pode, sorteia, aplica, quadro } = useOnde(golpe.pe);
+  const nomes = MAZELAS.filter(({ k }) => golpe.maz.includes(k)).map(({ n }) => n);
+  return (
+    <Janela
+      t="Você foi atingido"
+      pe={
+        <>
+          <button className="tbtn" onClick={close}>
+            Ver a ficha antes
+          </button>
+          <button
+            className="tbtn forte"
+            disabled={!pode}
+            onClick={() => {
+              aplica(golpe.maz);
+              feito();
+            }}
+          >
+            Receber {chega} PE
+          </button>
+        </>
+      }
+    >
+      <p className="texto">
+        <b>{golpe.de}</b> usou <b>{golpe.g}</b> em você: {golpe.pe} PE
+        {nomes.length > 0 && ` e ${nomes.join(', ')}`}. Onde você recebe?
+      </p>
+      <div className="linha">
+        <button className="espb largo" onClick={sorteia}>
+          Sortear a região
+        </button>
+        {escudoEmGuarda(s) >= 0 && (
+          <span className="fraco">O escudo em Prontidão já está escolhido.</span>
+        )}
+      </div>
+      {quadro}
     </Janela>
   );
 }

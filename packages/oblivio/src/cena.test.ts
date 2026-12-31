@@ -17,6 +17,7 @@ import {
   noPalco,
   ordemDaMesa,
   passaVez,
+  poeNoAr,
   tiraDaCena,
   poeAmeaca,
   poePersona,
@@ -64,6 +65,23 @@ describe('a cena', () => {
     expect([m.rod, m.vez]).toEqual([2, 0]);
     const caida = mesa(um('a', 1, 10));
     expect(passaVez(caida, dePe)).toBe(caida);
+  });
+
+  it('o golpe espera quem joga dizer onde recebe, e só essa pessoa o tira do ar', () => {
+    const [ana, leo] = [
+      { ...um('p', 1), ficha: 'ana' },
+      { ...um('q', 1), ficha: 'leo' },
+    ];
+    const golpe = { de: 'Rato', g: 'Mordida', para: 'p', pe: 4, maz: ['ferida'] };
+    const m = poeNoAr({ ...mesa(ana, leo), vis: true }, golpe);
+    const id = m.noAr?.[0].id ?? '';
+    expect(noPalco(m, [], []).noAr).toEqual([{ ...golpe, id }]);
+    expect(leMesa(JSON.parse(JSON.stringify(m))).noAr).toEqual(m.noAr);
+    expect(jogaNoPalco(m, 'leo', { t: 'receber', golpe: id })).toBe(m);
+    expect(jogaNoPalco(m, 'ana', { t: 'receber', golpe: id }).noAr).toEqual([]);
+    // Quem sai da cena leva junto o que esperava.
+    expect(tiraDaCena(m, 'p').noAr).toEqual([]);
+    expect(tiraDaCena(m, 'q').noAr).toHaveLength(1);
   });
 
   it('tira da cena: a vez de quem sai passa para o próximo, com a rodada certa', () => {

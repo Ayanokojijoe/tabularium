@@ -72,6 +72,18 @@ export function stageOf(
     };
   });
   const { lance } = scene;
+  // Só o de quem joga: os outros, Quem Narra resolve.
+  const pending = (scene.noAr ?? [])
+    .filter(({ para }) => figures.some(({ id, sheetId }) => id === para && sheetId))
+    .slice(-40)
+    .map(({ id, de, g, para, pe, maz }) => ({
+      id,
+      to: para,
+      from: de.slice(0, 80),
+      move: g.slice(0, 60),
+      damage: Math.min(999, pe),
+      marks: maz,
+    }));
   return {
     pictures,
     stage: {
@@ -79,6 +91,7 @@ export function stageOf(
       activeId: scene.vez,
       backdrop: custom ? '' : scene.fundo.slice(0, 40),
       figures,
+      ...(pending.length ? { pending } : {}),
       ...(lance
         ? {
             beat: {
@@ -117,6 +130,14 @@ export function sceneOf(stage: Stage, pictures: ReadonlyMap<string, string>): Ce
       t: beat.kind,
       g: beat.move,
     },
+    noAr: stage.pending?.map(({ id, to, from, move, damage, marks }) => ({
+      id,
+      para: to,
+      de: from,
+      g: move,
+      pe: damage,
+      maz: marks,
+    })),
     quem: stage.figures.map((one): Figurante => {
       const measure = (meter: StageFigure['stress']) => meter && { v: meter.value, m: meter.max };
       return {
@@ -147,12 +168,16 @@ export function sceneOf(stage: Stage, pictures: ReadonlyMap<string, string>): Ce
 export const actionOf = (play: Jogada): StageAction =>
   play.t === 'entrar' || play.t === 'sair'
     ? { kind: play.t }
-    : play.t === 'mover'
-      ? { kind: 'mover', place: play.lugar }
-      : { kind: 'ferir', to: play.para, armor: play.prot, damage: play.pe };
+    : play.t === 'receber'
+      ? { kind: 'receber', hit: play.golpe }
+      : play.t === 'mover'
+        ? { kind: 'mover', place: play.lugar }
+        : { kind: 'ferir', to: play.para, armor: play.prot, damage: play.pe };
 export const playOf = (action: StageAction): Jogada =>
   action.kind === 'entrar' || action.kind === 'sair'
     ? { t: action.kind }
-    : action.kind === 'mover'
-      ? { t: 'mover', lugar: action.place }
-      : { t: 'ferir', para: action.to, prot: action.armor, pe: action.damage };
+    : action.kind === 'receber'
+      ? { t: 'receber', golpe: action.hit }
+      : action.kind === 'mover'
+        ? { t: 'mover', lugar: action.place }
+        : { t: 'ferir', para: action.to, prot: action.armor, pe: action.damage };

@@ -164,7 +164,8 @@ export function AcoesDaAmeaca({
 /** O que o alvo sofre, e em que região. */
 export interface Sofrido {
   pe: number;
-  regiao: Destino;
+  /** Ou quem joga escolhe, na ficha dele. */
+  regiao: Destino | 'escolhe';
   mazelas: string[];
   /** Quanto de Proteção perde. */
   prot: number;
@@ -179,6 +180,7 @@ export function Recebe({
   f,
   prot = 0,
   comeca = 0,
+  escolhe = false,
   aplica,
   desiste,
 }: {
@@ -190,6 +192,8 @@ export function Recebe({
   prot?: number;
   /** O PE que já foi rolado. */
   comeca?: number;
+  /** O alvo é de quem está online: ele pode escolher onde recebe. */
+  escolhe?: boolean;
   aplica: (sofrido: Sofrido) => void;
   desiste: () => void;
 }) {
@@ -203,8 +207,11 @@ export function Recebe({
   const partes = f ? partesDe(f) : [];
   const escudo = f ? escudoEmGuarda(f) : -1;
   const guarda: Destino | undefined = escudo >= 0 ? `item:${escudo}` : undefined;
-  const [regiao, setRegiao] = useState<Destino>(
-    () => guarda ?? partes[Math.floor(Math.random() * partes.length)]?.k ?? 'torso',
+  const [regiao, setRegiao] = useState<Destino | 'escolhe'>(
+    () =>
+      (escolhe ? 'escolhe' : guarda) ??
+      partes[Math.floor(Math.random() * partes.length)]?.k ??
+      'torso',
   );
   const [mazelas, setMazelas] = useState<string[]>([]);
   const [empurra, setEmpurra] = useState(0);
@@ -268,8 +275,9 @@ export function Recebe({
             className="curto"
             aria-label="Onde acerta"
             value={regiao}
-            onChange={(evento) => setRegiao(evento.target.value as Destino)}
+            onChange={(evento) => setRegiao(evento.target.value as Destino | 'escolhe')}
           >
+            {escolhe && <option value="escolhe">quem joga escolhe</option>}
             <OpcoesDeDestino s={f} />
           </select>
         )}

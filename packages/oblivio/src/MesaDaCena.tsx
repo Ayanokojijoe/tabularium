@@ -16,7 +16,9 @@ import {
   noPalco,
   ordemDaMesa,
   passaVez,
+  poeNoAr,
   poePersona,
+  tiraDoAr,
   tiraDaCena,
   vaiPara,
   type Onde,
@@ -53,7 +55,7 @@ import { regioesQueRestam } from './ameacas';
 import { comDanoFeito, novoId, PA_DO_ATAQUE, partesDe } from './regras';
 import { useRolagem } from './Rolagem';
 import { MAZELAS } from './textos';
-import type { DaMesa, Destino, Ficha, Figurante, Mesa, NaCena } from './tipos';
+import type { DaMesa, Destino, Ficha, Figurante, GolpeNoAr, Mesa, NaCena } from './tipos';
 import { Dobra, Janela, Numero, Texto, usePalco } from './ui';
 import { OpcoesDeDestino } from './Vida';
 
@@ -62,6 +64,49 @@ const ORDENS = [
   ['pront', 'Prontidão'],
   ['fila', 'Fila à mão'],
 ] as const;
+
+/** Um golpe que espera quem joga. Se a pessoa demorar, Quem Narra resolve por ela. */
+function NoAr({
+  golpe,
+  nome,
+  f,
+  aplica,
+  cancela,
+}: {
+  golpe: GolpeNoAr;
+  nome: string;
+  f: Ficha;
+  aplica: (onde: Destino) => void;
+  cancela: () => void;
+}) {
+  const escudo = escudoEmGuarda(f);
+  const [onde, setOnde] = useState<Destino>(() => {
+    if (escudo >= 0) return `item:${escudo}`;
+    const partes = partesDe(f);
+    return partes[dado(partes.length || 1) - 1]?.k ?? 'torso';
+  });
+  return (
+    <div className="recebe noAr linha" role="status">
+      <span className="cresce">
+        <b>{nome}</b> está escolhendo onde recebe {golpe.pe} PE ({golpe.g}).
+      </span>
+      <select
+        className="curto"
+        aria-label={`Onde ${nome} recebe`}
+        value={onde}
+        onChange={(evento) => setOnde(evento.target.value as Destino)}
+      >
+        <OpcoesDeDestino s={f} />
+      </select>
+      <button className="tbtn" onClick={() => aplica(onde)}>
+        Resolver aqui
+      </button>
+      <button className="tbtn" onClick={cancela}>
+        Cancelar o golpe
+      </button>
+    </div>
+  );
+}
 
 export function Cena({
   m,
@@ -72,6 +117,7 @@ export function Cena({
   ir,
   abre,
   guardadas,
+  escolhem,
 }: {
   m: Mesa;
   set: MudaMesa;
@@ -80,6 +126,8 @@ export function Cena({
   mostravel?: boolean | undefined;
   ir: (aba: string) => void;
   guardadas: readonly DaMesa[];
+  /** De quem escolhe, na própria ficha, onde recebe os golpes. */
+  escolhem: readonly string[];
   /** Abre a folha de uma Persona guardada. */
   abre: (id: string) => void;
 }) {
@@ -171,6 +219,7 @@ export function Cena({
     }
   };
   const espera = useRef(0);
+  const escolhe = (ficha: string | undefined) => !!m.vis && !!ficha && escolhem.includes(ficha);
   const tira = (id: string) => {
     // Na vez de quem sai, o turno acaba como sempre, e começa o do próximo.
     if (m.rod && ordemDaMesa(m)[m.vez]?.id === id) proximo();
@@ -200,7 +249,11 @@ export function Cena({
     const escudo = f ? escudoEmGuarda(f) : -1;
     const sofrido: Sofrido = {
       pe: Math.max(0, pe - (f ? salvaguarda(f) : 0)),
-      regiao: escudo >= 0 ? `item:${escudo}` : (partes[dado(partes.length || 1) - 1]?.k ?? 'torso'),
+      regiao: escolhe(alvo.ficha)
+        ? 'escolhe'
+        : escudo >= 0
+          ? `item:${escudo}`
+          : (partes[dado(partes.length || 1) - 1]?.k ?? 'torso'),
       mazelas: [],
       prot: tira,
     };
@@ -273,11 +326,17 @@ export function Cena({
     const de = mesa.ps.find(({ id }) => id === qual.de);
     const f = alvo && dona(alvo);
     if (qual.acao?.t === 'Ação' && de) mudaPa(de, -PA_DO_ATAQUE);
-    if (alvo && f && alvo.ficha && (pe || mazelas.length)) {
-      mudaDona(alvo.ficha, comMazelas(sofrePe(f, regiao, pe), mazelas));
+    // Sem PE não há o que escolher.
+    const adia = regiao === 'escolhe' && pe > 0;
+    if (alvo && f && alvo.ficha && !adia && (pe || mazelas.length)) {
+      const onde = regiao === 'escolhe' ? 'torso' : regiao;
+      mudaDona(alvo.ficha, comMazelas(sofrePe(f, onde, pe), mazelas));
     }
     set((mesaDeAgora) => {
-      const atual = empurra(mesaDeAgora, para, quanto);
+      const naFila = empurra(mesaDeAgora, para, quanto);
+      const atual = adia
+        ? poeNoAr(naFila, { de: de?.n ?? '', g: qual.n, para, pe, maz: mazelas })
+        : naFila;
       const antes = prot
         ? {
             ...atual,
@@ -396,6 +455,25 @@ export function Cena({
           </>
         }
       >
+        {m.noAr?.map((golpe) => {
+          const um = ordem.find(({ id }) => id === golpe.para);
+          const f = um && donaDe(um);
+          if (!um?.ficha || !f) return null;
+          const { ficha } = um;
+          return (
+            <NoAr
+              key={golpe.id}
+              golpe={golpe}
+              nome={um.n}
+              f={f}
+              aplica={(onde) => {
+                mudaDona(ficha, comMazelas(sofrePe(f, onde, golpe.pe), golpe.maz));
+                set((antes) => tiraDoAr(antes, golpe.id));
+              }}
+              cancela={() => set((antes) => tiraDoAr(antes, golpe.id))}
+            />
+          );
+        })}
         {caiu && alvoDoGolpe ? (
           <Recebe
             key={`${caiu.para}${caiu.golpe.n}`}
@@ -404,6 +482,7 @@ export function Cena({
             f={donaDe(alvoDoGolpe)}
             prot={alvoDoGolpe.prot}
             comeca={caiu.pe ?? 0}
+            escolhe={escolhe(alvoDoGolpe.ficha)}
             aplica={(sofrido) => {
               aplica(caiu.golpe, caiu.para, sofrido);
               setCaiu(null);
@@ -721,7 +800,14 @@ export function Cena({
                         danger: true,
                       })
                     ) {
-                      set((antes) => ({ ...antes, ps: [], vez: 0, rod: 0, lance: undefined }));
+                      set((antes) => ({
+                        ...antes,
+                        ps: [],
+                        noAr: [],
+                        vez: 0,
+                        rod: 0,
+                        lance: undefined,
+                      }));
                     }
                   }}
                 >

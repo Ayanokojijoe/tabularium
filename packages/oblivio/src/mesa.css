@@ -1030,3 +1030,16 @@ body:has(.obl .guia) [data-atalhos-da-mesa] {
 .obl .entrada {
   margin: 12px 0;
 }
+/* O golpe aparece no palco antes de a janela perguntar onde ele cai. */
+.obl .aposGolpe .invmodal {
+  animation: surgeJanela 0.2s 1.5s both;
+}
+@keyframes surgeJanela {
+  from {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+.obl .noAr > .cresce {
+  flex-basis: 100%;
+}

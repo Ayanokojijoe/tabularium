@@ -39,6 +39,8 @@ export interface PonteDaMesa {
   /** As fichas de quem está jogando agora. */
   fichas: DaMesa[];
   aoMudarFicha: (id: string, ficha: Ficha) => void;
+  /** De quem está online e com a ficha pronta: esses escolhem onde recebem os golpes. */
+  escolhem?: readonly string[];
   /** As fichas deste aparelho que podem entrar na cena, como cópia. */
   guardadas?: DaMesa[];
   /** A mesa está em sessão: a ordem pode ir para a tela de quem joga. */

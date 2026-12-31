@@ -5,6 +5,7 @@ import { acumula } from './automacao';
 import { contas, novoId, partesDe, torsoCheio } from './regras';
 import { MAZELAS } from './textos';
 import type {
+  GolpeNoAr,
   Ameaca,
   CenaNoPalco,
   Ficha,
@@ -203,8 +204,19 @@ export function tiraDaCena(
   const daVez = mesa.rod ? ordemDaMesa(mesa)[mesa.vez]?.id : undefined;
   const outro = (um: NaCena) => um.id !== id && pode(um);
   const seguiu = daVez === id ? passaVez(mesa, outro, cheia) : mesa;
-  return mudaCena(seguiu, (ps) => ps.filter((um) => um.id !== id));
+  const sem = mudaCena(seguiu, (ps) => ps.filter((um) => um.id !== id));
+  return sem.noAr ? { ...sem, noAr: sem.noAr.filter(({ para }) => para !== id) } : sem;
 }
+
+/** O golpe acertou, e quem joga escolhe na ficha dele onde recebe. */
+export const poeNoAr = (mesa: Mesa, golpe: Omit<GolpeNoAr, 'id'>): Mesa => ({
+  ...mesa,
+  noAr: [...(mesa.noAr ?? []), { ...golpe, id: novoId() }],
+});
+export const tiraDoAr = (mesa: Mesa, golpe: string): Mesa => ({
+  ...mesa,
+  noAr: mesa.noAr?.filter(({ id }) => id !== golpe),
+});
 
 export interface Onde {
   lado: Lado;
@@ -320,6 +332,12 @@ export function jogaNoPalco(
   const quem = mesa.ps.find((um) => um.ficha === ficha);
   if (!quem || !mesa.vis) return mesa;
   if (jogada.t === 'sair') return tiraDaCena(mesa, quem.id);
+  if (jogada.t === 'receber') {
+    // Só tira do ar o que é dela.
+    return mesa.noAr?.some(({ id, para }) => id === jogada.golpe && para === quem.id)
+      ? tiraDoAr(mesa, jogada.golpe)
+      : mesa;
+  }
   if (jogada.t === 'mover') return vaiPara(mesa, quem.id, jogada.lugar);
   const alvo = mesa.ps.find(({ id }) => id === jogada.para);
   // Em quem joga, quem causa PE é Quem Narra, que escolhe a região.
@@ -354,6 +372,7 @@ export function noPalco(
     vez: mesa.rod ? (ordem[mesa.vez]?.id ?? null) : null,
     fundo: mesa.fundo ?? '',
     lance: mesa.lance,
+    noAr: mesa.noAr,
     quem: ordem.map((cada): Figurante => {
       const f = fichas.find(({ id }) => id === cada.ficha)?.f;
       const um = comFicha(cada, f);

@@ -56,6 +56,22 @@ export const StageSchema = z.object({
   backdrop: z.string().max(40),
   /** Na ordem em que agem. */
   figures: z.array(StageFigureSchema).max(COMBATANT_LIMIT),
+  /** Os golpes que acertaram e esperam o jogador dizer onde recebe. */
+  pending: z
+    .array(
+      z.object({
+        id: IdSchema,
+        /** Quem recebe: o `id` da figura. */
+        to: IdSchema,
+        from: z.string().max(80),
+        move: z.string().max(60),
+        damage: AmountSchema,
+        /** As condições que vêm junto, pelo nome que o sistema dá a elas. */
+        marks: z.array(z.string().max(40)).max(20),
+      }),
+    )
+    .max(40)
+    .optional(),
   /** O que acabou de acontecer. O número muda a cada golpe. */
   beat: z
     .object({
@@ -85,6 +101,8 @@ export const StageActionSchema = z.discriminatedUnion('kind', [
   /** Põe o personagem dele na cena. */
   z.object({ kind: z.literal('entrar') }),
   z.object({ kind: z.literal('sair') }),
+  /** Já recebeu, na ficha dele, o golpe que esperava. */
+  z.object({ kind: z.literal('receber'), hit: IdSchema }),
   z.object({ kind: z.literal('mover'), place: PlaceSchema }),
   z.object({
     kind: z.literal('ferir'),

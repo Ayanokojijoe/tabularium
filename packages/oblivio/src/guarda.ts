@@ -6,10 +6,11 @@ import { acomoda, LUGARES } from './cena';
 import { ZONAS } from './dados';
 import { PAPEIS } from './papeis';
 import { fichaNova, itemNovo, MEMBROS, novoId, REGIOES, PE_DA_PROTESE } from './regras';
-import { CONHECIMENTOS } from './textos';
+import { CONHECIMENTOS, MAZELAS } from './textos';
 import { PE_DA_COMPANHIA } from './usos';
 import { LETRAS, temaDe } from './temas';
 import type {
+  GolpeNoAr,
   Ajuste,
   Ameaca,
   Atributo,
@@ -332,8 +333,21 @@ export function leMesa(valor: unknown): Mesa {
       ...(item.alt ? { alt: numero(item.alt, 50) } : {}),
       ...(imagem(item.corpo) ? { corpo: imagem(item.corpo) } : {}),
     }));
+  const noAr = soltos(lido.noAr)
+    .map((item): GolpeNoAr => ({
+      id: texto(item.id, 60),
+      de: texto(item.de, 120),
+      g: texto(item.g, 60),
+      para: texto(item.para, 60),
+      pe: numero(item.pe, 999),
+      maz: (Array.isArray(item.maz) ? (item.maz as unknown[]) : [])
+        .map((cada) => texto(cada, 30))
+        .filter((cada) => MAZELAS.some(({ k }) => k === cada)),
+    }))
+    .filter(({ id, para }) => id && ps.some((um) => um.id === para));
   return {
     ps: acomoda(ps),
+    ...(noAr.length ? { noAr } : {}),
     rod: numero(lido.rod, 9999),
     vez: numero(lido.vez, Math.max(0, ps.length - 1)),
     ini: (['pront', 'fila'] as const).find((ini) => ini === lido.ini) ?? 'vel',

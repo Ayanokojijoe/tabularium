@@ -27,6 +27,7 @@ export function MesaDeQuemNarra({
   ini = 'am',
   aoIr,
   guardadas = [],
+  escolhem = [],
 }: {
   m: Mesa;
   set: MudaMesa;
@@ -42,6 +43,8 @@ export function MesaDeQuemNarra({
   aoIr?: ((aba: string) => void) | undefined;
   /** As fichas do app, que entram na cena como cópia. */
   guardadas?: DaMesa[] | undefined;
+  /** De quem escolhe, na própria ficha, onde recebe os golpes. */
+  escolhem?: readonly string[] | undefined;
 }) {
   const { hb, open } = usePalco();
   const [aba, mudaAba] = useState(ini);
@@ -111,6 +114,7 @@ export function MesaDeQuemNarra({
           mostravel={mostravel}
           ir={setAba}
           guardadas={guardadas}
+          escolhem={escolhem}
           abre={abre}
         />
       )}

@@ -145,14 +145,14 @@ export function sceneOf(stage: Stage, pictures: ReadonlyMap<string, string>): Ce
 }
 
 export const actionOf = (play: Jogada): StageAction =>
-  play.t === 'entrar'
-    ? { kind: 'entrar' }
+  play.t === 'entrar' || play.t === 'sair'
+    ? { kind: play.t }
     : play.t === 'mover'
       ? { kind: 'mover', place: play.lugar }
       : { kind: 'ferir', to: play.para, armor: play.prot, damage: play.pe };
 export const playOf = (action: StageAction): Jogada =>
-  action.kind === 'entrar'
-    ? { t: 'entrar' }
+  action.kind === 'entrar' || action.kind === 'sair'
+    ? { t: action.kind }
     : action.kind === 'mover'
       ? { t: 'mover', lugar: action.place }
       : { t: 'ferir', para: action.to, prot: action.armor, pe: action.damage };

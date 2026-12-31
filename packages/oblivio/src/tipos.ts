@@ -64,6 +64,8 @@ export interface Item {
   pros: boolean;
   /** A prótese, ou a arma, que está no lugar deste membro. */
   em?: Membro;
+  /** A arma embutida na prótese deste membro. */
+  na?: Membro;
   /** Virou uma região do corpo. */
   amparo?: boolean;
   /** O nome no catálogo, para quando a pessoa muda o nome ou a foto. */
@@ -321,6 +323,7 @@ export interface CenaNoPalco {
 /** O que quem joga faz com a Persona dele. */
 export type Jogada =
   | { t: 'entrar' }
+  | { t: 'sair' }
   | { t: 'mover'; lugar: number }
   | { t: 'ferir'; para: string; prot: number; pe: number };
 export interface Saida {

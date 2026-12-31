@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { EQUIPAMENTOS } from './equipamento';
 import { figuraDoItem } from './imagens';
+import { faltaPara, presoNoCorpo } from './itens';
 import {
   comAmparo,
   comLimite,
@@ -19,7 +20,11 @@ import {
   partilhaIgual,
   perdeMembro,
   perdeu,
-  podeUsar,
+  armaNaProtese,
+  embuteArma,
+  FALHAS_DA_PROTESE,
+  proteseQuebrada,
+  soltaArma,
   quebrado,
   REGIOES,
   temHabilidade,
@@ -325,7 +330,7 @@ export function Amparo() {
   if (!temHabilidade(s, 'Amparo') && qual < 0) return null;
   const pode = s.inv
     .map((cada, i) => ({ cada, i }))
-    .filter(({ cada }) => cada.dm > 0 && !cada.em && (cada.amparo || !quebrado(cada)));
+    .filter(({ cada }) => cada.dm > 0 && !cada.em && !cada.na && (cada.amparo || !quebrado(cada)));
   return (
     <div className="z amparo" role="group" aria-label="Amparo">
       <span className="rnm">Amparo</span>
@@ -366,39 +371,69 @@ export function Amparo() {
 const DO_CATALOGO = (tipo: string) => EQUIPAMENTOS.filter(([grupo]) => grupo.startsWith(tipo));
 const PROTESE = DO_CATALOGO('Utilidades')[0][1][0];
 
-/** Escolhe o que fica no lugar do membro: um membro novo, ou uma arma. */
+type TipoDeProtese = 'membro' | 'juntos' | 'arma';
+
+/** Escolhe o que fica no lugar do membro: um membro novo, com ou sem arma, ou só a arma. */
 export function Protese({ k }: { k: Membro }) {
   const { s, up } = useFicha();
   const { close } = usePalco();
-  const [arma, setArma] = useState(false);
+  const embutida = s.inv.at(armaNaProtese(s, k));
+  const temArma = armaNaProtese(s, k) >= 0;
+  const [tipo, setTipo] = useState<TipoDeProtese>(temArma ? 'juntos' : 'membro');
+  const [nome, setNome] = useState('');
   const posta = s.pros[k];
   const membro = k[0] === 'b' ? 'Braço' : 'Perna';
+  const pedeArma = tipo !== 'membro';
   const minhas = s.inv.filter(
     (item) =>
-      !item.em && !item.amparo && !quebrado(item) && (arma ? !!danoDoItem(item) : item.pros),
+      !presoNoCorpo(item) &&
+      !quebrado(item) &&
+      !proteseQuebrada(item) &&
+      (pedeArma ? !item.pros && !!danoDoItem(item) && !!item.dm : item.pros),
   );
-  const novas: readonly Equipamento[] = arma
-    ? DO_CATALOGO('Armas').flatMap(([grupo, itens]) => (podeUsar(grupo, s) ? itens : []))
+  const novas: readonly Equipamento[] = pedeArma
+    ? DO_CATALOGO('Armas').flatMap(([, itens]) => itens)
     : [PROTESE];
   const instala = (item: Item) => {
-    up('protese', (antes) => comProtese(antes, k, item));
+    const posto = pedeArma && nome.trim() ? { ...item, n: nome.trim() } : item;
+    up('protese', (antes) => {
+      // Com outro nome, a da mochila é trocada pela nova no mesmo lugar.
+      const base = { ...antes, inv: antes.inv.map((cada) => (cada === item ? posto : cada)) };
+      return tipo === 'juntos'
+        ? embuteArma(base, k, posto, doCatalogo(PROTESE))
+        : comProtese(base, k, posto);
+    });
     close();
   };
-  const linha = (item: Item, detalhe: string, chave: string) => (
-    <button key={chave} className="fload" onClick={() => instala(item)}>
-      {item.img && <img src={figuraDoItem(item.img)} alt="" />}
-      <span>
-        {item.n || 'prótese'} <span className="fraco">{detalhe}</span>
-      </span>
-    </button>
-  );
+  const linha = (item: Item, detalhe: string, chave: string) => {
+    const falta = pedeArma && faltaPara(s, item);
+    return (
+      <button key={chave} className="fload" disabled={!!falta} onClick={() => instala(item)}>
+        {item.img && <img src={figuraDoItem(item.img)} alt="" />}
+        <span>
+          {item.n || 'prótese'} <span className="fraco">{falta || detalhe}</span>
+        </span>
+      </button>
+    );
+  };
   return (
     <Janela t={`Prótese — ${NOME_DA_REGIAO[k]}`}>
       {posta && (
         <>
           <div className="prosinst">
             ⚙ Instalada: <b>{posta}</b>
+            {temArma && embutida && (
+              <>
+                {' '}
+                com <b>{embutida.n || 'arma'}</b>
+              </>
+            )}
           </div>
+          {temArma && (
+            <button className="mbig" onClick={() => up('protese', (antes) => soltaArma(antes, k))}>
+              Tirar só a arma
+            </button>
+          )}
           <button
             className="mbig"
             onClick={() => {
@@ -411,26 +446,41 @@ export function Protese({ k }: { k: Membro }) {
         </>
       )}
       <div className="linha" role="group" aria-label="Tipo de prótese">
-        <button
-          className={`tbtn${arma ? '' : ' on'}`}
-          aria-pressed={!arma}
-          onClick={() => setArma(false)}
-        >
-          {membro}
-        </button>
-        <button
-          className={`tbtn${arma ? ' on' : ''}`}
-          aria-pressed={arma}
-          onClick={() => setArma(true)}
-        >
-          Arma
-        </button>
+        {(
+          [
+            ['membro', membro],
+            ['juntos', `${membro} com arma`],
+            ['arma', 'Só a arma'],
+          ] as const
+        ).map(([qual, texto]) => (
+          <button
+            key={qual}
+            className={`tbtn${tipo === qual ? ' on' : ''}`}
+            aria-pressed={tipo === qual}
+            onClick={() => setTipo(qual)}
+          >
+            {texto}
+          </button>
+        ))}
       </div>
       <p className="texto">
-        {arma
-          ? 'A arma fica presa ao corpo: está sempre à mão e não ocupa espaço.'
-          : `Um membro novo no lugar do que falta. Faz o que ${membro === 'Braço' ? 'o braço fazia' : 'a perna fazia'}.`}
+        {tipo === 'membro'
+          ? `Um membro novo no lugar do que falta. Faz o que ${membro === 'Braço' ? 'o braço fazia' : 'a perna fazia'}.`
+          : tipo === 'juntos'
+            ? `${membro === 'Braço' ? 'O braço serve' : 'A perna serve'} como antes e tem uma arma embutida, como um canhão. Ela está sempre à mão e não ocupa espaço.`
+            : 'A arma fica no lugar do membro: está sempre à mão e não ocupa espaço.'}
       </p>
+      {pedeArma && (
+        <label>
+          <span className="ml">Nome da arma (se quiser)</span>
+          <input
+            value={nome}
+            maxLength={60}
+            placeholder="Canhão de braço"
+            onChange={(evento) => setNome(evento.target.value)}
+          />
+        </label>
+      )}
       {minhas.length > 0 && (
         <>
           <div className="fmhint">Da mochila:</div>
@@ -445,8 +495,9 @@ export function Protese({ k }: { k: Membro }) {
         • Aguenta <b>5</b> de Estresse, além do limite da Persona.
         <br />• Não cura com descanso/cura normal — só Kit de Ferramentas ou habilidade (ex.:
         “Ajudar os Necessitados”).
-        <br />• Falhas Extremas em ataque acima de metade da Carne a destroem; a região não pode ser
-        arriscada até ser trocada.
+        <br />• <b>{FALHAS_DA_PROTESE} Falhas Extremas</b> em ataque a destroem, e a arma dela para.
+        O Kit de Ferramentas tira falhas.
+        <br />• Aceita 1 modificação, de qualquer tipo que não seja de consumível.
       </div>
     </Janela>
   );

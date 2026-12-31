@@ -1,5 +1,5 @@
 /* O que se faz com cada item da mochila. */
-import { comCoragem, comecaOutra, FALHAS_DA_PROTESE, feridasDe, semMazela } from './automacao';
+import { comCoragem, comecaOutra, feridasDe, semMazela } from './automacao';
 import {
   acende,
   achaItem,
@@ -11,6 +11,7 @@ import {
   gastaUso,
   mudaItem,
   nomeNoCatalogo,
+  presoNoCorpo,
   protecaoDoItem,
   quebrado,
   recarrega,
@@ -19,7 +20,14 @@ import {
   tirosDoItem,
   usosDoItem,
 } from './itens';
-import { comDanoFeito, comPe, NOME_DA_REGIAO, somaDoDano } from './regras';
+import {
+  comDanoFeito,
+  comPe,
+  FALHAS_DA_PROTESE,
+  NOME_DA_REGIAO,
+  soltaArma,
+  somaDoDano,
+} from './regras';
 import { useRolagem } from './Rolagem';
 import type { Ficha, Item } from './tipos';
 import { Janela, useFicha, usePalco } from './ui';
@@ -317,7 +325,14 @@ export function useUsosDo(i: number): Acao[] {
           },
     );
   }
-  if (!item.em && !item.amparo) {
+  if (item.na) {
+    const { na } = item;
+    lista.push({
+      n: 'Tirar da prótese',
+      faz: () => acao('pegar', 0, (antes) => soltaArma(antes, na), `${nome}: na mochila`),
+    });
+  }
+  if (!presoNoCorpo(item)) {
     lista.push({
       n: item.eq ? 'Guardar na mochila' : tipo === 'veste' ? 'Vestir' : 'Carregar à mão',
       faz: () => {
@@ -340,8 +355,10 @@ export function useUsosDo(i: number): Acao[] {
 export const lugarDo = (item: Item) =>
   item.em
     ? `No lugar: ${NOME_DA_REGIAO[item.em]}`
-    : item.amparo
-      ? 'Amparo: uma região do corpo'
-      : item.eq
-        ? 'Carregado, não ocupa espaço'
-        : 'Guardado na mochila';
+    : item.na
+      ? `Embutida na prótese: ${NOME_DA_REGIAO[item.na]}`
+      : item.amparo
+        ? 'Amparo: uma região do corpo'
+        : item.eq
+          ? 'Carregado, não ocupa espaço'
+          : 'Guardado na mochila';

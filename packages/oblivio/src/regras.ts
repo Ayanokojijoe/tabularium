@@ -304,8 +304,8 @@ const semInstalar = (s: Ficha, k: Membro): Ficha => ({
   ...s,
   pros: Object.fromEntries(Object.entries(s.pros).filter(([onde]) => onde !== k)),
   inv: s.inv.map((item) => {
-    if (item.em !== k) return item;
-    const { em: _, ...solto } = item;
+    if (item.em !== k && item.na !== k) return item;
+    const { em: _, na: __, ...solto } = item;
     return solto;
   }),
 });
@@ -380,6 +380,35 @@ export function comProtese(s: Ficha, k: Membro, item: Item): Ficha {
   };
 }
 
+/** O que está no lugar do membro, na mochila; -1 se nada. */
+export const proteseEm = ({ inv }: Ficha, k: Membro) => inv.findIndex(({ em }) => em === k);
+/** A arma embutida na prótese; -1 se não tem. */
+export const armaNaProtese = ({ inv }: Ficha, k: Membro) => inv.findIndex(({ na }) => na === k);
+/** Tira a arma da prótese: ela volta para a mochila. */
+export const soltaArma = (s: Ficha, k: Membro): Ficha => ({
+  ...s,
+  inv: s.inv.map((item) => {
+    if (item.na !== k) return item;
+    const { na: _, ...solta } = item;
+    return solta;
+  }),
+});
+/**
+ * Embute uma arma na prótese: o membro continua servindo, e a arma está sempre à mão. Uma por
+ * prótese. Sem prótese no lugar, põe uma antes.
+ */
+export function embuteArma(s: Ficha, k: Membro, arma: Item, protese: Item): Ficha {
+  const i = proteseEm(s, k);
+  const com = i >= 0 && s.inv[i].pros ? soltaArma(s, k) : comProtese(s, k, protese);
+  const presa: Item = { ...arma, eq: false, na: k };
+  return {
+    ...com,
+    inv: com.inv.includes(arma)
+      ? com.inv.map((item) => (item === arma ? presa : item))
+      : [...com.inv, presa],
+  };
+}
+
 /** Tira o item da mochila, e do corpo se estava nele. */
 export function semItem(s: Ficha, i: number): Ficha {
   const em = s.inv.at(i)?.em;
@@ -417,9 +446,20 @@ export const podeUsar = (grupo: string, { carne, forca }: Ficha) =>
       : /Proteções Médias/.test(grupo)
         ? carne >= 6
         : true;
-/** As armas à mão: carregadas, ou no corpo, e inteiras. */
+/** Quantas Falhas Extremas acabam com uma prótese. */
+export const FALHAS_DA_PROTESE = 3;
+export const proteseQuebrada = ({ fe = 0 }: Item) => fe >= FALHAS_DA_PROTESE;
+/** As armas à mão: carregadas, ou no corpo, e inteiras. A da prótese quebrada não atira. */
 export const armasDe = ({ inv }: Ficha) =>
-  inv.filter((item) => naMao(item) && !quebrado(item) && danoDoItem(item));
+  inv.filter((item) => {
+    const membro = item.em ?? item.na;
+    return (
+      naMao(item) &&
+      !quebrado(item) &&
+      danoDoItem(item) &&
+      !(membro && inv.some((cada) => cada.em === membro && proteseQuebrada(cada)))
+    );
+  });
 /** Quanto custa atacar. */
 export const PA_DO_ATAQUE = 2;
 /** As armas à mão, com o lugar de cada uma na mochila. */

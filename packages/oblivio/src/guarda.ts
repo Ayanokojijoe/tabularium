@@ -180,6 +180,7 @@ function leCampos(valor: unknown): Ficha | null {
     inv: soltos(lido.inv).map((item) => {
       const dm = numero(item.dm, 99);
       const em = MEMBROS.find((k) => k === item.em);
+      const na = MEMBROS.find((k) => k === item.na);
       const mods = (Array.isArray(item.mods) ? item.mods : [])
         .map((mod) => texto(mod, 40))
         .filter((mod) => MODIFICACOES.some(({ n }) => n === mod));
@@ -201,6 +202,7 @@ function leCampos(valor: unknown): Ficha | null {
         dc: item.dc === null || item.dc === undefined ? dm : numero(item.dc, dm),
         pros: item.pros === true,
         ...(em && texto(pros[em]) ? { em } : {}),
+        ...(na && !em && texto(pros[na]) ? { na } : {}),
         ...(item.amparo === true && dm > 0 ? { amparo: true } : {}),
         ...conta('u', item.u),
         ...conta('q', item.q),

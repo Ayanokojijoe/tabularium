@@ -17,6 +17,7 @@ import {
   ordemDaMesa,
   passaVez,
   poePersona,
+  tiraDaCena,
   vaiPara,
   type Onde,
 } from './cena';
@@ -170,6 +171,13 @@ export function Cena({
     }
   };
   const espera = useRef(0);
+  const tira = (id: string) => {
+    // Na vez de quem sai, o turno acaba como sempre, e começa o do próximo.
+    if (m.rod && ordemDaMesa(m)[m.vez]?.id === id) proximo();
+    set((antes) => tiraDaCena(antes, id));
+    setGolpe(null);
+    setCaiu(null);
+  };
   useEffect(() => () => clearTimeout(espera.current), []);
 
   /** A Ameaça escolhe o ataque e o alvo, rola e causa o PE. */
@@ -511,14 +519,7 @@ export function Cena({
                       else muda(escolhido.id, { corpo });
                     }}
                   />
-                  <button
-                    className="espb largo"
-                    onClick={() =>
-                      set((antes) =>
-                        mudaCena(antes, (ps) => ps.filter(({ id }) => id !== escolhido.id)),
-                      )
-                    }
-                  >
+                  <button className="espb largo" onClick={() => tira(escolhido.id)}>
                     Tirar da cena
                   </button>
                 </div>
@@ -693,9 +694,7 @@ export function Cena({
                 <button
                   className="x"
                   aria-label={`Tirar ${um.n} da cena`}
-                  onClick={() =>
-                    set((antes) => mudaCena(antes, (ps) => ps.filter(({ id }) => id !== um.id)))
-                  }
+                  onClick={() => tira(um.id)}
                 >
                   ✕
                 </button>
@@ -708,7 +707,7 @@ export function Cena({
                     className="espb largo"
                     onClick={() => set((antes) => ({ ...antes, rod: 0, vez: 0 }))}
                   >
-                    Zerar as rodadas
+                    Encerrar o combate
                   </button>
                 )}
                 <button

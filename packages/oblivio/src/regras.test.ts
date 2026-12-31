@@ -13,6 +13,8 @@ import {
   comPe,
   comAmparo,
   comProtese,
+  embuteArma,
+  soltaArma,
   contas,
   armasDe,
   danoDoItem,
@@ -145,6 +147,32 @@ describe('sem um membro', () => {
     expect(contas(sem)).toMatchObject({ distribuido: limite, extra: 0, usados: 2 });
     expect(sem.inv).toEqual([lamina]);
     expect(perdeu(semItem(com, 0), 'besq')).toBe(true);
+  });
+
+  it('a prótese pode ter uma arma embutida, e o membro continua servindo', () => {
+    const canhao = itemNovo({ n: 'Canhão', t: 5, ef: '2d10 PE · Alc 5', dm: 8, dc: 8 });
+    const braco = itemNovo({ n: 'Prótese', cat: 'Prótese', t: 3, dm: 5, dc: 5, pros: true });
+    const com = embuteArma({ ...inteira, inv: [canhao] }, 'besq', canhao, braco);
+    expect(com.inv.map(({ n, em, na }) => [n, em, na])).toEqual([
+      ['Canhão', undefined, 'besq'],
+      ['Prótese', 'besq', undefined],
+    ]);
+    expect(contas(com)).toMatchObject({ usados: 0, extra: 5 });
+    expect(com.pros.besq).toBe('Prótese');
+    expect(armasDe(com).map(({ n }) => n)).toEqual(['Canhão']);
+    expect(doTexto(emTexto(com), '')).toEqual(com);
+    // Trocar a arma mantém a prótese, com o Estresse que tinha.
+    const ferida = comPe(com, 'besq', 2);
+    const lamina = itemNovo({ n: 'Lâmina', t: 1, ef: '1d4 PE', dm: 3, dc: 3 });
+    const outra = embuteArma(ferida, 'besq', lamina, braco);
+    expect(outra.estresse.besq.c).toBe(2);
+    expect(armasDe(outra).map(({ n }) => n)).toEqual(['Lâmina']);
+    expect(contas(outra).usados).toBe(5);
+    // Quebrada na terceira falha, a arma dela para. Perdida, a arma volta para a mochila.
+    const quebrou = { ...com, inv: com.inv.map((i) => (i.em ? { ...i, fe: 3 } : i)) };
+    expect(armasDe(quebrou)).toEqual([]);
+    expect(perdeMembro(com, 'besq').inv).toEqual([canhao, braco]);
+    expect(contas(soltaArma(com, 'besq')).usados).toBe(5);
   });
 
   it('o Amparo é uma região, e quebra no limite dele', () => {

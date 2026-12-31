@@ -4,6 +4,7 @@ import { leToken, porque } from './arquivos';
 import { ArmasDaPersona, faltaPa, ImagemDoPalco, PA_DE_MOVER, type Golpe } from './Golpes';
 import { custoEmPa } from './automacao';
 import { arteDe } from './imagens';
+import { confirma } from './Confirmacao';
 import { atira } from './itens';
 import { Palco, Passos } from './Palco';
 import { comDanoFeito, PA_DO_ATAQUE } from './regras';
@@ -191,6 +192,23 @@ export function PalcoDaPersona({ palco, abre }: { palco: PalcoDaFicha; abre?: nu
                 )}
               </div>
               {comoAparece}
+              <div className="linha">
+                <button
+                  className="espb largo perigo"
+                  onClick={async () => {
+                    if (
+                      await confirma({
+                        title: 'Sair da cena?',
+                        message: 'Sua Persona sai do combate. Dá para entrar de novo.',
+                        confirmLabel: 'Sair',
+                      })
+                    )
+                      joga({ t: 'sair' });
+                  }}
+                >
+                  Sair da cena
+                </button>
+              </div>
             </div>
           </div>
         </Dobra>

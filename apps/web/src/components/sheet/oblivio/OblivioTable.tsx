@@ -72,6 +72,7 @@ export function OblivioTable({
   const apply = useRef<{
     changeTable: (next: Mesa) => void;
     changePlayer: (sheetId: string, sheet: Ficha) => void;
+    turnPassed: (before: Mesa, after: Mesa) => void;
   } | null>(null);
   useEffect(() => {
     now.current = { table, present, players };
@@ -82,27 +83,7 @@ export function OblivioTable({
     const next = followTracker(table, initiative, present, players ?? []);
     if (next === table) return;
     saveTable(next);
-    // Quem termina o turno sofre as Mazelas, e quem começa recupera os PA.
-    const last = table.rod ? ordemDaMesa(table)[table.vez] : undefined;
-    const done = present.find(({ id }) => id === last?.ficha)?.f;
-    const hasBegun = (id: string) =>
-      !!savedSheet(players?.find(({ sheetId }) => sheetId === id)?.sheet?.values ?? {});
-    const seated = (id: string | undefined) => players?.some(({ sheetId }) => sheetId === id);
-    const ended = done && acabaTurnoSozinho(done);
-    const turn = ordemDaMesa(next)[next.vez];
-    const sheet = present.find(({ id }) => id === turn?.ficha)?.f;
-    if (turn?.ficha && sheet && seated(turn.ficha) && hasBegun(turn.ficha)) {
-      apply.current?.changePlayer(turn.ficha, comecaTurno(sheet));
-    }
-    if (
-      last?.ficha &&
-      last.ficha !== turn?.ficha &&
-      ended &&
-      ended !== done &&
-      seated(last.ficha)
-    ) {
-      apply.current?.changePlayer(last.ficha, ended);
-    }
+    apply.current?.turnPassed(table, next);
   }, [initiative, saveTable]);
 
   // Quem joga vê o palco como ele está aqui. Só vai o que mudou.
@@ -151,8 +132,32 @@ export function OblivioTable({
     })();
   };
 
+  const turnPassed = (before: Mesa, after: Mesa) => {
+    // Quem termina o turno sofre as Mazelas, e quem começa recupera os PA.
+    const last = before.rod ? ordemDaMesa(before)[before.vez] : undefined;
+    const done = present.find(({ id }) => id === last?.ficha)?.f;
+    const hasBegun = (id: string) =>
+      !!savedSheet(players?.find(({ sheetId }) => sheetId === id)?.sheet?.values ?? {});
+    const seated = (id: string | undefined) => players?.some(({ sheetId }) => sheetId === id);
+    const ended = done && acabaTurnoSozinho(done);
+    const turn = ordemDaMesa(after)[after.vez];
+    const sheet = present.find(({ id }) => id === turn?.ficha)?.f;
+    if (turn?.ficha && sheet && seated(turn.ficha) && hasBegun(turn.ficha)) {
+      changePlayer(turn.ficha, comecaTurno(sheet));
+    }
+    if (
+      last?.ficha &&
+      last.ficha !== turn?.ficha &&
+      ended &&
+      ended !== done &&
+      seated(last.ficha)
+    ) {
+      changePlayer(last.ficha, ended);
+    }
+  };
+
   useEffect(() => {
-    apply.current = { changeTable, changePlayer };
+    apply.current = { changeTable, changePlayer, turnPassed };
   });
   /** O que quem joga fez no palco entra na cena, na ordem em que chegou. */
   const calls = active ? live.stageCalls : null;
@@ -174,6 +179,10 @@ export function OblivioTable({
       );
       const hurt = after === next ? undefined : feridaDoNpc(after, play, kept);
       if (hurt) kept = kept.map((one) => (one.id === hurt.id ? hurt : one));
+      if (action.kind === 'sair' && after !== next && next.rod) {
+        const was = ordemDaMesa(next)[next.vez];
+        if (was?.ficha === sheetId) apply.current?.turnPassed(next, after);
+      }
       next = after;
     }
     if (next !== table) apply.current?.changeTable(next);

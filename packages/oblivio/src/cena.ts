@@ -193,6 +193,19 @@ export function mudaCena(
   return { ...nova, vez: vez < 0 ? Math.max(0, Math.min(mesa.vez, nova.ps.length - 1)) : vez };
 }
 
+/** Tira alguém da cena. Se era a vez dele, passa para o próximo antes. */
+export function tiraDaCena(
+  mesa: Mesa,
+  id: string,
+  pode: (um: NaCena) => boolean = dePe,
+  cheia?: (um: NaCena) => number,
+): Mesa {
+  const daVez = mesa.rod ? ordemDaMesa(mesa)[mesa.vez]?.id : undefined;
+  const outro = (um: NaCena) => um.id !== id && pode(um);
+  const seguiu = daVez === id ? passaVez(mesa, outro, cheia) : mesa;
+  return mudaCena(seguiu, (ps) => ps.filter((um) => um.id !== id));
+}
+
 export interface Onde {
   lado: Lado;
   lugar: number;
@@ -306,6 +319,7 @@ export function jogaNoPalco(
   if (jogada.t === 'entrar') return f && mesa.vis ? poePersona(mesa, ficha, f) : mesa;
   const quem = mesa.ps.find((um) => um.ficha === ficha);
   if (!quem || !mesa.vis) return mesa;
+  if (jogada.t === 'sair') return tiraDaCena(mesa, quem.id);
   if (jogada.t === 'mover') return vaiPara(mesa, quem.id, jogada.lugar);
   const alvo = mesa.ps.find(({ id }) => id === jogada.para);
   // Em quem joga, quem causa PE é Quem Narra, que escolhe a região.

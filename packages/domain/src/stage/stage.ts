@@ -84,6 +84,7 @@ export type StagePicture = z.infer<typeof StagePictureSchema>;
 export const StageActionSchema = z.discriminatedUnion('kind', [
   /** Põe o personagem dele na cena. */
   z.object({ kind: z.literal('entrar') }),
+  z.object({ kind: z.literal('sair') }),
   z.object({ kind: z.literal('mover'), place: PlaceSchema }),
   z.object({
     kind: z.literal('ferir'),

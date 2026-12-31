@@ -1,7 +1,6 @@
 /* A mochila: o que está no corpo, a grade dos espaços e a janela de cada item. */
 import { useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react';
 import { leRetrato, porque } from './arquivos';
-import { FALHAS_DA_PROTESE } from './automacao';
 import { JanelaDoCatalogo } from './Catalogo';
 import { figuraDoItem } from './imagens';
 import {
@@ -19,6 +18,7 @@ import {
   moveItem,
   mudaItem,
   naMao,
+  presoNoCorpo,
   ondeFicou,
   nomeNoCatalogo,
   protecaoDoItem,
@@ -34,7 +34,7 @@ import {
   type Tipo,
 } from './itens';
 import { EQUIPAMENTOS, MODIFICACOES } from './equipamento';
-import { doCatalogo, itemNovo, NOME_DA_REGIAO, semItem } from './regras';
+import { doCatalogo, itemNovo, NOME_DA_REGIAO, semItem, FALHAS_DA_PROTESE } from './regras';
 import { useRolagem } from './Rolagem';
 import type { Item } from './tipos';
 import { Area, Conta, Desenho, Dobra, Janela, Numero, Texto, useFicha, usePalco } from './ui';
@@ -150,7 +150,7 @@ function Peca({ i, casas, arrasta }: { i: number; casas?: CSSProperties; arrasta
       title={[nomeDo(item), ...estado].join('. ')}
       aria-label={[nomeDo(item), ...estado].join(', ')}
       onClick={() => open(<FichaDoItem i={i} />)}
-      draggable={!item.em && !item.amparo}
+      draggable={!presoNoCorpo(item)}
       {...arrasta(i)}
     >
       <span className="desenho" style={fundo(item)} />
@@ -352,6 +352,7 @@ function Linha({ i }: { i: number }) {
               usos && `${usos.resta}/${usos.total} ${usos.total > 1 ? 'usos' : 'uso'}`,
               !naMao(item) && `${tamanhoDe(item)} esp.`,
               item.em && NOME_DA_REGIAO[item.em],
+              item.na && `na prótese: ${NOME_DA_REGIAO[item.na]}`,
             ]
               .filter(Boolean)
               .join(' · ')}

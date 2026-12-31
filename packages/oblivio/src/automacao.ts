@@ -3,6 +3,7 @@ import {
   absorve,
   comPeNoItem,
   mudaItem,
+  presoNoCorpo,
   quebrado,
   semGambiarras,
   semGuarda,
@@ -11,6 +12,7 @@ import {
 } from './itens';
 import {
   comPe,
+  FALHAS_DA_PROTESE,
   companhiaAoLado,
   contas,
   deCarne,
@@ -46,7 +48,7 @@ export function destinosDe(s: Ficha) {
     m,
   }));
   const itens = s.inv.flatMap((item, i) => {
-    if (!item.eq || quebrado(item) || item.em || item.amparo) return [];
+    if (!item.eq || quebrado(item) || presoNoCorpo(item)) return [];
     const usos = usosNaPilha(item);
     if (!item.dm && !usos) return [];
     const nome = item.n || 'item';
@@ -230,8 +232,6 @@ export function espalha(s: Ficha, pe: number): Partilha {
 export const sofreEm = (s: Ficha, vai: Partilha): Ficha =>
   REGIOES.reduce((ficha, [k]) => (vai[k] ? comPe(ficha, k, vai[k] ?? 0) : ficha), s);
 
-/** Quantas Falhas Extremas acabam com uma prótese. */
-export const FALHAS_DA_PROTESE = 3;
 /** A Falha Extrema de quem arriscou a prótese. Na terceira ela não aguenta mais. */
 export function falhaNaRegiao(s: Ficha, k: Destino): Ficha {
   const i = s.inv.findIndex(({ em }) => !!em && em === k);

@@ -32,7 +32,9 @@ const pesoDe = (item: Item) => {
 };
 
 /** No corpo ou à mão, não ocupa espaço. */
-export const naMao = ({ eq, em, amparo }: Item) => eq || !!em || !!amparo;
+export const naMao = ({ eq, em, na, amparo }: Item) => eq || !!em || !!na || !!amparo;
+/** Faz parte do corpo: não se guarda nem se carrega. */
+export const presoNoCorpo = ({ em, na, amparo }: Item) => !!em || !!na || !!amparo;
 export const quebrado = (item: Item) => item.dm > 0 && item.dc <= 0;
 export const quantosTem = ({ q }: Item) => q ?? 1;
 /** O que ele ocupa quando está guardado: cada modificação pesa 1. */
@@ -102,17 +104,20 @@ export function modsPara(item: Item): Modificacao[] {
   const serve = (em: string) =>
     em.startsWith('Todos')
       ? tipo !== 'veste'
-      : em.startsWith('Armas')
-        ? tipo === 'arma'
-        : em.startsWith('Consumíveis')
-          ? tipo === 'consumivel'
-          : em.startsWith('Duráveis Médios')
-            ? duravel && pesoDe(item) > 1
-            : em.startsWith('Duráveis')
-              ? duravel
-              : em.startsWith('Escudos')
-                ? tipo === 'escudo'
-                : tipo === 'veste';
+      : // A prótese aceita as de Armas e Proteções também.
+        tipo === 'protese' && !em.startsWith('Consumíveis')
+        ? true
+        : em.startsWith('Armas')
+          ? tipo === 'arma'
+          : em.startsWith('Consumíveis')
+            ? tipo === 'consumivel'
+            : em.startsWith('Duráveis Médios')
+              ? duravel && pesoDe(item) > 1
+              : em.startsWith('Duráveis')
+                ? duravel
+                : em.startsWith('Escudos')
+                  ? tipo === 'escudo'
+                  : tipo === 'veste';
   return MODIFICACOES.filter(({ n, em }) => serve(em) && !temMod(item, n));
 }
 export const custoDaMod = ({ em }: Modificacao) => Number(/(\d+) Rec/.exec(em)?.[1] ?? 0);

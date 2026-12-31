@@ -17,6 +17,7 @@ import {
   noPalco,
   ordemDaMesa,
   passaVez,
+  tiraDaCena,
   poeAmeaca,
   poePersona,
   juntaFilas,
@@ -63,6 +64,18 @@ describe('a cena', () => {
     expect([m.rod, m.vez]).toEqual([2, 0]);
     const caida = mesa(um('a', 1, 10));
     expect(passaVez(caida, dePe)).toBe(caida);
+  });
+
+  it('tira da cena: a vez de quem sai passa para o próximo, com a rodada certa', () => {
+    const m = { ...gente, rod: 1, vez: 2 };
+    const sem = tiraDaCena(m, 'c');
+    expect([nomes(sem), sem.rod, sem.vez, sem.ps[0].pa]).toEqual([['a', 'b'], 2, 0, 5]);
+    // Quem não estava na vez sai sem mexer nela.
+    const outra = tiraDaCena(m, 'a');
+    expect([nomes(outra), outra.rod, nomes(outra)[outra.vez]]).toEqual([['b', 'c'], 1, 'c']);
+    const pulou = tiraDaCena({ ...mesa(um('a', 1), um('b', 1, 10), um('c', 1)), rod: 1 }, 'a');
+    expect(nomes(pulou)[pulou.vez]).toBe('c');
+    expect(tiraDaCena({ ...mesa(um('a', 1)), rod: 1 }, 'a')).toMatchObject({ ps: [], vez: 0 });
   });
 
   it('sem fila à mão, vai pela Velocidade; no empate, Prontidão e depois a Persona', () => {

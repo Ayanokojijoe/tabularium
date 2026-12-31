@@ -135,6 +135,40 @@ describe('Pathfinder 2e (fã)', () => {
     expect(template.description).toContain('Player Core © 2023 Paizo Inc.');
   });
 
+  it('as condições com número entram nos testes, na CA e nos PV', () => {
+    const plain = calc({ nivel: 3, des: 2, con: 2, prof_furtividade: 'treinado' });
+    const shaken = calc({
+      nivel: 3,
+      des: 2,
+      con: 2,
+      prof_furtividade: 'treinado',
+      amedrontado: 1,
+      enjoado: 2,
+      desajeitado: 1,
+      drenado: 1,
+    });
+    const change = (id: string) => Number(shaken.value(id)) - Number(plain.value(id));
+    // Amedrontado e Enjoado não se somam: vale a maior. Com a de Destreza também.
+    expect(change('furtividade')).toBe(-2);
+    expect(change('percepcao')).toBe(-2);
+    expect(Number(shaken.max('pv')) - Number(plain.max('pv'))).toBe(-3);
+  });
+
+  it('bestiário: só do Mestre, sem repetição e com o que o combate precisa', () => {
+    const creatures = template.bestiary ?? [];
+    expect(template.bestiaryForPlayers ?? false).toBe(false);
+    expect(creatures.length).toBeGreaterThan(100);
+    expect(new Set(creatures.map(({ id }) => id)).size).toBe(creatures.length);
+    for (const creature of creatures) {
+      const labels = creature.stats?.map(({ label }) => label) ?? [];
+      expect(new Set(labels).size).toBe(labels.length);
+      expect(labels).toEqual(expect.arrayContaining(['Nível', 'CA', 'Fortitude', 'Percepção']));
+      expect(creature.hp).toBeGreaterThan(0);
+      expect(creature.initiative).toMatch(/^[+−-]\d+$/);
+      expect(creature.attacks?.length).toBeGreaterThan(0);
+    }
+  });
+
   it('é a continuação do Lendas d20, que vinha no app: as fichas antigas se atualizam', () => {
     const retired = RETIRED_TEMPLATES.find((t) => t.id === template.id);
     expect(retired).toBeDefined();

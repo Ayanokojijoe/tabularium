@@ -53,7 +53,8 @@ import { GameMasterSeals, RequestRollDialog } from '@/components/live/SealPanels
 import { GameMasterPlayers, GameMasterSessionBar } from '@/components/live/SessionPanels';
 import { useLiveSession } from '@/components/live/use-live-session';
 import { ONE_PIECE_TEMPLATE_ID } from '@/components/sheet/one-piece/rules';
-import { MonsterArea } from '@/components/sheet/monstros/MonsterArea';
+import { MonsterArea } from '@/components/sheet/monstros/lazy';
+import { PATHFINDER_TEMPLATE_ID } from '@/components/sheet/pathfinder/rules';
 import { VACUO_TEMPLATE_ID } from '@/components/sheet/vacuo/rules';
 import { VacuoTable } from '@/components/sheet/vacuo/VacuoTable';
 import { CampaignStory } from '@/components/story/CampaignStory';
@@ -92,8 +93,8 @@ export function GameMasterView({ campaign, place }: { campaign: Campaign; place:
   const isVacuo = campaign.templateRef.id === VACUO_TEMPLATE_ID;
   const hasShip = isVacuo || campaign.templateRef.id === ONE_PIECE_TEMPLATE_ID;
   const section = oneOf(CAMPAIGN_SECTIONS, place.section) ?? 'mesa';
-  // A área de monstros: só no AlienRPG, por enquanto.
-  const hasMonsters = isVacuo;
+  // Monstros e encontros com orçamento de XP: só no Pathfinder.
+  const hasMonsters = [PATHFINDER_TEMPLATE_ID, VACUO_TEMPLATE_ID].includes(campaign.templateRef.id);
   const absent = (section === 'navio' && !hasShip) || (section === 'monstros' && !hasMonsters);
   const tab = absent ? 'mesa' : section;
   const collection = oneOf(COLLECTIONS, place.part) ?? 'documentos';

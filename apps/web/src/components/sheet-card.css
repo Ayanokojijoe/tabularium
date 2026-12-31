@@ -126,6 +126,22 @@ a:hover .cartao-figura :is(.op-cena, .m-cena) * {
   padding: 0;
 }
 
+/* Pathfinder: o emblema da classe no lugar do retrato que falta */
+.cartao-ficha.pf-cores {
+  background: var(--panel);
+}
+.cartao-ficha.pf-cores .cartao-figura {
+  background: radial-gradient(var(--side), var(--bg));
+}
+.cartao-ficha.pf-cores h3 {
+  color: var(--accent);
+  font-family: var(--font-display);
+}
+.cartao-ficha.pf-cores .cartao-retrato > .carta {
+  width: 100%;
+  height: 100%;
+}
+
 /* Ordem Paranormal 2: o corte e o círculo ritual */
 .cartao-ordem,
 .cartao-ordem .cartao-figura {
